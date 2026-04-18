@@ -1,0 +1,137 @@
+"""
+Esquemas de Pydantic para validación, serialización y definición de la interfaz de la API.
+"""
+from pydantic import BaseModel, Field
+from datetime import datetime
+from typing import List, Optional
+
+
+# ─── PRODUCTO (Materias Primas) ───────────────────────────────────────────────
+
+class ProductoCreate(BaseModel):
+    """Esquema para la creación de un nuevo producto (materia prima)."""
+    nombre: str
+    unidad: str                             # Unidad base de almacenamiento (ej: "kg", "l")
+    unidad_preferida: Optional[str] = None  # Unidad para recetas (ej: "g" si base="kg")
+    cantidad: float = 0.0
+    reposicion: float = 0.0
+    costo_unitario: float = 0.0
+
+class ProductoUpdate(BaseModel):
+    """Esquema para actualizar los campos de un producto existente. Todos opcionales."""
+    nombre: Optional[str] = None
+    unidad: Optional[str] = None
+    unidad_preferida: Optional[str] = None
+    cantidad: Optional[float] = None
+    reposicion: Optional[float] = None
+    costo_unitario: Optional[float] = None
+    ultima_alerta: Optional[datetime] = None
+    esta_activo: Optional[bool] = None
+
+class ProductoOut(BaseModel):
+    """Esquema de salida para representar un producto completo."""
+    id: int
+    nombre: str
+    unidad: str
+    unidad_preferida: Optional[str] = None
+    cantidad: float
+    reposicion: float
+    costo_unitario: float
+    ultima_alerta: Optional[datetime] = None
+    esta_activo: bool
+
+    model_config = {"from_attributes": True}
+
+
+# ─── PLATO (Productos de Venta) ───────────────────────────────────────────────
+
+class IngredienteReceta(BaseModel):
+    """
+    Representa un ingrediente dentro de la creación de una receta.
+    La `unidad_receta` puede diferir de la unidad base del producto.
+
+    Ejemplo:
+      producto_id=1 (Pechuga de pollo, base=kg)
+      cantidad=200
+      unidad_receta="g"   → al descontar stock: 0.2 kg
+    """
+    producto_id: int
+    cantidad: float = Field(gt=0, description="Cantidad en la unidad especificada en unidad_receta")
+    unidad_receta: Optional[str] = None  # Si None, se usa la unidad base del producto
+
+class PlatoCreate(BaseModel):
+    """Esquema para crear un plato junto con su lista de ingredientes (receta)."""
+    nombre: str
+    precio_venta: float = 0.0
+    ingredientes: List[IngredienteReceta]
+
+class PlatoUpdate(BaseModel):
+    """Esquema para actualizar un plato y su receta. Los campos son opcionales."""
+    nombre: Optional[str] = None
+    precio_venta: Optional[float] = None
+    ingredientes: Optional[List[IngredienteReceta]] = None
+    esta_activo: Optional[bool] = None
+
+class PlatoOut(BaseModel):
+    """Representación básica de un plato para respuestas simples."""
+    id: int
+    nombre: str
+    precio_venta: float
+    esta_activo: bool
+
+    model_config = {"from_attributes": True}
+
+
+class IngredienteOut(BaseModel):
+    """
+    Representación detallada de un ingrediente usado en un plato.
+    Expone las unidades para que el frontend pueda mostrar la información correctamente.
+    """
+    id: int
+    producto_id: int
+    cantidad: float
+    unidad_receta: Optional[str] = None  # Unidad en que está expresada la cantidad de receta
+    producto: ProductoOut
+
+    model_config = {"from_attributes": True}
+
+
+class PlatoRelacionesOut(PlatoOut):
+    """Extiende PlatoOut para incluir la receta completa."""
+    ingredientes: List[IngredienteOut] = []
+
+
+# ─── ORDEN (Ventas Realizadas) ────────────────────────────────────────────────
+
+class OrdenDetalleCreate(BaseModel):
+    """Esquema para un plato individual dentro de una orden."""
+    plato_id: int
+    cantidad: int = Field(gt=0, description="Número de platos pedidos")
+
+class OrdenCreate(BaseModel):
+    """Esquema para registrar una venta con uno o varios platos."""
+    items: List[OrdenDetalleCreate]
+
+class OrdenUpdate(BaseModel):
+    """Esquema para actualizar la cantidad de un item de orden."""
+    cantidad: int = Field(gt=0)
+
+class OrdenDetalleOut(BaseModel):
+    """Representación de un plato dentro de una orden en las respuestas."""
+    id: int
+    plato_id: int
+    cantidad: int
+    precio_unitario: float
+    plato: Optional[PlatoOut] = None
+
+    model_config = {"from_attributes": True}
+
+class OrdenOut(BaseModel):
+    """Detalle completo de una orden de venta."""
+    id: int
+    status: str  # pending | paid | cancelled
+    total: float
+    creado_en: datetime
+    items: List[OrdenDetalleOut] = []
+
+    model_config = {"from_attributes": True}

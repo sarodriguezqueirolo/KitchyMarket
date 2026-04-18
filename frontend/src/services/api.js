@@ -1,0 +1,83 @@
+import axios from 'axios'
+
+// Configuración base de Axios
+const api = axios.create({
+    baseURL: 'http://localhost:8000'
+})
+
+/**
+ * INTERCEPTOR DE PETICIONES
+ * Se ejecuta ANTES de que cada petición salga hacia el servidor.
+ * Si tenemos un token en localStorage, lo añade a la cabecera Authorization.
+ */
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);
+
+/**
+ * INTERCEPTOR DE RESPUESTAS
+ * Se ejecuta CUANDO llega la respuesta del servidor.
+ * Si el servidor responde 401 (No autorizado), limpiamos la sesión y mandamos al login.
+ */
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        // Redirigimos solo si el error es 401 y no estamos ya intentando loguearnos
+        // (Esto evita bucles infinitos en la página de login)
+        if (error.response && error.response.status === 401 && !window.location.pathname.includes('/login')) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
+// SERVICIOS ESPECÍFICOS
+
+export const authService = {
+    login: async (email, password) => {
+        // OAuth2 espera los datos en formato FormData (no JSON directo)
+        const formData = new FormData();
+        formData.append('username', email);
+        formData.append('password', password);
+        return api.post('/auth/login', formData);
+    }
+}
+
+export const productosService = {
+    listar: () => api.get('/productos/'),
+    obtener: (id) => api.get(`/productos/${id}`),
+    crear: (data) => api.post('/productos/', data),
+    actualizar: (id, data) => api.patch(`/productos/${id}`, data),
+    eliminar: (id) => api.delete(`/productos/${id}`)
+}
+
+export const platosService = {
+    listar: () => api.get('/platos/'),
+    obtener: (id) => api.get(`/platos/${id}`),
+    crear: (data) => api.post('/platos/', data),
+    actualizar: (id, data) => api.patch(`/platos/${id}`, data),
+    eliminar: (id) => api.delete(`/platos/${id}`)
+}
+
+export const ordenesService = {
+    listar: () => api.get('/ordenes/'),
+    crear: (data) => api.post('/ordenes/', data),
+    actualizar: (id, data) => api.patch(`/ordenes/${id}`, data),
+    eliminar: (id) => api.delete(`/ordenes/${id}`),
+    pagar: (id) => api.patch(`/ordenes/${id}/pagar`),
+    cancelar: (id) => api.patch(`/ordenes/${id}/cancelar`),
+    reportes: (fechaInicio, fechaFin) => api.get(`/ordenes/reportes?fecha_inicio=${fechaInicio}&fecha_fin=${fechaFin}`)
+}
+
+export default api

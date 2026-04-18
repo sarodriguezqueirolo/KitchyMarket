@@ -1,21 +1,63 @@
-from fastapi import FastAPI
-from src.db.connection import init_db
+import structlog
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
+from fastapi.middleware.cors import CORSMiddleware
+from src.db.connection import init_db
+from src.routers import productos, platos, ordenes, auth
+from src.utils.logging import setup_logging
 
+# Inicializamos la configuración de structlog
+setup_logging()
+logger = structlog.get_logger()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("server is starting .....")
+    logger.info("server_startup", message="El servidor se está iniciando...")
     await init_db()
     yield
-
-    print("server is stopping .....")
+    logger.info("server_shutdown", message="El servidor se está deteniendo...")
 
 
 app = FastAPI(
+    title="Sistema de Inventario Gastronómico",
+    description="API para gestionar productos, recetas y ventas con descuento automático de stock.",
+    version="1.0.0",
     lifespan=lifespan
 )
 
+# Middleware para capturar excepciones no controladas y loguearlas en JSON
+@app.middleware("http")
+async def exception_logging_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as e:
+        # Logueamos la excepción no controlada con structlog
+        logger.error(
+            "unhandled_exception",
+            path=request.url.path,
+            method=request.method,
+            exception=str(e),
+            exc_info=True # Esto añade el traceback al log
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal Server Error"}
+        )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(productos.router)
+app.include_router(platos.router)
+app.include_router(ordenes.router)
+
 @app.get("/")
 def main():
-    return {"message": "Hello World"}
+    return {"message": "API de Inventario Gastronómico funcionando correctamente"}
