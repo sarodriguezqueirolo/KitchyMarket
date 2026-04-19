@@ -58,6 +58,7 @@ docker compose up --build
 | Frontend | http://localhost:5173 |
 | Backend API | http://localhost:8000 |
 | Documentación API | http://localhost:8000/docs |
+| pgAdmin (DB Admin) | http://localhost:5050 |
 
 ---
 
@@ -106,22 +107,25 @@ Crea un archivo `.env` en la raíz con las siguientes variables:
 
 ```env
 # Base de datos
-DATABASE_URL=postgresql://usuario:password@db:5432/nombre_db
+POSTGRES_USER=usuario
+POSTGRES_PASSWORD=password
+POSTGRES_DB=nombre_db
 
 # Autenticación
 SECRET_KEY=tu-clave-secreta-minimo-32-caracteres
-ACCESS_TOKEN_EXPIRE_MINUTES=480
 
 # Twilio (alertas WhatsApp)
 TWILIO_ACCOUNT_SID=tu-sid
 TWILIO_AUTH_TOKEN=tu-token
-TWILIO_WHATSAPP_NUMBER=whatsapp:+14155238886
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+TWILIO_WHATSAPP_TO=whatsapp:+549...
 
 # Email SMTP
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=tu-email
-SMTP_PASSWORD=tu-password
+SMTP_PASS=tu-password
+ALERTS_RECIPIENT=tu-email-de-destino
 ```
 
 ---
