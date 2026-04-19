@@ -118,7 +118,7 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 │  [main.py] ----> [src/routers/auth.py]        │
 │                (Login -> Genera JWT)          │
 │                       │                       │
-│  [src/routers/*.py] <──┘                       │
+│  [src/routers/*.py] <──┘                      │
 │  (Check get_current_user)                     │
 │                       │                       │
 │                       ▼                       │

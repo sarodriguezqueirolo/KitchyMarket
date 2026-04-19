@@ -40,6 +40,19 @@ function Productos() {
     // Gestiona el envío del formulario (Creación o Actualización)
     const handleSubmit = async (e) => {
         e.preventDefault()
+
+        // Validación cliente
+        if (!editingId) {
+            if (form.cantidad <= 0) {
+                alert('El stock inicial debe ser mayor a 0')
+                return
+            }
+            if (form.costo_unitario <= 0) {
+                alert('El costo unitario debe ser mayor a 0')
+                return
+            }
+        }
+
         try {
             if (editingId) {
                 // Modo Edición: Actualizar producto existente
@@ -53,6 +66,7 @@ function Productos() {
             resetForm()
         } catch (error) {
             console.error('Error al guardar el producto:', error)
+            alert(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto')
         }
     }
 
@@ -72,12 +86,23 @@ function Productos() {
 
     // Elimina un producto tras confirmación (Borrado Lógico)
     const handleEliminar = async (id) => {
-        if (!confirm('¿Estás seguro de eliminar este producto?')) return
+        if (!confirm('¿Estás seguro de desactivar este producto?')) return
         try {
             await productosService.eliminar(id)
             await cargarProductos()
         } catch (error) {
             console.error('Error eliminando producto:', error)
+        }
+    }
+
+    // Elimina un producto físicamente
+    const handleBorradoCompleto = async (id) => {
+        if (!confirm('⚠️ ¿ESTÁS SEGURO? Esta acción es irreversible y eliminará el producto de la base de datos permanentemente.')) return
+        try {
+            await productosService.eliminarFisico(id)
+            await cargarProductos()
+        } catch (error) {
+            console.error('Error en borrado completo:', error)
         }
     }
 
@@ -243,6 +268,7 @@ function Productos() {
                         <tr>
                             <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nombre</th>
                             <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Stock</th>
+                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Precio</th>
                             <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Mínimo</th>
                             <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Estado</th>
                             <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Acciones</th>
@@ -257,6 +283,9 @@ function Productos() {
                                 </td>
                                 <td className="px-6 py-4 text-gray-600 font-mono font-bold">
                                     {formatear(producto.cantidad, producto.unidad)} <span className="text-[10px] text-gray-400 font-normal uppercase">{producto.unidad}</span>
+                                </td>
+                                <td className="px-6 py-4 text-indigo-600 font-mono font-bold">
+                                    {producto.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                 </td>
                                 <td className="px-6 py-4 text-gray-400 text-sm font-mono">
                                     {formatear(producto.reposicion, producto.unidad)} <span className="text-[10px] uppercase">{producto.unidad}</span>
@@ -288,15 +317,23 @@ function Productos() {
                                             onClick={() => handleEliminar(producto.id)}
                                             className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-colors text-sm font-medium flex items-center gap-1"
                                         >
-                                            🗑️ Eliminar
+                                            🗑️ Desactivar
                                         </button>
                                     ) : (
-                                        <button
-                                            onClick={() => handleReactivar(producto)}
-                                            className="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-1"
-                                        >
-                                            ♻️ Rehabilitar
-                                        </button>
+                                        <div className="flex gap-2">
+                                            <button
+                                                onClick={() => handleReactivar(producto)}
+                                                className="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-1"
+                                            >
+                                                ♻️ Reponer
+                                            </button>
+                                            <button
+                                                onClick={() => handleBorradoCompleto(producto.id)}
+                                                className="bg-gray-800 text-white px-3 py-1 rounded-lg hover:bg-black transition-colors text-sm font-medium flex items-center gap-1"
+                                            >
+                                                💀 Borrado Completo
+                                            </button>
+                                        </div>
                                     )}
                                 </td>
                             </tr>

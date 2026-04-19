@@ -146,3 +146,22 @@ async def eliminar_producto(
     # Confirmamos el cambio en la base de datos
     await db.commit()
     # Al ser 204_NO_CONTENT, no retornamos cuerpo en la respuesta
+
+
+@router.delete("/{producto_id}/hard", status_code=status.HTTP_204_NO_CONTENT)
+async def eliminar_producto_fisico(
+    producto_id: int, 
+    db: SessionDep, 
+    user: Usuario = Depends(get_current_user)
+):
+    """Elimina físicamente un producto del inventario."""
+    # Buscamos el producto por ID
+    resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
+    producto = resultado.scalar_one_or_none()
+    
+    if not producto:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado")
+
+    # Eliminación física
+    await db.delete(producto)
+    await db.commit()

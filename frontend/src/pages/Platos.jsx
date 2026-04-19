@@ -126,9 +126,18 @@ function Platos() {
         setForm({ ...form, ingredientes: nuevos })
     }
 
-    // Envío del formulario (Crear o Actualizar)
+    // Envío del formulario (Crear o Actualización)
     const handleSubmit = async (e) => {
         e.preventDefault()
+
+        // Validación cliente
+        if (!editingId) {
+            if (form.precio_venta <= 0) {
+                alert('El precio de venta debe ser mayor a 0')
+                return
+            }
+        }
+
         try {
             if (editingId) {
                 await platosService.actualizar(editingId, form)
@@ -139,7 +148,7 @@ function Platos() {
             resetForm()
         } catch (error) {
             console.error('Error al guardar plato:', error)
-            alert(error.response?.data?.detail || 'Error al guardar el plato')
+            alert(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el plato')
         }
     }
 

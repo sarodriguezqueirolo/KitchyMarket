@@ -59,7 +59,8 @@ export const productosService = {
     obtener: (id) => api.get(`/productos/${id}`),
     crear: (data) => api.post('/productos/', data),
     actualizar: (id, data) => api.patch(`/productos/${id}`, data),
-    eliminar: (id) => api.delete(`/productos/${id}`)
+    eliminar: (id) => api.delete(`/productos/${id}`),
+    eliminarFisico: (id) => api.delete(`/productos/${id}/hard`)
 }
 
 export const platosService = {

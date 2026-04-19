@@ -13,9 +13,9 @@ class ProductoCreate(BaseModel):
     nombre: str
     unidad: str                             # Unidad base de almacenamiento (ej: "kg", "l")
     unidad_preferida: Optional[str] = None  # Unidad para recetas (ej: "g" si base="kg")
-    cantidad: float = 0.0
+    cantidad: float = Field(gt=0, description="El stock inicial debe ser mayor a 0")
     reposicion: float = 0.0
-    costo_unitario: float = 0.0
+    costo_unitario: float = Field(gt=0, description="El costo unitario debe ser mayor a 0")
 
 class ProductoUpdate(BaseModel):
     """Esquema para actualizar los campos de un producto existente. Todos opcionales."""
@@ -62,7 +62,7 @@ class IngredienteReceta(BaseModel):
 class PlatoCreate(BaseModel):
     """Esquema para crear un plato junto con su lista de ingredientes (receta)."""
     nombre: str
-    precio_venta: float = 0.0
+    precio_venta: float = Field(gt=0, description="El precio de venta debe ser mayor a 0")
     ingredientes: List[IngredienteReceta]
 
 class PlatoUpdate(BaseModel):
