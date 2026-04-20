@@ -1,0 +1,52 @@
+import React from 'react';
+import { Calendar } from 'lucide-react';
+import { useDarkMode } from './ThemeToggle';
+
+const DateRangeFilter = ({ inicio, fin, onChange, variant = 'gray' }) => {
+    const isDark = useDarkMode();
+
+    const containerClasses = variant === 'white' 
+        ? `flex items-center gap-3 p-2 rounded-2xl border shadow-sm ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100 shadow-sm'}`
+        : `flex items-center gap-3 p-1.5 rounded-xl ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`;
+    
+    const inputContainerClasses = variant === 'white'
+        ? "flex items-center gap-2 px-3 py-1"
+        : "flex items-center gap-2 px-3";
+
+    const inputClasses = variant === 'white'
+        ? `text-sm font-semibold focus:outline-none border-none cursor-pointer ${isDark ? 'text-gray-100' : 'text-gray-700'}`
+        : `bg-transparent text-xs font-bold focus:outline-none border-none cursor-pointer ${isDark ? 'text-gray-100' : 'text-gray-700'}`;
+
+    const separator = variant === 'white' 
+        ? <div className={`h-6 w-px ${isDark ? 'bg-gray-700' : 'bg-gray-100'}`} />
+        : <span className={`font-bold ${isDark ? 'text-gray-500' : 'text-gray-300'}`}>→</span>;
+
+    const iconSize = variant === 'white' ? 18 : 16;
+
+    return (
+        <div className={containerClasses}>
+            <div className={inputContainerClasses}>
+                <Calendar size={iconSize} className="text-indigo-500" />
+                <input 
+                    type="date" 
+                    value={inicio}
+                    onChange={(e) => onChange('inicio', e.target.value)}
+                    className={inputClasses}
+                    placeholder="Inicio"
+                />
+            </div>
+            {separator}
+            <div className={inputContainerClasses}>
+                <input 
+                    type="date" 
+                    value={fin}
+                    onChange={(e) => onChange('fin', e.target.value)}
+                    className={inputClasses}
+                    placeholder="Fin"
+                />
+            </div>
+        </div>
+    );
+};
+
+export default DateRangeFilter;

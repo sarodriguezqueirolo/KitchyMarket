@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
 
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -6,8 +7,6 @@
   font-weight: 400;
 
   color-scheme: light dark;
-  color: #213547;
-  background-color: #ffffff;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -19,4 +18,35 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200;
+}
+
+@layer base {
+  button, .btn {
+    @apply active:scale-95 transition-transform duration-100;
+  }
+
+  input, select, textarea {
+    @apply bg-white border-gray-200 text-gray-900 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-gray-900 dark:text-gray-100;
+  }
+
+  .card, .bg-white {
+    @apply dark:bg-gray-800 dark:border-gray-700;
+  }
+
+  .table {
+    @apply dark:bg-gray-800;
+  }
+
+  .table th, .table td {
+    @apply dark:text-gray-300;
+  }
+
+  .border {
+    @apply dark:border-gray-700;
+  }
 }

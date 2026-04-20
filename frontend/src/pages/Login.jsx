@@ -27,9 +27,9 @@ function Login() {
 
     return (
         <div className="min-h-[80vh] flex items-center justify-center">
-            <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100 dark:border-gray-700">
                 <div className="text-center mb-8">
-                    <h2 className="text-3xl font-bold text-gray-800">Bienvenido</h2>
+                    <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Bienvenido</h2>
                     
                     {/* Mensaje dinámico según si hay error o no */}
                     {error ? (
@@ -37,7 +37,7 @@ function Login() {
                             Ingrese su contraseña o usuario correctamente
                         </p>
                     ) : (
-                        <p className="text-gray-500 mt-2">
+                        <p className="text-gray-500 dark:text-gray-400 mt-2">
                             Ingresa tus credenciales para continuar
                         </p>
                     )}
@@ -45,7 +45,7 @@ function Login() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Email
                         </label>
                         <input
@@ -53,15 +53,15 @@ function Login() {
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all ${
-                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 focus:ring-blue-500'
+                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
                             }`}
                             placeholder="admin@ejemplo.com"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Contraseña
                         </label>
                         <input
@@ -69,8 +69,8 @@ function Login() {
                             required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all ${
-                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 focus:ring-blue-500'
+                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
                             }`}
                             placeholder="••••••••"
                         />

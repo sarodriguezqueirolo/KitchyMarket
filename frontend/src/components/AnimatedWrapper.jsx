@@ -1,0 +1,78 @@
+import { motion, AnimatePresence } from 'framer-motion';
+
+const containerVariants = {
+    hidden: { opacity: 0, x: -50 },
+    show: {
+        opacity: 1,
+        x: 0,
+        transition: {
+            staggerChildren: 0.08,
+            type: "spring",
+            stiffness: 300,
+            damping: 24
+        }
+    }
+};
+
+const itemVariants = {
+    hidden: { opacity: 0, x: -30 },
+    show: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+};
+
+export const AnimatedList = ({ children, className = "", keyProp }) => {
+    return (
+        <AnimatePresence mode="popLayout">
+            <motion.div
+                layout
+                key={keyProp}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                className={className}
+            >
+                {children}
+            </motion.div>
+        </AnimatePresence>
+    );
+};
+
+export const AnimatedCard = ({ children, className = "" }) => {
+    return (
+        <motion.div
+            layout
+            variants={itemVariants}
+            className={className}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+export const AnimatedTableBody = ({ children, className = "" }) => {
+    return (
+        <motion.tbody
+            layout
+            variants={containerVariants}
+            initial="hidden"
+            animate="show"
+            className={className}
+        >
+            {children}
+        </motion.tbody>
+    );
+};
+
+export const AnimatedTableRow = ({ children, className = "", ...props }) => {
+    return (
+        <motion.tr
+            layout
+            variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            className={className}
+            {...props}
+        >
+            {children}
+        </motion.tr>
+    );
+};

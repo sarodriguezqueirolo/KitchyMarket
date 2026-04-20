@@ -71,19 +71,32 @@ async def _calcular_stock_orden(orden: Orden, db: SessionDep) -> dict[int, tuple
     return acumulador
 
 
+def _aplicar_filtros_orden(query, status=None, fecha_inicio=None, fecha_fin=None):
+    """Aplica filtros de estado y rango de fechas a una consulta de Orden."""
+    if status:
+        query = query.where(Orden.status == status)
+    if fecha_inicio:
+        query = query.where(func.date(Orden.creado_en) >= fecha_inicio)
+    if fecha_fin:
+        query = query.where(func.date(Orden.creado_en) <= fecha_fin)
+    return query
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.get("/", response_model=List[OrdenOut])
 async def listar_ordenes(
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Usuario = Depends(get_current_user),
+    status: Optional[str] = None,
+    fecha_inicio: Optional[date] = None,
+    fecha_fin: Optional[date] = None
 ):
-    """Retorna el historial completo de ventas."""
-    resultado = await db.execute(
-        select(Orden)
-        .options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
-        .order_by(Orden.creado_en.desc())
-    )
+    """Retorna el historial de ventas, opcionalmente filtrado por estado y fechas."""
+    query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
+    query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
+
+    resultado = await db.execute(query.order_by(Orden.creado_en.desc()))
     return resultado.scalars().all()
 
 
@@ -294,23 +307,18 @@ async def obtener_reportes_ventas(
     """
     # 1. Ejecutamos una consulta SQL con agregaciones (SUM, COUNT, etc.)
     # Unimos Orden -> Detalle -> Plato para tener nombres y precios
+    query = select(
+        func.date(Orden.creado_en).label("dia"),
+        Plato.nombre.label("plato"),
+        func.sum(OrdenDetalle.cantidad).label("unidades"),
+        func.sum(OrdenDetalle.cantidad * OrdenDetalle.precio_unitario).label("ingresos")
+    ).join(OrdenDetalle, Orden.id == OrdenDetalle.orden_id).join(Plato, OrdenDetalle.plato_id == Plato.id)
+
+    # Aplicamos filtros centralizados
+    query = _aplicar_filtros_orden(query, status="paid", fecha_inicio=fecha_inicio, fecha_fin=fecha_fin)
+
     resultado = await db.execute(
-        select(
-            func.date(Orden.creado_en).label("dia"),
-            Plato.nombre.label("plato"),
-            func.sum(OrdenDetalle.cantidad).label("unidades"),
-            func.sum(OrdenDetalle.cantidad * OrdenDetalle.precio_unitario).label("ingresos")
-        )
-        .join(OrdenDetalle, Orden.id == OrdenDetalle.orden_id)
-        .join(Plato, OrdenDetalle.plato_id == Plato.id)
-        .where(
-            and_(
-                Orden.status == "paid", # Solo contamos ventas reales (pagadas)
-                func.date(Orden.creado_en) >= fecha_inicio,
-                func.date(Orden.creado_en) <= fecha_fin
-            )
-        )
-        .group_by(func.date(Orden.creado_en), Plato.nombre)
+        query.group_by(func.date(Orden.creado_en), Plato.nombre)
         .order_by(func.date(Orden.creado_en).asc())
     )
     

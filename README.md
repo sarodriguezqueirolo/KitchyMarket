@@ -6,13 +6,16 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 
 ## ✨ Funcionalidades
 
-- **Gestión de productos** — control de stock con unidades personalizadas, soft-delete y borrado total
-- **Recetas y platos** — composición de platos a partir de ingredientes con conversión de unidades (kg ↔ g)
-- **Órdenes y ventas** — ciclo completo de venta con estados (pendiente → pagado | cancelado) y reversión automática de stock
-- **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas, mejor plato y margen de rentabilidad por plato
-- **Alertas proactivas** — notificaciones por email y WhatsApp (Twilio) cuando el stock baja del umbral crítico, con cooldown de 24h anti-spam
-- **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`
-- **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog
+- **Gestión de productos** — control de stock con unidades personalizadas, soft-delete y borrado total.
+- **Recetas y platos** — composición de platos a partir de ingredientes con conversión de unidades (kg ↔ g) y validaciones preventivas (alerta de precio 0).
+- **Órdenes y ventas** — ciclo completo de venta con estados (pendiente → pagado | cancelado) y reversión automática de stock.
+- **Filtrado y Exportación** — buscador avanzado de ventas por estado y rango de fechas (lógica centralizada) con exportación nativa a **Excel (.xlsx)**.
+- **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
+- **Alertas proactivas** — notificaciones por email y WhatsApp (Twilio) cuando el stock baja del umbral crítico, con cooldown de 24h anti-spam.
+- **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`.
+- **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog.
+- **Dark Mode** — tema oscuro conmutador con `useDarkMode` hook, detección automática y estilos dinámicos.
+- **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 
 ---
 
@@ -58,7 +61,6 @@ docker compose up --build
 | Frontend | http://localhost:5173 |
 | Backend API | http://localhost:8000 |
 | Documentación API | http://localhost:8000/docs |
-| pgAdmin (DB Admin) | http://localhost:5050 |
 
 ---
 
@@ -78,18 +80,29 @@ docker compose up --build
 inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
-│       ├── pages/     # Productos, Platos, Ordenes, Dashboard
-│       ├── components/
-│       └── services/  # Cliente API centralizado
+│       ├── pages/     # Orquestadores visuales (Productos, Platos, Ordenes, Dashboard)
+│       ├── components/# UI compartida (DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper)
+│       ├── hooks/     # Lógica de UI y gestión de estado (usePlatos, useOrdenesForm)
+│       ├── utils/     # Funciones puras (conversiones, cálculos, exportación xlsx)
+│       └── services/  # Cliente API centralizado (Axios + interceptores)
 ├── src/               # FastAPI backend
-│   ├── routers/       # productos, platos, ordenes, auth
-│   ├── services/      # stock, alerts, auth
-│   ├── db/            # models, connection
-│   └── schemas/       # Pydantic schemas
-├── migrations/        # Alembic
-├── tests/             # Tests de integración
+│   ├── routers/       # Endpoints HTTP (productos, platos, ordenes, auth)
+│   ├── services/      # Lógica de negocio core (stock, alerts, auth)
+│   ├── db/            # Modelos SQLAlchemy y conexión
+│   └── schemas/       # Validaciones Pydantic
+├── migrations/        # Historial de base de datos (Alembic)
+├── tests/             # Tests de integración y unitarios
 └── docker-compose.yml
 ```
+
+### Componentes destacados del Frontend
+
+| Componente/Hook | Propósito |
+|---|---|
+| `ThemeToggle.jsx` | Toggle dark/light mode con hook `useDarkMode` exportable |
+| `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion (`AnimatedList`, `AnimatedCard`) |
+| `usePlatos.js` | Hook con actualizaciones locales para evitar refetch innecesario |
+| `DateRangeFilter.jsx` | Filtro de fechas con soporte dinámico para dark mode |
 
 ---
 
@@ -107,25 +120,22 @@ Crea un archivo `.env` en la raíz con las siguientes variables:
 
 ```env
 # Base de datos
-POSTGRES_USER=usuario
-POSTGRES_PASSWORD=password
-POSTGRES_DB=nombre_db
+DATABASE_URL=postgresql://usuario:password@db:5432/nombre_db
 
 # Autenticación
 SECRET_KEY=tu-clave-secreta-minimo-32-caracteres
+ACCESS_TOKEN_EXPIRE_MINUTES=480
 
 # Twilio (alertas WhatsApp)
 TWILIO_ACCOUNT_SID=tu-sid
 TWILIO_AUTH_TOKEN=tu-token
-TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
-TWILIO_WHATSAPP_TO=whatsapp:+549...
+TWILIO_WHATSAPP_NUMBER=whatsapp:+14155238886
 
 # Email SMTP
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=tu-email
-SMTP_PASS=tu-password
-ALERTS_RECIPIENT=tu-email-de-destino
+SMTP_PASSWORD=tu-password
 ```
 
 ---

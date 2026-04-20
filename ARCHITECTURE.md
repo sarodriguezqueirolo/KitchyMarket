@@ -60,7 +60,17 @@ Se ha añadido una capa de inteligencia de negocio para visualizar el rendimient
 2.  **Visualización**: El frontend utiliza la librería **Recharts** para renderizar un gráfico compuesto (`ComposedChart`) que combina:
     - **Barras Apiladas**: Ingresos por plato cada día.
     - **Línea de Tendencia**: Ingreso total diario.
-3.  **Filtrado Dinámico**: Permite seleccionar rangos de fechas, disparando nuevas peticiones al backend para actualizar los gráficos y tablas resumen sin recargar la página.
+3.  **Filtrado Dinámico**: Permite seleccionar rangos de fechas, disparando nuevas peticiones al backend para actualizar los gráficos y tablas resumen sin recargar la página. Se utiliza un componente reutilizable para garantizar la consistencia visual.
+4.  **Filtrado en Historial de Ventas**: La sección de Ordenes ahora soporta filtros combinados por **Estado** y **Rango de Fechas**. La lógica de filtrado está centralizada en el backend para evitar discrepancias entre los reportes y el listado general.
+
+---
+
+## Exportación de Datos (Excel)
+
+Se ha implementado una capa de exportación para facilitar la auditoría externa:
+- **Tecnología**: Se utiliza la librería `xlsx` (SheetJS) en el frontend.
+- **Proceso**: El sistema toma la vista actual filtrada por el usuario, aplana la estructura de datos jerárquica (Orden → Items → Platos) y genera un archivo `.xlsx` descargable.
+- **Integridad**: Los archivos generados incluyen cálculos de subtotales, precios unitarios y totales de la orden para una reconciliación financiera inmediata.
 
 ---
 
@@ -93,10 +103,22 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 
 ## Arquitectura Frontend (React/Vite)
 
-*   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
+El frontend sigue un modelo estricto de separación de responsabilidades (UI, Hooks, Utils) para mantener los componentes principales (como `Platos`, `Productos` y `Ordenes`) limpios y escalables.
+
+### 1. Capa de Vista (`src/pages/` y `src/components/`)
+*   **`src/pages/*.jsx`**: Componentes de nivel superior que actúan exclusivamente como orquestadores. Solo importan hooks y renderizan la interfaz (JSX y Tailwind CSS), sin contener lógica compleja de negocio o estado masivo.
 *   **`src/components/ProtectedRoute.jsx`**: Componente de orden superior que envuelve las rutas privadas, redirigiendo al login si no hay un token válido.
-*   **`src/services/api.js`**: Cliente API con interceptores para el manejo automático de JWT y errores de sesión.
-*   **`src/pages/Login.jsx`**: Interfaz de acceso con manejo de errores dinámico.
+*   **`src/components/DateRangeFilter.jsx`, `NumpadModal.jsx`, etc.**: Componentes de UI modulares y reutilizables.
+*   **`src/components/ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable.
+*   **`src/components/AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas.
+
+### 2. Capa de Lógica de UI (`src/hooks/`)
+*   **Custom Hooks (ej., `usePlatos`, `useProductoForm`, `useOrdenesFilters`)**: Encapsulan la gestión del estado de React, la interacción con la API, validaciones de formularios y reglas de interfaz. Inyectan los datos y funciones listos para usar en la capa de vista.
+
+### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
+*   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
+*   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
+*   **`src/services/api.js`**: Cliente API basado en Axios con interceptores para inyectar JWT y gestionar sesiones expiradas automáticamente.
 
 ---
 
@@ -104,14 +126,14 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 
 ```text
                [FRONTEND (React + AuthContext)]
-                         │
-                [ProtectedRoute Check]
-                         │
-                frontend/src/services/api.js
-             (Interceptor: añade JWT Bearer)
-                         │
-                HTTP / JSON (Puerto 8000)
-                         │
+                          │
+                 [ProtectedRoute Check]
+                          │
+                 frontend/src/services/api.js
+              (Interceptor: añade JWT Bearer)
+                          │
+                 HTTP / JSON (Puerto 8000)
+                          │
 ┌───────────────────────┼───────────────────────┐
 │ FASTAPI BACKEND       │                       │
 │                       ▼                       │
@@ -129,16 +151,128 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 │                       │                       │
 │                       ▼                       │
 │           src/db/connection.py (Session)      │
-│       src/db/models.py (Base, Usuario)        │
+│       src/db/models.py (Base, Usuario)       │
 └───────────────────────┼───────────────────────┘
-                         │
-                         ▼
-      SQL TRANSACTIONS (PostgreSQL puerto 5432)
+                          │
+                          ▼
+       SQL TRANSACTIONS (PostgreSQL puerto 5432)
 ```
+
+---
+
+## Sistema de Dark Mode
+
+El sistema implementa un theme oscuro dinámico que detecta cambios en tiempo real sin recargar la página.
+
+### Implementación (`ThemeToggle.jsx`)
+
+```javascript
+export function useDarkMode() {
+    const [isDark, setIsDark] = useState(() => {
+        return document.documentElement.classList.contains('dark');
+    });
+
+    useEffect(() => {
+        const observer = new MutationObserver(() => {
+            setIsDark(document.documentElement.classList.contains('dark'));
+        });
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, []);
+
+    return isDark;
+}
+```
+
+###Uso en componentes
+
+Cualquier componente puede importar y usar el hook:
+
+```javascript
+import { useDarkMode } from './components/ThemeToggle';
+
+function MiComponente() {
+    const isDark = useDarkMode();
+    return <div className={isDark ? 'bg-gray-900' : 'bg-white'}>...</div>;
+}
+```
+
+### DateRangeFilter
+
+El filtro de fechas detecta automáticamente el theme y aplica estilos correspondientes:
+
+```javascript
+const DateRangeFilter = ({ inicio, fin, onChange, variant = 'gray' }) => {
+    const isDark = useDarkMode();
+    const containerClasses = isDark 
+        ? 'bg-gray-800 border-gray-700' 
+        : 'bg-white border-gray-100';
+    // ...
+};
+```
+
+---
+
+## Optimización de Animaciones (Framer Motion)
+
+El sistema usa `layout` prop de Framer Motion para evitar re-animaciones innecesarias:
+
+### AnimatedWrapper
+
+```javascript
+export const AnimatedList = ({ children, className = "", keyProp }) => {
+    return (
+        <AnimatePresence mode="popLayout">
+            <motion.div
+                layout
+                key={keyProp}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                className={className}
+            >
+                {children}
+            </motion.div>
+        </AnimatePresence>
+    );
+};
+```
+
+### Optimizaciones implementadas:
+
+1. **`layout` prop**: Permite transiciones fluidas cuando elementos cambian de posición sin re-iniciar animación.
+2. **`AnimatePresence`**: Envuelve listas para permitir exit animations.
+3. **Stagger individual**: Las tarjetas aparecen en secuencia (`staggerChildren: 0.08`).
+
+---
+
+##Optimización de Datos (usePlatos)
+
+Para evitar refetch innecesarios tras acciones CRUD, el hook usa actualizaciones locales:
+
+```javascript
+const handleEliminar = async (id) => {
+    await platosService.eliminar(id);
+    // Actualización local en lugar de refetch completo
+    setPlatos(prev => prev.map(p =>
+        p.id === id ? { ...p, esta_activo: false } : p
+    ));
+};
+```
+
+Esto reduce:
+- Llamadas HTTP innecesarias
+- Re-renders de la lista
+- Re-animaciones de Framer Motion
 ---
 
 ## Componentes Destacados (Nuevos)
 
 *   **`Dashboard.jsx`**: Centraliza la visualización de datos económicos mediante Recharts.
-*   **`NumericNumpad.jsx`**: Componente reutilizable de teclado virtual con lógica de reemplazo inteligente para mejorar la velocidad de entrada.
+*   **`DateRangeFilter.jsx`**: Componente reutilizable con soporte para múltiples variantes visuales (white/gray) y detección automática de dark mode.
+*   **`NumericNumpad.jsx`**: Componente reutilizable de teclado virtual con lógica de reemplazo inteligente.
+*   **`ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable y MutationObserver para detección en tiempo real.
+*   **`AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas (`layout` prop, `staggerChildren`).
+*   **`usePlatos.js`**: Hook con actualizaciones locales para evitar refetch innecesario tras mutations.
 *   **`RoleChecker`**: Clase de utilidad en el backend para gestionar permisos granulares por rol de usuario.
+*   **`_aplicar_filtros_orden`**: Helper en el backend que centraliza la lógica de consultas SQLAlchemy para reportes e historial de ventas.

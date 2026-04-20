@@ -1,0 +1,65 @@
+import { useState, useEffect, useCallback } from 'react';
+import { ordenesService, platosService } from '../services/api';
+
+const useOrdenes = (filterStatus, filterDates) => {
+    const [ordenes, setOrdenes] = useState([]);
+    const [platos, setPlatos] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const cargarDatos = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [ordenesRes, platosRes] = await Promise.all([
+                ordenesService.listar(
+                    filterStatus || undefined, 
+                    filterDates.inicio || undefined, 
+                    filterDates.fin || undefined
+                ),
+                platosService.listar()
+            ]);
+            setOrdenes(ordenesRes.data);
+            setPlatos(platosRes.data);
+        } catch (error) {
+            console.error('Error cargando datos:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [filterStatus, filterDates.inicio, filterDates.fin]);
+
+    useEffect(() => {
+        cargarDatos();
+    }, [cargarDatos]);
+
+    const handlePagarOrden = async (id) => {
+        if (!window.confirm('¿Confirmar que la orden ha sido pagada?')) return;
+        try {
+            await ordenesService.pagar(id);
+            await cargarDatos();
+        } catch (error) {
+            console.error('Error al procesar el pago:', error);
+            alert(error.response?.data?.detail || 'Error al procesar el pago');
+        }
+    };
+
+    const handleCancelarOrden = async (id) => {
+        if (!window.confirm('¿Estás seguro de cancelar esta orden? El stock se devolverá al inventario.')) return;
+        try {
+            await ordenesService.cancelar(id);
+            await cargarDatos();
+        } catch (error) {
+            console.error('Error al cancelar:', error);
+            alert(error.response?.data?.detail || 'Error al cancelar la orden');
+        }
+    };
+
+    return {
+        ordenes,
+        platos,
+        loading,
+        cargarDatos,
+        handlePagarOrden,
+        handleCancelarOrden
+    };
+};
+
+export default useOrdenes;

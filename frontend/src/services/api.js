@@ -72,7 +72,9 @@ export const platosService = {
 }
 
 export const ordenesService = {
-    listar: () => api.get('/ordenes/'),
+    listar: (status, fechaInicio, fechaFin) => api.get('/ordenes/', {
+        params: { status, fecha_inicio: fechaInicio, fecha_fin: fechaFin }
+    }),
     crear: (data) => api.post('/ordenes/', data),
     actualizar: (id, data) => api.patch(`/ordenes/${id}`, data),
     eliminar: (id) => api.delete(`/ordenes/${id}`),

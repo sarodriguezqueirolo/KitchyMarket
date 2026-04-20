@@ -1,121 +1,52 @@
-import { useState, useEffect } from 'react'
-import { ordenesService, platosService } from '../services/api'
+import { useState } from 'react'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
+import { Filter, Calendar, X, RefreshCw, FileSpreadsheet } from 'lucide-react'
+import DateRangeFilter from '../components/DateRangeFilter'
+import { AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper'
+import useOrdenesFilters from '../hooks/useOrdenesFilters'
+import useOrdenes from '../hooks/useOrdenes'
+import useOrdenesForm from '../hooks/useOrdenesForm'
+import { exportarOrdenesExcel } from '../utils/exportacion'
 
 function Ordenes() {
-    // Estados para datos
-    const [ordenes, setOrdenes] = useState([])
-    const [platos, setPlatos] = useState([])
-    const [loading, setLoading] = useState(true)
+    const {
+        today,
+        filterStatus,
+        setFilterStatus,
+        filterDates,
+        handleDateChange,
+        resetFiltros
+    } = useOrdenesFilters()
 
-    // Estados para el formulario
-    const [showForm, setShowForm] = useState(false)
-    const [form, setForm] = useState({ 
-        items: [{ plato_id: '', cantidad: 1 }] 
-    })
-    const [error, setError] = useState(null)
+    const {
+        ordenes,
+        platos,
+        loading,
+        cargarDatos,
+        handlePagarOrden,
+        handleCancelarOrden
+    } = useOrdenes(filterStatus, filterDates)
 
-    // Estados para el NumPad
+    const {
+        showForm,
+        setShowForm,
+        form,
+        error,
+        agregarFila,
+        eliminarFila,
+        actualizarItem,
+        handleSubmit,
+        resetForm,
+        calcularTotalForm
+    } = useOrdenesForm(platos, cargarDatos)
+
     const [numpad, setNumpad] = useState({ 
         isOpen: false, 
         index: null, 
         label: '', 
         value: 0 
     })
-
-    useEffect(() => {
-        cargarDatos()
-    }, [])
-
-    const cargarDatos = async () => {
-        try {
-            const [ordenesRes, platosRes] = await Promise.all([
-                ordenesService.listar(),
-                platosService.listar()
-            ])
-            setOrdenes(ordenesRes.data)
-            setPlatos(platosRes.data)
-        } catch (error) {
-            console.error('Error cargando datos:', error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    // Funciones para manejar los items dinámicos
-    const agregarFila = () => {
-        setForm({
-            ...form,
-            items: [...form.items, { plato_id: '', cantidad: 1 }]
-        })
-    }
-
-    const eliminarFila = (index) => {
-        if (form.items.length === 1) return // No dejar el formulario vacío
-        const nuevosItems = form.items.filter((_, i) => i !== index)
-        setForm({ ...form, items: nuevosItems })
-    }
-
-    const actualizarItem = (index, campo, valor) => {
-        const nuevosItems = [...form.items]
-        nuevosItems[index][campo] = valor
-        setForm({ ...form, items: nuevosItems })
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setError(null)
-        try {
-            // Limpiar y formatear items
-            const payload = {
-                items: form.items.map(item => ({
-                    plato_id: parseInt(item.plato_id),
-                    cantidad: parseInt(item.cantidad)
-                }))
-            }
-
-            // Validación básica en frontend
-            if (payload.items.some(item => isNaN(item.plato_id))) {
-                setError('Por favor selecciona un plato para todos los items.')
-                return
-            }
-
-            await ordenesService.crear(payload)
-            await cargarDatos()
-            resetForm()
-        } catch (error) {
-            setError(error.response?.data?.detail || 'Error al procesar la orden')
-        }
-    }
-
-    const handlePagarOrden = async (id) => {
-        if (!window.confirm('¿Confirmar que la orden ha sido pagada?')) return
-        try {
-            await ordenesService.pagar(id)
-            await cargarDatos()
-        } catch (error) {
-            console.error('Error al procesar el pago:', error)
-            alert(error.response?.data?.detail || 'Error al procesar el pago')
-        }
-    }
-
-    const handleCancelarOrden = async (id) => {
-        if (!window.confirm('¿Estás seguro de cancelar esta orden? El stock se devolverá al inventario.')) return
-        try {
-            await ordenesService.cancelar(id)
-            await cargarDatos()
-        } catch (error) {
-            console.error('Error al cancelar:', error)
-            alert(error.response?.data?.detail || 'Error al cancelar la orden')
-        }
-    }
-
-    const resetForm = () => {
-        setForm({ items: [{ plato_id: '', cantidad: 1 }] })
-        setShowForm(false)
-        setError(null)
-    }
 
     // Funciones del NumPad
     const abrirNumpad = (index, label, value) => {
@@ -129,11 +60,8 @@ function Ordenes() {
         setNumpad({ ...numpad, isOpen: false })
     }
 
-    const calcularTotalForm = () => {
-        return form.items.reduce((total, item) => {
-            const plato = platos.find(p => p.id === parseInt(item.plato_id))
-            return total + (item.cantidad * (plato?.precio_venta || 0))
-        }, 0)
+    const handleExportarExcel = () => {
+        exportarOrdenesExcel(ordenes, filterDates)
     }
 
     if (loading) return <p className="text-center text-gray-500 mt-8 font-medium">Cargando historial de órdenes...</p>
@@ -159,13 +87,13 @@ function Ordenes() {
 
             {/* Formulario de Venta Múltiple */}
             {showForm && (
-                <form onSubmit={handleSubmit} className="bg-white p-8 rounded-2xl shadow-lg mb-8 border border-gray-100 animate-in fade-in slide-in-from-top-4 duration-300">
-                    <h3 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg mb-8 border border-gray-100 dark:border-gray-700 animate-in fade-in slide-in-from-top-4 duration-300">
+                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 flex items-center gap-2">
                         🛒 Nueva Venta Múltiple
                     </h3>
 
                     {error && (
-                        <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-lg mb-6 flex items-start gap-3">
+                        <div className="bg-red-50 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-400 p-4 rounded-lg mb-6 flex items-start gap-3">
                             <span className="text-xl">⚠️</span>
                             <div>
                                 <p className="font-bold">Error en la Orden</p>
@@ -176,13 +104,13 @@ function Ordenes() {
 
                     <div className="space-y-4 mb-8">
                         {form.items.map((item, index) => (
-                            <div key={index} className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border border-gray-100 relative group">
+                            <div key={index} className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-600 relative group">
                                 <div className="flex-1 w-full">
                                     <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Plato</label>
                                     <select
                                         value={item.plato_id}
                                         onChange={(e) => actualizarItem(index, 'plato_id', e.target.value)}
-                                        className="w-full border-2 border-gray-100 rounded-xl px-4 py-2.5 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition-all"
+                                        className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 focus:border-indigo-500 focus:ring-4 dark:focus:ring-indigo-900 focus:ring-indigo-100 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                                         required
                                     >
                                         <option value="">Seleccionar plato...</option>
@@ -198,7 +126,7 @@ function Ordenes() {
                                             const p = platos.find(x => x.id === parseInt(item.plato_id))
                                             abrirNumpad(index, p ? p.nombre : 'Plato', item.cantidad)
                                         }}
-                                        className="w-full border-2 border-gray-100 rounded-xl px-4 py-2 bg-white cursor-pointer hover:border-indigo-500 font-mono font-bold text-gray-700 text-center"
+                                        className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 font-mono font-bold text-gray-700 dark:text-gray-300 text-center"
                                     >
                                         {item.cantidad}
                                     </div>
@@ -207,7 +135,7 @@ function Ordenes() {
                                     <button
                                         type="button"
                                         onClick={() => eliminarFila(index)}
-                                        className="bg-red-50 text-red-500 p-2.5 rounded-xl hover:bg-red-100 transition-colors"
+                                        className="bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 p-2.5 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
                                         title="Eliminar plato de la orden"
                                     >
                                         🗑️
@@ -217,23 +145,23 @@ function Ordenes() {
                         ))}
                     </div>
 
-                    <div className="flex justify-between items-center bg-indigo-50 p-6 rounded-xl border border-indigo-100 mb-8">
+                    <div className="flex justify-between items-center bg-indigo-50 dark:bg-indigo-900/30 p-6 rounded-xl border border-indigo-100 dark:border-indigo-800 mb-8">
                         <div>
                             <p className="text-xs font-bold text-indigo-400 uppercase">Total Estimado</p>
-                            <p className="text-3xl font-black text-indigo-700">
+                            <p className="text-3xl font-black text-indigo-700 dark:text-indigo-400">
                                 {calcularTotalForm().toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                             </p>
                         </div>
                         <div className="text-right">
                             <p className="text-xs font-bold text-indigo-400 uppercase">Items seleccionados</p>
-                            <p className="text-xl font-bold text-indigo-600">{form.items.length}</p>
+                            <p className="text-xl font-bold text-indigo-600 dark:text-indigo-400">{form.items.length}</p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-4">
                         <button
                             type="button"
                             onClick={agregarFila}
-                            className="bg-white border-2 border-indigo-600 text-indigo-600 px-6 py-3 rounded-xl font-bold hover:bg-indigo-50 transition-all flex items-center gap-2"
+                            className="bg-white dark:bg-gray-700 border-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 px-6 py-3 rounded-xl font-bold hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all flex items-center gap-2"
                         >
                             <span>+</span> Agregar otro plato
                         </button>
@@ -246,7 +174,7 @@ function Ordenes() {
                         <button
                             type="button"
                             onClick={resetForm}
-                            className="px-6 py-3 bg-white border-2 border-gray-200 text-gray-600 rounded-xl font-bold hover:bg-gray-50 transition-all"
+                            className="px-6 py-3 bg-white dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-600 transition-all"
                         >
                             Cancelar
                         </button>
@@ -254,10 +182,68 @@ function Ordenes() {
                 </form>
             )}
 
+            {/* Barra de Filtros */}
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6 flex flex-wrap items-center gap-6">
+                <div className="flex items-center gap-2">
+                    <Filter size={18} className="text-gray-400" />
+                    <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtros:</span>
+                </div>
+
+                {/* Filtro de Estado */}
+                <div className="flex items-center gap-2">
+                    <select
+                        value={filterStatus}
+                        onChange={(e) => setFilterStatus(e.target.value)}
+                        className="bg-gray-50 dark:bg-gray-700 border-none rounded-xl px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer"
+                    >
+                        <option value="">Todos los estados</option>
+                        <option value="paid">✅ Pagadas</option>
+                        <option value="pending">🟡 Pendientes</option>
+                        <option value="cancelled">❌ Canceladas</option>
+                    </select>
+                </div>
+
+                <div className="h-8 w-px bg-gray-100 dark:bg-gray-700 hidden md:block" />
+
+                {/* Filtro de Fechas */}
+                <DateRangeFilter 
+                    inicio={filterDates.inicio} 
+                    fin={filterDates.fin} 
+                    onChange={handleDateChange} 
+                />
+
+                {(filterStatus || filterDates.inicio !== today || filterDates.fin !== today) && (
+                    <button
+                        onClick={resetFiltros}
+                        className="ml-auto flex items-center gap-2 text-xs font-bold text-red-500 hover:text-red-700 transition-colors bg-red-50 dark:bg-red-900/30 px-3 py-2 rounded-lg"
+                    >
+                        <X size={14} />
+                        Limpiar Filtros
+                    </button>
+                )}
+
+                <button
+                    onClick={handleExportarExcel}
+                    disabled={ordenes.length === 0}
+                    className="flex items-center gap-2 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-4 py-2 rounded-xl text-sm font-bold hover:bg-green-100 dark:hover:bg-green-900/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <FileSpreadsheet size={18} />
+                    Exportar Excel
+                </button>
+
+                <button
+                    onClick={cargarDatos}
+                    className="p-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors ml-auto md:ml-0"
+                    title="Refrescar datos"
+                >
+                    <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+                </button>
+            </div>
+
             {/* Tabla de Órdenes */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                 <table className="w-full">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-gray-50 dark:bg-gray-700 border-b dark:border-gray-600">
                         <tr>
                             <th className="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Orden ID</th>
                             <th className="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Detalles de la Venta</th>
@@ -266,20 +252,20 @@ function Ordenes() {
                             <th className="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <AnimatedTableBody className="divide-y divide-gray-100 dark:divide-gray-700">
                         {ordenes.map((orden) => (
-                            <tr key={orden.id} className={`transition-colors group ${orden.status === 'cancelled' ? 'opacity-60 bg-gray-50' : 'hover:bg-gray-50'}`}>
+                            <AnimatedTableRow key={orden.id} className={`transition-colors group ${orden.status === 'cancelled' ? 'opacity-60 bg-gray-50 dark:bg-gray-700/50' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}>
                                 <td className="px-6 py-4">
                                     <div className="text-sm text-gray-400 font-mono mb-1">#{orden.id}</div>
                                     <div className="flex">
-                                        {orden.status === 'pending' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-yellow-100 text-yellow-800">🟡 Pendiente</span>}
-                                        {orden.status === 'paid' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-800">✅ Pagada</span>}
-                                        {orden.status === 'cancelled' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800">❌ Cancelada</span>}
+                                        {orden.status === 'pending' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400">🟡 Pendiente</span>}
+                                        {orden.status === 'paid' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400">✅ Pagada</span>}
+                                        {orden.status === 'cancelled' && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400">❌ Cancelada</span>}
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">                                    <div className="flex flex-wrap gap-2">
                                         {orden.items?.map((item, i) => (
-                                            <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${!item.plato?.esta_activo ? 'bg-gray-100 text-gray-500 border-gray-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'}`}>
+                                            <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${!item.plato?.esta_activo ? 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800'}`}>
                                                 <span className="font-bold">{item.cantidad}x</span> 
                                                 {item.plato?.nombre || 'Plato no encontrado'}
                                                 <span className="text-xs opacity-60 ml-1">({item.precio_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })})</span>
@@ -289,11 +275,11 @@ function Ordenes() {
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <div className="text-sm font-black text-gray-800">
+                                    <div className="text-sm font-black text-gray-800 dark:text-gray-100">
                                         {orden.total?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                     </div>
                                 </td>
-                                <td className="px-6 py-4 text-sm text-gray-500">
+                                <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                                     {new Date(orden.creado_en).toLocaleString('es-ES', {
                                         day: '2-digit',
                                         month: 'short',
@@ -306,7 +292,7 @@ function Ordenes() {
                                         {orden.status === 'pending' && (
                                             <button
                                                 onClick={() => handlePagarOrden(orden.id)}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg text-sm font-bold hover:bg-green-100 transition-colors cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg text-sm font-bold hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors cursor-pointer"
                                             >
                                                 Pagar
                                             </button>
@@ -314,21 +300,21 @@ function Ordenes() {
                                         {orden.status !== 'cancelled' && (
                                             <button
                                                 onClick={() => handleCancelarOrden(orden.id)}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg text-sm font-bold hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
                                             >
                                                 Cancelar Orden
                                             </button>
                                         )}
                                     </div>
                                 </td>
-                            </tr>
+                            </AnimatedTableRow>
                         ))}
-                    </tbody>
+                    </AnimatedTableBody>
                 </table>
                 {ordenes.length === 0 && (
                     <div className="text-center py-16">
-                        <div className="text-4xl mb-4 text-gray-200">📊</div>
-                        <p className="text-gray-400 font-medium">No hay registros de ventas todavía.</p>
+                        <div className="text-4xl mb-4 text-gray-200 dark:text-gray-600">📊</div>
+                        <p className="text-gray-400 dark:text-gray-500 font-medium">No hay registros de ventas todavía.</p>
                     </div>
                 )}
             </div>
