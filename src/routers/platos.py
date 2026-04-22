@@ -10,6 +10,8 @@ from src.schemas.schemas import PlatoCreate, PlatoOut, PlatoRelacionesOut, Plato
 from src.utils.conversiones import unidades_compatibles
 from typing import List, Annotated
 
+PLATO_NO_ENCONTRADO = "Plato no encontrado"
+
 router = APIRouter(
     prefix="/platos",
     tags=["Platos"]
@@ -48,7 +50,7 @@ async def obtener_plato(
     )
     plato = resultado.scalar_one_or_none()
     if not plato:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plato no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
     return plato
 
 
@@ -106,7 +108,7 @@ async def actualizar_plato(
     resultado = await db.execute(select(Plato).options(selectinload(Plato.ingredientes)).where(Plato.id == plato_id))
     plato = resultado.scalar_one_or_none()
     if not plato:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plato no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
 
     for campo, valor in data.model_dump(exclude={"ingredientes"}, exclude_none=True).items():
         setattr(plato, campo, valor)
@@ -144,6 +146,6 @@ async def eliminar_plato(
     resultado = await db.execute(select(Plato).where(Plato.id == plato_id))
     plato = resultado.scalar_one_or_none()
     if not plato:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plato no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
     plato.esta_activo = False
     await db.commit()

@@ -13,6 +13,8 @@ from src.utils.conversiones import normalizar_cantidad
 from src.services.stock import StockService
 from src.services.scheduler import verificar_stock_todos_productos, forzar_verificacion
 
+PRODUCTO_NO_ENCONTRADO = "Producto no encontrado"
+
 # Creamos el router con el prefijo /productos y una etiqueta para la documentación
 router = APIRouter(
     prefix="/productos",
@@ -45,7 +47,7 @@ async def obtener_producto(
     producto = resultado.scalar_one_or_none()
     # Si el producto no existe, lanzamos un error 404
     if not producto:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
     # Retornamos el objeto producto encontrado
     return producto
 
@@ -94,7 +96,7 @@ async def actualizar_producto(
     producto = resultado.scalar_one_or_none()
     # Si no existe, error 404
     if not producto:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
 
     # Obtenemos los datos enviados ignorando los valores nulos (para actualización parcial)
     for campo, valor in data.model_dump(exclude_none=True).items():
@@ -135,7 +137,7 @@ async def eliminar_producto(
     producto = resultado.scalar_one_or_none()
     # Si no existe, error 404
     if not producto:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
 
     # Borrado lógico: cambiamos el estado a inactivo en lugar de eliminar
     producto.esta_activo = False
@@ -156,7 +158,7 @@ async def eliminar_producto_fisico(
     producto = resultado.scalar_one_or_none()
     
     if not producto:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Producto no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
 
     # Eliminación física
     await db.delete(producto)
