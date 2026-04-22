@@ -11,7 +11,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Órdenes y ventas** — ciclo completo de venta con estados (pendiente → pagado | cancelado) y reversión automática de stock.
 - **Filtrado y Exportación** — buscador avanzado de ventas por estado y rango de fechas (lógica centralizada) con exportación nativa a **Excel (.xlsx)**.
 - **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
-- **Alertas proactivas** — notificaciones por email y WhatsApp (Twilio) cuando el stock baja del umbral crítico, con cooldown de 24h anti-spam.
+- **Alertas proactivas** — notificaciones batch cada 24h por email y WhatsApp (CallMeBot) cuando el stock baja del umbral crítico, acumulando todos los productos bajo mínimo en un solo mensaje.
 - **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`.
 - **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog.
 - **Dark Mode** — tema oscuro conmutador con `useDarkMode` hook, detección automática y estilos dinámicos.
@@ -126,16 +126,16 @@ DATABASE_URL=postgresql://usuario:password@db:5432/nombre_db
 SECRET_KEY=tu-clave-secreta-minimo-32-caracteres
 ACCESS_TOKEN_EXPIRE_MINUTES=480
 
-# Twilio (alertas WhatsApp)
-TWILIO_ACCOUNT_SID=tu-sid
-TWILIO_AUTH_TOKEN=tu-token
-TWILIO_WHATSAPP_NUMBER=whatsapp:+14155238886
+# CallMeBot (alertas WhatsApp)
+CALLMEBOT_PHONE=+34...
+CALLMEBOT_APIKEY=...
 
 # Email SMTP
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=tu-email
-SMTP_PASSWORD=tu-password
+SMTP_USER=tu-email@gmail.com
+SMTP_PASS=tu-contraseña-app
+ALERTS_RECIPIENT=destinatario@ejemplo.com
 ```
 
 ---

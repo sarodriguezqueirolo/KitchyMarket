@@ -3,19 +3,15 @@ Este módulo define los endpoints para la gestión de productos (materias primas
 """
 # Importamos herramientas de FastAPI para rutas, dependencias y manejo de errores
 from fastapi import APIRouter, Depends, HTTPException, status
-# Importamos herramientas de SQLAlchemy para sesiones asíncronas y consultas
 from sqlalchemy import select
-# Importamos la función para obtener la conexión a la base de datos y el usuario actual
 from src.db.connection import SessionDep, get_current_user
-# Importamos el modelo de base de datos de Producto y Usuario
 from src.db.models import Producto, Usuario
-# Importamos los esquemas de Pydantic para validación de entrada y salida
 from src.schemas.schemas import ProductoCreate, ProductoUpdate, ProductoOut
-# Herramienta para tipado de listas
 from typing import List
 from decimal import Decimal
 from src.utils.conversiones import normalizar_cantidad
 from src.services.stock import StockService
+from src.services.scheduler import verificar_stock_todos_productos, forzar_verificacion
 
 # Creamos el router con el prefijo /productos y una etiqueta para la documentación
 router = APIRouter(
@@ -165,3 +161,10 @@ async def eliminar_producto_fisico(
     # Eliminación física
     await db.delete(producto)
     await db.commit()
+
+
+@router.post("/alertas/probar", status_code=status.HTTP_200_OK)
+async def probar_alertas(user: Usuario = Depends(get_current_user)):
+    """Fuerza una verificación manual de alertas para pruebas."""
+    forzar_verificacion()
+    return {"message": "Verificación de alertas iniciada"}

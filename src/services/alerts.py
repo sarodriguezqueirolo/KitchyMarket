@@ -1,3 +1,7 @@
+"""
+Servicio centralizado para el envío de notificaciones de stock bajo.
+Soporta Email (SMTP) y WhatsApp (CallMeBot) en modo individual y batch.
+"""
 import smtplib
 import os
 import requests
@@ -7,22 +11,58 @@ from src.db.models import Producto
 
 logger = structlog.get_logger()
 
+
 class AlertService:
     """
-    Servicio centralizado para el envío de notificaciones de stock bajo.
-    Soporta Email (SMTP) y WhatsApp (Twilio API).
+    Servicio de alertas de stock.
+    
+    Proporciona métodos para enviar notificaciones por email y WhatsApp
+    cuando el stock de productos cae por debajo del nivel de reposición.
+    
+    Métodos principales:
+    - enviar_alerta_batch(): Envía todos los productos en un solo mensaje
+    - notificar_stock_bajo(): Envía alertas individuales (para uso futuro)
     """
 
     @staticmethod
-    def enviar_email(producto: Producto):
-        """Envía una alerta de stock bajo vía Email."""
-        smtp_host = os.getenv("SMTP_HOST")
-        smtp_port = os.getenv("SMTP_PORT", 587)
-        smtp_user = os.getenv("SMTP_USER")
-        smtp_pass = os.getenv("SMTP_PASS")
-        destinatario = os.getenv("ALERTS_RECIPIENT")
+    def _get_email_config():
+        """
+        Extrae la configuración de email desde variables de entorno.
+        
+        Returns:
+            dict: Diccionario con host, port, user, pass, to
+        """
+        return {
+            "host": os.getenv("SMTP_HOST"),
+            "port": os.getenv("SMTP_PORT", 587),
+            "user": os.getenv("SMTP_USER"),
+            "pass": os.getenv("SMTP_PASS"),
+            "to": os.getenv("ALERTS_RECIPIENT"),
+        }
 
-        if not all([smtp_host, smtp_user, smtp_pass, destinatario]):
+    @staticmethod
+    def _get_whatsapp_config():
+        """
+        Extrae la configuración de WhatsApp desde variables de entorno.
+        
+        Returns:
+            dict: Diccionario con phone, apikey
+        """
+        return {
+            "phone": os.getenv("CALLMEBOT_PHONE"),
+            "apikey": os.getenv("CALLMEBOT_APIKEY"),
+        }
+
+    @staticmethod
+    def enviar_email(producto: Producto):
+        """
+        Envía una alerta de stock bajo para un solo producto vía Email.
+        
+        Args:
+            producto: Instancia del modelo Producto con stock bajo.
+        """
+        config = AlertService._get_email_config()
+        if not all([config["host"], config["user"], config["pass"], config["to"]]):
             logger.warning("email_config_incomplete", product=producto.nombre)
             return
 
@@ -36,13 +76,13 @@ class AlertService:
 
         msg = MIMEText(cuerpo)
         msg["Subject"] = asunto
-        msg["From"] = smtp_user
-        msg["To"] = destinatario
+        msg["From"] = config["user"]
+        msg["To"] = config["to"]
 
         try:
-            with smtplib.SMTP(smtp_host, int(smtp_port)) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
                 server.starttls()
-                server.login(smtp_user, smtp_pass)
+                server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("stock_alert_sent", channel="email", product=producto.nombre, stock=float(producto.cantidad))
         except Exception as e:
@@ -50,18 +90,17 @@ class AlertService:
 
     @staticmethod
     def enviar_whatsapp(producto: Producto):
-        """Envía una alerta de stock bajo vía WhatsApp usando Twilio."""
-        account_sid = os.getenv("TWILIO_ACCOUNT_SID")
-        auth_token = os.getenv("TWILIO_AUTH_TOKEN")
-        from_whatsapp = os.getenv("TWILIO_WHATSAPP_FROM")
-        to_whatsapp = os.getenv("TWILIO_WHATSAPP_TO")
-
-        if not all([account_sid, auth_token, from_whatsapp, to_whatsapp]):
+        """
+        Envía una alerta de stock bajo para un solo producto vía WhatsApp usando CallMeBot.
+        
+        Args:
+            producto: Instancia del modelo Producto con stock bajo.
+        """
+        config = AlertService._get_whatsapp_config()
+        if not all([config["phone"], config["apikey"]]):
             logger.warning("whatsapp_config_incomplete", product=producto.nombre)
             return
 
-        url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json"
-        
         mensaje = (
             f"🚨 *ALERTA STOCK BAJO*\n\n"
             f"Producto: *{producto.nombre}*\n"
@@ -70,25 +109,123 @@ class AlertService:
         )
 
         try:
-            response = requests.post(
-                url,
-                data={
-                    "Body": mensaje,
-                    "From": from_whatsapp,
-                    "To": to_whatsapp
-                },
-                auth=(account_sid, auth_token)
+            response = requests.get(
+                "https://api.callmebot.com/whatsapp.php",
+                params={
+                    "phone": config["phone"],
+                    "text": mensaje,
+                    "apikey": config["apikey"]
+                }
             )
-            if response.status_code == 201:
+            if response.status_code == 200:
                 logger.info("stock_alert_sent", channel="whatsapp", product=producto.nombre, stock=float(producto.cantidad))
             else:
-                logger.error("whatsapp_twilio_error", product=producto.nombre, status=response.status_code, error=response.text)
+                logger.error("whatsapp_callmebot_error", product=producto.nombre, status=response.status_code, error=response.text)
         except Exception as e:
             logger.error("whatsapp_send_failed", product=producto.nombre, error=str(e))
 
+    @staticmethod
+    def enviar_email_batch(productos: list[Producto]):
+        """
+        Envía una alerta de stock bajo con múltiples productos en un solo email.
+        
+        Args:
+            productos: Lista de instancias del modelo Producto con stock bajo.
+        """
+        config = AlertService._get_email_config()
+        if not all([config["host"], config["user"], config["pass"], config["to"]]):
+            logger.warning("email_batch_config_incomplete")
+            return
+
+        cantidad = len(productos)
+        asunto = f"🚨 ALERTA: Stock bajo en {cantidad} producto{'s' if cantidad > 1 else ''}"
+
+        productos_texto = "\n".join([
+            f"• {p.nombre}: {p.cantidad:.2f} {p.unidad} (mín: {p.reposicion:.2f} {p.unidad})"
+            for p in productos
+        ])
+
+        cuerpo = (
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} tienen stock por debajo del mínimo:\n\n"
+            f"{productos_texto}\n\n"
+            f"Por favor, realice los pedidos correspondientes."
+        )
+
+        msg = MIMEText(cuerpo)
+        msg["Subject"] = asunto
+        msg["From"] = config["user"]
+        msg["To"] = config["to"]
+
+        try:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
+                server.login(config["user"], config["pass"])
+                server.send_message(msg)
+            logger.info("stock_alert_batch_sent", channel="email", cantidad=cantidad)
+        except Exception as e:
+            logger.error("email_batch_send_failed", error=str(e))
+
+    @staticmethod
+    def enviar_whatsapp_batch(productos: list[Producto]):
+        """
+        Envía una alerta de stock bajo con múltiples productos en un solo mensaje de WhatsApp.
+        
+        Args:
+            productos: Lista de instancias del modelo Producto con stock bajo.
+        """
+        config = AlertService._get_whatsapp_config()
+        if not all([config["phone"], config["apikey"]]):
+            logger.warning("whatsapp_batch_config_incomplete")
+            return
+
+        cantidad = len(productos)
+        productos_texto = "\n".join([
+            f"• {p.nombre}: {p.cantidad:.2f} {p.unidad} (mín: {p.reposicion:.2f})"
+            for p in productos
+        ])
+
+        mensaje = (
+            f"🚨 *ALERTA STOCK BAJO*\n\n"
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} tienen stock bajo:\n\n"
+            f"{productos_texto}"
+        )
+
+        try:
+            response = requests.get(
+                "https://api.callmebot.com/whatsapp.php",
+                params={
+                    "phone": config["phone"],
+                    "text": mensaje,
+                    "apikey": config["apikey"]
+                }
+            )
+            if response.status_code == 200:
+                logger.info("stock_alert_batch_sent", channel="whatsapp", cantidad=cantidad)
+            else:
+                logger.error("whatsapp_batch_callmebot_error", status=response.status_code, error=response.text)
+        except Exception as e:
+            logger.error("whatsapp_batch_send_failed", error=str(e))
+
+    @classmethod
+    def enviar_alerta_batch(cls, productos: list[Producto]):
+        """
+        Coordina el envío de alertas batch por todos los canales activos.
+        
+        Args:
+            productos: Lista de instancias del modelo Producto con stock bajo.
+        """
+        logger.info("sending_batch_alert", cantidad=len(productos))
+        cls.enviar_email_batch(productos)
+        cls.enviar_whatsapp_batch(productos)
+
     @classmethod
     def notificar_stock_bajo(cls, producto: Producto):
-        """Ejecuta todos los canales de notificación activos."""
-        logger.info("processing_stock_notifications", product=producto.nombre)
+        """
+        Coordina el envío de alertas individuales por todos los canales.
+        Conservado para uso futuro si se reactivan alertas instantáneas.
+        
+        Args:
+            producto: Instancia del modelo Producto con stock bajo.
+        """
         cls.enviar_email(producto)
         cls.enviar_whatsapp(producto)

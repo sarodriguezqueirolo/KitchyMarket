@@ -98,6 +98,94 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 *   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos.
 *   **`src/routers/`**: Controladores que exponen la funcionalidad vía HTTP.
 *   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth).
+*   **`src/services/scheduler.py`**: Scheduler APScheduler para alertas batch cada 24h.
+*   **`src/services/alerts.py`**: Servicio de envío batch por email (SMTP) y WhatsApp (CallMeBot).
+
+---
+
+## Sistema de Alertas Batch
+
+El sistema implementa un mecanismo de alertas batch para notificar cuando el stock baja del umbral crítico.
+
+### Arquitectura de Alertas
+
+```
+[SCHEDULER (24h)] ──> [src/services/scheduler.py]
+                              │
+                              ▼
+                    [Verifica stock de todos los productos]
+                              │
+                              ▼
+                    [Acumula productos con stock bajo]
+                              │
+                              ▼
+                    [AlertService.enviar_alerta_batch()]
+                              │
+                    ┌─────────┴─────────┐
+                    ▼                   ▼
+             [Email Batch]      [WhatsApp Batch]
+```
+
+### Componentes del Sistema
+
+| Archivo | Responsabilidad |
+|---------|-----------------|
+| `src/services/scheduler.py` | Scheduler APScheduler, busca productos bajo mínimo, acumula y envía batch |
+| `src/services/alerts.py` | Métodos batch para email y WhatsApp |
+| `src/services/stock.py` | Actualiza `ultima_alerta` para tracking de cooldown |
+
+### Flujo de Alertas
+
+1. **Scheduler automático**: Cada 24h verifica todos los productos activos
+2. **Acumulación**: Incluye todos los productos con `stock <= reposicion`
+3. **Envío batch**: Un solo email + un solo WhatsApp con todos los productos
+4. **Cooldown**: Marca `ultima_alerta` para evitar duplicados
+
+### Endpoint de Prueba
+
+```bash
+POST /productos/alertas/probar
+Authorization: Bearer <token>
+```
+
+### Formato del Mensaje
+
+**Email:**
+```
+🚨 ALERTA: Stock bajo en 3 productos
+
+Los siguientes productos tienen stock por debajo del mínimo:
+
+• Pollo: 5.00 kg (mín: 10.00 kg)
+• Carne: 2.00 kg (mín: 5.00 kg)
+
+Por favor, realice los pedidos correspondientes.
+```
+
+**WhatsApp:**
+```
+🚨 ALERTA STOCK BAJO
+
+Los siguientes productos tienen stock bajo:
+
+• Pollo: 5.00 kg (mín: 10.00)
+• Carne: 2.00 kg (mín: 5.00)
+```
+
+### Variables de Entorno
+
+```env
+# CallMeBot (WhatsApp)
+CALLMEBOT_PHONE=+34...
+CALLMEBOT_APIKEY=...
+
+# Email (SMTP)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=tu-email@gmail.com
+SMTP_PASS=tu-contraseña-app
+ALERTS_RECIPIENT=destinatario@ejemplo.com
+```
 
 ---
 
@@ -151,7 +239,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │                       │                       │
 │                       ▼                       │
 │           src/db/connection.py (Session)      │
-│       src/db/models.py (Base, Usuario)       │
+│       src/db/models.py (Base, Usuario)        │
 └───────────────────────┼───────────────────────┘
                           │
                           ▼
@@ -276,3 +364,5 @@ Esto reduce:
 *   **`usePlatos.js`**: Hook con actualizaciones locales para evitar refetch innecesario tras mutations.
 *   **`RoleChecker`**: Clase de utilidad en el backend para gestionar permisos granulares por rol de usuario.
 *   **`_aplicar_filtros_orden`**: Helper en el backend que centraliza la lógica de consultas SQLAlchemy para reportes e historial de ventas.
+*   **`src/services/scheduler.py`**: Scheduler APScheduler para envío de alertas batch cada 24h.
+*   **`src/services/alerts.py`**: Servicio de alertas con métodos batch para email y WhatsApp (CallMeBot).

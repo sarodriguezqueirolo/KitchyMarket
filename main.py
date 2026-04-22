@@ -1,13 +1,16 @@
 import structlog
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+
+load_dotenv()
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from src.db.connection import init_db
 from src.routers import productos, platos, ordenes, auth
 from src.utils.logging import setup_logging
+from src.services.scheduler import start_scheduler, stop_scheduler
 
-# Inicializamos la configuración de structlog
 setup_logging()
 logger = structlog.get_logger()
 
@@ -15,7 +18,9 @@ logger = structlog.get_logger()
 async def lifespan(app: FastAPI):
     logger.info("server_startup", message="El servidor se está iniciando...")
     await init_db()
+    start_scheduler()
     yield
+    stop_scheduler()
     logger.info("server_shutdown", message="El servidor se está deteniendo...")
 
 
