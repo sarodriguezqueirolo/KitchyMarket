@@ -7,7 +7,7 @@ from sqlalchemy import select
 from src.db.connection import SessionDep, get_current_user
 from src.db.models import Producto, Usuario
 from src.schemas.schemas import ProductoCreate, ProductoUpdate, ProductoOut
-from typing import List
+from typing import List, Annotated
 from decimal import Decimal
 from src.utils.conversiones import normalizar_cantidad
 from src.services.stock import StockService
@@ -23,7 +23,7 @@ router = APIRouter(
 @router.get("/", response_model=List[ProductoOut])
 async def listar_productos(
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Retorna todos los productos del inventario."""
     # Ejecutamos una consulta select para traer todos los registros de la tabla Producto
@@ -36,7 +36,7 @@ async def listar_productos(
 async def obtener_producto(
     producto_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Retorna un producto por su ID."""
     # Buscamos el producto filtrando por su ID único
@@ -54,7 +54,7 @@ async def obtener_producto(
 async def crear_producto(
     data: ProductoCreate, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Crea un nuevo producto en el inventario."""
     # Verificamos si ya existe un producto con el mismo nombre (debe ser único)
@@ -86,7 +86,7 @@ async def actualizar_producto(
     producto_id: int, 
     data: ProductoUpdate, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Actualiza los campos de un producto existente."""
     # Buscamos el producto por ID
@@ -127,7 +127,7 @@ async def actualizar_producto(
 async def eliminar_producto(
     producto_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Elimina un producto del inventario."""
     # Buscamos el producto por ID
@@ -148,7 +148,7 @@ async def eliminar_producto(
 async def eliminar_producto_fisico(
     producto_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Elimina físicamente un producto del inventario."""
     # Buscamos el producto por ID
@@ -164,7 +164,7 @@ async def eliminar_producto_fisico(
 
 
 @router.post("/alertas/probar", status_code=status.HTTP_200_OK)
-async def probar_alertas(user: Usuario = Depends(get_current_user)):
+async def probar_alertas(user: Annotated[Usuario, Depends(get_current_user)]):
     """Fuerza una verificación manual de alertas para pruebas."""
     forzar_verificacion()
     return {"message": "Verificación de alertas iniciada"}

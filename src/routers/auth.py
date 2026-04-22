@@ -5,6 +5,7 @@ from sqlalchemy import select
 from src.db.connection import SessionDep
 from src.db.models import Usuario
 from src.services.auth import verify_password, create_access_token
+from typing import Annotated
 
 logger = structlog.get_logger()
 
@@ -17,7 +18,7 @@ router = APIRouter(
 @router.post("/login")
 async def login(
     db: SessionDep,
-    form_data: OAuth2PasswordRequestForm = Depends()
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
 ):
     """
     Endpoint principal para obtener un token de acceso.

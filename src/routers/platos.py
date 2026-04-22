@@ -8,7 +8,7 @@ from src.db.connection import SessionDep, get_current_user
 from src.db.models import Plato, PlatoIngrediente, Producto, Usuario
 from src.schemas.schemas import PlatoCreate, PlatoOut, PlatoRelacionesOut, PlatoUpdate
 from src.utils.conversiones import unidades_compatibles
-from typing import List
+from typing import List, Annotated
 
 router = APIRouter(
     prefix="/platos",
@@ -19,7 +19,7 @@ router = APIRouter(
 @router.get("/", response_model=List[PlatoRelacionesOut])
 async def listar_platos(
     db: SessionDep,
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Retorna todos los platos con su receta completa."""
     resultado = await db.execute(
@@ -35,7 +35,7 @@ async def listar_platos(
 async def obtener_plato(
     plato_id: int, 
     db: SessionDep,
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Retorna un plato detallado con su lista de ingredientes."""
     resultado = await db.execute(
@@ -56,7 +56,7 @@ async def obtener_plato(
 async def crear_plato(
     data: PlatoCreate, 
     db: SessionDep,
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Crea un nuevo plato y registra su receta."""
     existente = await db.execute(select(Plato).where(Plato.nombre == data.nombre))
@@ -100,7 +100,7 @@ async def actualizar_plato(
     plato_id: int, 
     data: PlatoUpdate, 
     db: SessionDep,
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Actualiza un plato y su receta."""
     resultado = await db.execute(select(Plato).options(selectinload(Plato.ingredientes)).where(Plato.id == plato_id))
@@ -138,7 +138,7 @@ async def actualizar_plato(
 async def eliminar_plato(
     plato_id: int, 
     db: SessionDep,
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Borrado lógico de un plato."""
     resultado = await db.execute(select(Plato).where(Plato.id == plato_id))

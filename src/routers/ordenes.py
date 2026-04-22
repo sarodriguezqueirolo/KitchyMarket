@@ -6,7 +6,7 @@ from src.db.connection import SessionDep, get_current_user, RoleChecker
 from src.db.models import Orden, Plato, PlatoIngrediente, Producto, OrdenDetalle, Usuario
 from src.schemas.schemas import OrdenCreate, OrdenOut, OrdenUpdate
 from src.utils.conversiones import convertir_a_base
-from typing import List, Optional
+from typing import List, Optional, Annotated
 from decimal import Decimal
 from datetime import date
 from src.services.stock import StockService
@@ -87,7 +87,7 @@ def _aplicar_filtros_orden(query, status=None, fecha_inicio=None, fecha_fin=None
 @router.get("/", response_model=List[OrdenOut])
 async def listar_ordenes(
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user),
+    user: Annotated[Usuario, Depends(get_current_user)],
     status: Optional[str] = None,
     fecha_inicio: Optional[date] = None,
     fecha_fin: Optional[date] = None
@@ -104,7 +104,7 @@ async def listar_ordenes(
 async def crear_orden(
     data: OrdenCreate, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Crea una orden en estado 'pending' y descuenta el stock como reserva."""
     if not data.items:
@@ -181,7 +181,7 @@ async def crear_orden(
 async def pagar_orden(
     orden_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Marca una orden como 'paid'."""
     orden = await _cargar_orden_completa(orden_id, db)
@@ -203,7 +203,7 @@ async def pagar_orden(
 async def cancelar_orden(
     orden_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Cancela una orden y devuelve el stock."""
     orden = await _cargar_orden_completa(orden_id, db)
@@ -227,7 +227,7 @@ async def cancelar_orden(
 async def eliminar_orden(
     orden_id: int, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Cancela una orden y devuelve stock (alias de cancelar)."""
     orden = await _cargar_orden_completa(orden_id, db)
@@ -249,7 +249,7 @@ async def actualizar_item_cantidad(
     item_id: int, 
     data: OrdenUpdate, 
     db: SessionDep, 
-    user: Usuario = Depends(get_current_user)
+    user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Actualiza la cantidad de un plato en una orden pending."""
     resultado = await db.execute(
@@ -299,7 +299,7 @@ async def obtener_reportes_ventas(
     fecha_inicio: date,
     fecha_fin: date,
     db: SessionDep,
-    user: Usuario = Depends(RoleChecker(["admin", "manager"]))
+    user: Annotated[Usuario, Depends(RoleChecker(["admin", "manager"]))]
 ):
     """
     Retorna datos de ventas agrupados por día y plato para el dashboard.
