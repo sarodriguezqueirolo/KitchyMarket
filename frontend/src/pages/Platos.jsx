@@ -38,11 +38,11 @@ function Platos() {
     const [expandedId, setExpandedId] = useState(null)
 
     // Estados para el NumPad
-    const [numpad, setNumpad] = useState({ 
-        isOpen: false, 
-        index: null, 
-        label: '', 
-        value: 0 
+    const [numpad, setNumpad] = useState({
+        isOpen: false,
+        index: null,
+        label: '',
+        value: 0
     })
 
     // Wrapper para mantener el JSX intacto
@@ -93,11 +93,12 @@ function Platos() {
                     <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 flex items-center gap-2">
                         {editingId ? '✏️ Editando Plato' : '🍽️ Nuevo Plato'}
                     </h3>
-                    
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <div>
-                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Nombre del Plato</label>
+                            <label htmlFor="plato_nombre" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Nombre del Plato</label>
                             <input
+                                id="plato_nombre"
                                 type="text"
                                 value={form.nombre}
                                 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
@@ -107,19 +108,21 @@ function Platos() {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Precio de Venta</label>
-                            <div 
-                                onClick={() => setNumpad({ isOpen: true, field: 'precio_venta', label: 'Precio de Venta', value: form.precio_venta })}
+                            <label htmlFor="plato_precio_venta" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Precio de Venta</label>
+                            <button
+                                id="plato_precio_venta"
+                                type="button"
+                                onClick={() => abrirNumpad(0, 'precio_venta', form.precio_venta)}
                                 className="w-full border-2 border-green-100 dark:border-green-900 rounded-xl px-4 py-3 bg-green-50/20 dark:bg-green-900/20 cursor-pointer hover:border-green-500 transition-all font-mono font-bold text-green-700 dark:text-green-400 text-lg"
                             >
                                 {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                            </div>
+                            </button>
                         </div>
                     </div>
 
                     <div className="bg-gray-50 dark:bg-gray-700/50 p-6 rounded-xl border border-gray-200 dark:border-gray-600 mb-6">
                         <div className="flex justify-between items-center mb-4">
-                            <label className="text-sm font-bold text-gray-700 dark:text-gray-300">Composición de la Receta</label>
+                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">Composición de la Receta</p>
                             <button
                                 type="button"
                                 onClick={agregarIngrediente}
@@ -128,7 +131,7 @@ function Platos() {
                                 + Añadir Ingrediente
                             </button>
                         </div>
-                        
+
                         {form.ingredientes.map((ing, index) => (
                             <div key={index} className="flex flex-col gap-1 mb-3">
                                 <div className="flex gap-3 items-center">
@@ -145,7 +148,8 @@ function Platos() {
                                             </option>
                                         ))}
                                     </select>
-                                    <div 
+                                    <button
+                                        type="button"
                                         onClick={() => {
                                             const p = productos.find(x => x.id === ing.producto_id)
                                             abrirNumpad(index, p ? p.nombre : 'Ingrediente', ing.cantidad)
@@ -153,7 +157,7 @@ function Platos() {
                                         className="w-28 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 cursor-pointer hover:border-blue-500 font-mono font-bold text-gray-700 dark:text-gray-300 text-center"
                                     >
                                         {ing.cantidad || 0}
-                                    </div>
+                                    </button>
                                     <select
                                         value={ing.unidad_receta}
                                         onChange={(e) => actualizarIngrediente(index, 'unidad_receta', e.target.value)}
@@ -267,7 +271,7 @@ function Platos() {
                                         )}
                                     </div>
                                 </div>
-                                
+
                                 {tieneIngredientesInactivos && !estaInactivo && (
                                     <p className="text-red-500 dark:text-red-400 text-[10px] font-bold uppercase mb-4 flex items-center gap-1">
                                         ⚠️ Ingredientes Faltantes
@@ -324,8 +328,8 @@ function Platos() {
                                                     </span>
                                                 </div>
                                                 <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5 mt-1">
-                                                    <div 
-                                                        className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" 
+                                                    <div
+                                                        className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500"
                                                         style={{ width: `${Math.max(0, Math.min(100, plato.precio_venta > 0 ? ((plato.precio_venta - calcularCostoPlato(plato)) / plato.precio_venta) * 100 : 0))}%` }}
                                                     ></div>
                                                 </div>
@@ -345,11 +349,11 @@ function Platos() {
             </AnimatedList>
 
             {/* Modal de Teclado Numérico */}
-            <NumpadModal 
-                isOpen={numpad.isOpen} 
+            <NumpadModal
+                isOpen={numpad.isOpen}
                 onClose={() => setNumpad({ ...numpad, isOpen: false })}
             >
-                <NumericNumpad 
+                <NumericNumpad
                     initialValue={numpad.value}
                     label={numpad.label}
                     onConfirm={confirmarNumpad}
@@ -360,9 +364,12 @@ function Platos() {
             {/* Modal de Advertencia de Precio 0 */}
             {showZeroPriceModal && (
                 <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-                    <div 
+                    <div
                         className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300"
                         onClick={() => setShowZeroPriceModal(false)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={() => setShowZeroPriceModal(false)}
                     ></div>
                     <div className="relative bg-white p-8 rounded-[2rem] shadow-2xl border border-gray-100 w-full max-w-md animate-in fade-in zoom-in-95 duration-300 text-center">
                         <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -370,7 +377,7 @@ function Platos() {
                         </div>
                         <h3 className="text-2xl font-bold text-gray-800 mb-2">Precio en Cero</h3>
                         <p className="text-gray-500 mb-8">
-                            Has establecido el precio de este plato en <span className="font-bold text-gray-800">0,00 €</span>. 
+                            Has establecido el precio de este plato en <span className="font-bold text-gray-800">0,00 €</span>.
                             ¿Estás seguro de que deseas proceder con este precio?
                         </p>
                         <div className="flex flex-col gap-3">

@@ -41,11 +41,11 @@ function Ordenes() {
         calcularTotalForm
     } = useOrdenesForm(platos, cargarDatos)
 
-    const [numpad, setNumpad] = useState({ 
-        isOpen: false, 
-        index: null, 
-        label: '', 
-        value: 0 
+    const [numpad, setNumpad] = useState({
+        isOpen: false,
+        index: null,
+        label: '',
+        value: 0
     })
 
     // Funciones del NumPad
@@ -106,8 +106,9 @@ function Ordenes() {
                         {form.items.map((item, index) => (
                             <div key={index} className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-600 relative group">
                                 <div className="flex-1 w-full">
-                                    <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Plato</label>
+                                    <label htmlFor={`plato-${index}`} className="block text-xs font-bold text-gray-400 uppercase mb-2">Plato</label>
                                     <select
+                                        id={`plato-${index}`}
                                         value={item.plato_id}
                                         onChange={(e) => actualizarItem(index, 'plato_id', e.target.value)}
                                         className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 focus:border-indigo-500 focus:ring-4 dark:focus:ring-indigo-900 focus:ring-indigo-100 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
@@ -120,19 +121,22 @@ function Ordenes() {
                                     </select>
                                 </div>
                                 <div className="w-full md:w-32">
-                                    <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Cantidad</label>
-                                    <div 
+                                    <label htmlFor={`cantidad-${index}`} className="block text-xs font-bold text-gray-400 uppercase mb-2">Cantidad</label>
+                                    <button
+                                        id={`cantidad-${index}`}
+                                        type="button"
                                         onClick={() => {
-                                            const p = platos.find(x => x.id === parseInt(item.plato_id))
+                                            const p = platos.find(x => x.id === Number.parseInt(item.plato_id))
                                             abrirNumpad(index, p ? p.nombre : 'Plato', item.cantidad)
                                         }}
                                         className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 font-mono font-bold text-gray-700 dark:text-gray-300 text-center"
                                     >
                                         {item.cantidad}
-                                    </div>
+                                    </button>
                                 </div>
                                 {form.items.length > 1 && (
                                     <button
+                                        id={`eliminar-${index}`}
                                         type="button"
                                         onClick={() => eliminarFila(index)}
                                         className="bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 p-2.5 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
@@ -206,10 +210,10 @@ function Ordenes() {
                 <div className="h-8 w-px bg-gray-100 dark:bg-gray-700 hidden md:block" />
 
                 {/* Filtro de Fechas */}
-                <DateRangeFilter 
-                    inicio={filterDates.inicio} 
-                    fin={filterDates.fin} 
-                    onChange={handleDateChange} 
+                <DateRangeFilter
+                    inicio={filterDates.inicio}
+                    fin={filterDates.fin}
+                    onChange={handleDateChange}
                 />
 
                 {(filterStatus || filterDates.inicio !== today || filterDates.fin !== today) && (
@@ -264,15 +268,15 @@ function Ordenes() {
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">                                    <div className="flex flex-wrap gap-2">
-                                        {orden.items?.map((item, i) => (
-                                            <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${!item.plato?.esta_activo ? 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800'}`}>
-                                                <span className="font-bold">{item.cantidad}x</span> 
-                                                {item.plato?.nombre || 'Plato no encontrado'}
-                                                <span className="text-xs opacity-60 ml-1">({item.precio_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })})</span>
-                                                {!item.plato?.esta_activo && <span className="text-[10px] uppercase font-black opacity-60">(Desc.)</span>}
-                                            </span>
-                                        ))}
-                                    </div>
+                                    {orden.items?.map((item, i) => (
+                                        <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${!item.plato?.esta_activo ? 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800'}`}>
+                                            <span className="font-bold">{item.cantidad}x</span>
+                                            {item.plato?.nombre || 'Plato no encontrado'}
+                                            <span className="text-xs opacity-60 ml-1">({item.precio_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })})</span>
+                                            {!item.plato?.esta_activo && <span className="text-[10px] uppercase font-black opacity-60">(Desc.)</span>}
+                                        </span>
+                                    ))}
+                                </div>
                                 </td>
                                 <td className="px-6 py-4">
                                     <div className="text-sm font-black text-gray-800 dark:text-gray-100">
@@ -320,11 +324,11 @@ function Ordenes() {
             </div>
 
             {/* Modal de Teclado Numérico */}
-            <NumpadModal 
-                isOpen={numpad.isOpen} 
+            <NumpadModal
+                isOpen={numpad.isOpen}
                 onClose={() => setNumpad({ ...numpad, isOpen: false })}
             >
-                <NumericNumpad 
+                <NumericNumpad
                     initialValue={numpad.value}
                     label={numpad.label}
                     onConfirm={confirmarNumpad}

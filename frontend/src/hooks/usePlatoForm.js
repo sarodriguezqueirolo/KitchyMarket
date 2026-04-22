@@ -17,9 +17,9 @@ const usePlatoForm = (productos, cargarDatos) => {
     const actualizarIngrediente = (index, campo, valor) => {
         const nuevos = [...form.ingredientes];
         if (campo === 'cantidad') {
-            nuevos[index][campo] = parseFloat(valor) || 0;
+            nuevos[index][campo] = Number.parseFloat(valor) || 0;
         } else if (campo === 'producto_id') {
-            const pid = parseInt(valor);
+            const pid = Number.parseInt(valor);
             nuevos[index][campo] = pid;
             // Auto-completar la unidad con la preferida del producto
             const prod = productos.find(p => p.id === pid);

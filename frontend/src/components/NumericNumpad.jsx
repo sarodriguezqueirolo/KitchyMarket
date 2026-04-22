@@ -60,8 +60,8 @@ const NumericNumpad = ({ initialValue, onConfirm, onCancel, label = "Ingresar Va
     };
 
     const handleConfirm = () => {
-        const numericValue = parseFloat(display);
-        onConfirm(isNaN(numericValue) ? 0 : numericValue);
+        const numericValue = Number.parseFloat(display);
+        onConfirm(Number.isNaN(numericValue) ? 0 : numericValue);
     };
 
     const KeyButton = ({ value, onClick, className = "", variant = "number" }) => {

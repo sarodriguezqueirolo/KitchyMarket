@@ -16,6 +16,8 @@ logger = structlog.get_logger()
 
 scheduler = AsyncIOScheduler()
 
+background_tasks = set()
+
 
 async def verificar_stock_todos_productos():
     """

@@ -27,11 +27,11 @@ function Productos() {
     } = useProductoForm(cargarProductos)
 
     // Estados para el NumPad
-    const [numpad, setNumpad] = useState({ 
-        isOpen: false, 
-        field: null, 
-        label: '', 
-        value: 0 
+    const [numpad, setNumpad] = useState({
+        isOpen: false,
+        field: null,
+        label: '',
+        value: 0
     })
 
     // Funciones del NumPad
@@ -70,8 +70,9 @@ function Productos() {
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre</label>
+                            <label htmlFor="nombre_producto" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre</label>
                             <input
+                                id="nombre_producto"
                                 type="text"
                                 value={form.nombre}
                                 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
@@ -80,8 +81,9 @@ function Productos() {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Unidad Base (almacén)</label>
+                            <label htmlFor="unidad_base" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Unidad Base (almacén)</label>
                             <select
+                                id="unidad_base"
                                 value={form.unidad}
                                 onChange={(e) => setForm({ ...form, unidad: e.target.value })}
                                 className="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
@@ -97,11 +99,11 @@ function Productos() {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                Unidad preferida en recetas
-                                <span className="ml-1 text-xs text-gray-400 font-normal">(opcional)</span>
+                            <label htmlFor="unidad_preferida" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Unidad preferida en recetas <span className="ml-1 text-xs text-gray-400 font-normal">(opcional)</span>
                             </label>
                             <select
+                                id="unidad_preferida"
                                 value={form.unidad_preferida}
                                 onChange={(e) => setForm({ ...form, unidad_preferida: e.target.value })}
                                 className="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
@@ -121,31 +123,37 @@ function Productos() {
                             )}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stock Disponible</label>
-                            <div 
+                            <label htmlFor="stock_disponible" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stock Disponible</label>
+                            <button
+                                id="stock_disponible"
+                                type="button"
                                 onClick={() => abrirNumpad('cantidad', 'Stock Disponible', form.cantidad)}
                                 className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-gray-700 dark:text-gray-300"
                             >
                                 {form.cantidad} <span className="text-[10px] text-gray-400 uppercase ml-1">{form.unidad}</span>
-                            </div>
+                            </button>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Punto Reposición</label>
-                            <div 
+                            <label htmlFor="punto_reposicion" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Punto Reposición</label>
+                            <button
+                                id="punto_reposicion"
+                                type="button"
                                 onClick={() => abrirNumpad('reposicion', 'Punto de Reposición', form.reposicion)}
                                 className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-gray-700 dark:text-gray-300"
                             >
                                 {form.reposicion} <span className="text-[10px] text-gray-400 uppercase ml-1">{form.unidad}</span>
-                            </div>
+                            </button>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo por {form.unidad || "unidad"}</label>
-                            <div 
+                            <label htmlFor="costo_unitario" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo por {form.unidad || "unidad"}</label>
+                            <button
+                                id="costo_unitario"
+                                type="button"
                                 onClick={() => abrirNumpad('costo_unitario', 'Costo Unitario Base', form.costo_unitario)}
                                 className="w-full border-2 border-indigo-50 dark:border-indigo-900 rounded-xl px-4 py-2.5 bg-indigo-50/30 dark:bg-indigo-900/30 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-indigo-700 dark:text-indigo-400"
                             >
                                 {form.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                            </div>
+                            </button>
                         </div>
                     </div>
                     <div className="mt-4 flex gap-2">
@@ -243,11 +251,11 @@ function Productos() {
             </div>
 
             {/* Modal de Teclado Numérico */}
-            <NumpadModal 
-                isOpen={numpad.isOpen} 
+            <NumpadModal
+                isOpen={numpad.isOpen}
                 onClose={() => setNumpad({ ...numpad, isOpen: false })}
             >
-                <NumericNumpad 
+                <NumericNumpad
                     initialValue={numpad.value}
                     label={numpad.label}
                     onConfirm={confirmarNumpad}

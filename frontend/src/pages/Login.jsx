@@ -30,7 +30,7 @@ function Login() {
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100 dark:border-gray-700">
                 <div className="text-center mb-8">
                     <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Bienvenido</h2>
-                    
+
                     {/* Mensaje dinámico según si hay error o no */}
                     {error ? (
                         <p className="text-red-500 mt-2 font-medium">
@@ -45,33 +45,31 @@ function Login() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Email
                         </label>
                         <input
                             type="email"
-                            required
+                            id="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
-                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
-                            }`}
+                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
+                                }`}
                             placeholder="admin@ejemplo.com"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Contraseña
                         </label>
                         <input
                             type="password"
-                            required
+                            id="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
-                                error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
-                            }`}
+                            className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
+                                }`}
                             placeholder="••••••••"
                         />
                     </div>
@@ -79,11 +77,10 @@ function Login() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className={`w-full py-3 rounded-xl font-bold text-white transition-all ${
-                            loading 
-                            ? 'bg-blue-400 cursor-not-allowed' 
-                            : 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
-                        }`}
+                        className={`w-full py-3 rounded-xl font-bold text-white transition-all ${loading
+                                ? 'bg-blue-400 cursor-not-allowed'
+                                : 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
+                            }`}
                     >
                         {loading ? 'Iniciando sesión...' : 'Entrar'}
                     </button>

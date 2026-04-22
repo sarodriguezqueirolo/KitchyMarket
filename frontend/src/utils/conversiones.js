@@ -26,10 +26,10 @@ export const getConversionFactor = (unidadReceta, unidadBase) => {
 }
 
 export const getConversionHint = (ing, productos) => {
-    const prod = productos.find(p => p.id === parseInt(ing.producto_id))
+    const prod = productos.find(p => p.id === Number.parseInt(ing.producto_id))
     if (!prod || !ing.unidad_receta || ing.unidad_receta === prod.unidad || !ing.cantidad) return null
     const factor = getConversionFactor(ing.unidad_receta, prod.unidad)
     if (factor === 1) return null
-    const convertido = parseFloat(ing.cantidad) * factor
+    const convertido = Number.parseFloat(ing.cantidad) * factor
     return `≈ ${formatear(convertido, prod.unidad)} ${prod.unidad} en stock`
 }
