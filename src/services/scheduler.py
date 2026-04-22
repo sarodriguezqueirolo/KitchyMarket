@@ -3,6 +3,8 @@ Scheduler de alertas batch para verificación periódica de stock.
 Ejecuta la verificación cada 24 horas usando APScheduler.
 """
 from datetime import datetime
+import asyncio
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import select
@@ -16,63 +18,87 @@ logger = structlog.get_logger()
 
 scheduler = AsyncIOScheduler()
 
+# Mantiene referencias a tareas en segundo plano
 background_tasks = set()
+
+# Evita ejecuciones concurrentes
+_lock = asyncio.Lock()
 
 
 async def verificar_stock_todos_productos():
     """
     Verifica el stock de todos los productos activos y envía alertas batch.
-    
-    Este es el trabajo programado que se ejecuta cada 24 horas. Busca todos los
-    productos con stock menor o igual al nivel de reposición, los acumula en una
-    lista y envía una única alerta por email y WhatsApp con todos los productos.
-    
-    Flujo:
-    1. Consulta todos los productos activos
-    2. Filtra los que tienen stock bajo
-    3. Actualizaultima_alerta de cada producto
-    4. Envía batch con todos los productos juntos
     """
-    logger.info("scheduled_stock_check_starting")
+    async with _lock:
+        logger.info("scheduled_stock_check_starting")
 
-    productos_con_stock_bajo = []
+        productos_con_stock_bajo = []
 
-    # Crear nueva sesión de base de datos para esta verificación
-    async with AsyncSessionLocal() as db:
-        # Consultar todos los productos activos
-        resultado = await db.execute(
-            select(Producto).where(Producto.esta_activo == True)
+        async with AsyncSessionLocal() as db:
+            resultado = await db.execute(
+                select(Producto).where(Producto.esta_activo.is_(True))
+            )
+            productos = resultado.scalars().all()
+
+            ahora = datetime.now()
+
+            for producto in productos:
+                if producto.cantidad <= producto.reposicion:
+                    productos_con_stock_bajo.append(producto)
+                    producto.ultima_alerta = ahora
+
+                    logger.info(
+                        "producto_con_stock_bajo",
+                        nombre=producto.nombre,
+                        stock=producto.cantidad,
+                        reposicion=producto.reposicion
+                    )
+
+            await db.commit()
+
+        if productos_con_stock_bajo:
+            logger.info(
+                "enviando_alerta_batch",
+                cantidad=len(productos_con_stock_bajo)
+            )
+
+            # Evita bloquear el event loop si el servicio es síncrono
+            await asyncio.to_thread(
+                AlertService.enviar_alerta_batch,
+                productos_con_stock_bajo
+            )
+        else:
+            logger.info("sin_productos_bajo_stock")
+
+        logger.info(
+            "scheduled_stock_check_completed",
+            productos_verificados=len(productos),
+            con_alerta=len(productos_con_stock_bajo)
         )
-        productos = resultado.scalars().all()
 
-        ahora = datetime.now()
 
-        # Verificar cada producto
-        for producto in productos:
-            if producto.cantidad <= producto.reposicion:
-                productos_con_stock_bajo.append(producto)
-                producto.ultima_alerta = ahora
-                logger.info("producto_con_stock_bajo", nombre=producto.nombre, stock=producto.cantidad, reposicion=producto.reposicion)
+def run_background_task(coro):
+    """
+    Ejecuta una coroutine en background de forma segura:
+    - Mantiene referencia (evita GC)
+    - Captura errores
+    - Limpia automáticamente al terminar
+    """
 
-        # Guardar cambios en base de datos
-        await db.commit()
+    async def wrapper():
+        try:
+            await coro
+        except Exception:
+            logger.exception("background_task_error")
 
-    # Enviar alertas batch si hay productos con stock bajo
-    if productos_con_stock_bajo:
-        logger.info("enviando_alerta_batch", cantidad=len(productos_con_stock_bajo))
-        AlertService.enviar_alerta_batch(productos_con_stock_bajo)
-    else:
-        logger.info("sin_productos_bajo_stock")
-
-    logger.info("scheduled_stock_check_completed", productos_verificados=len(productos), con_alerta=len(productos_con_stock_bajo))
+    task = asyncio.create_task(wrapper())
+    background_tasks.add(task)
+    task.add_done_callback(background_tasks.discard)
 
 
 def start_scheduler():
     """
     Inicia el scheduler de alertas periódicas.
-    
-    Registra el trabajo verificar_stock_todos_productos para ejecutarse
-    cada 24 horas usando APScheduler.
     """
     scheduler.add_job(
         verificar_stock_todos_productos,
@@ -82,6 +108,7 @@ def start_scheduler():
         replace_existing=True
     )
     scheduler.start()
+
     logger.info("scheduler_started", interval_hours=24)
 
 
@@ -95,9 +122,5 @@ def stop_scheduler():
 def forzar_verificacion():
     """
     Fuerza una verificación manual de alertas (para pruebas).
-    
-    Crea una tarea asíncrona que ejecuta la verificación inmediatamente,
-    sin esperar al próximo ciclo del scheduler.
     """
-    import asyncio
-    asyncio.create_task(verificar_stock_todos_productos())
+    run_background_task(verificar_stock_todos_productos())
