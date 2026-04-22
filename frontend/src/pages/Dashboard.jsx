@@ -22,7 +22,7 @@ import {
     ArrowUpRight
 } from 'lucide-react';
 import DateRangeFilter from '../components/DateRangeFilter';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
+import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
 
 const Dashboard = () => {
     const today = new Date().toISOString().split('T')[0];
@@ -64,6 +64,9 @@ const Dashboard = () => {
 
     const handleDateChange = (campo, valor) => {
         setDates(prev => ({ ...prev, [campo]: valor }));
+    };
+
+    const handleGenerarReporte = () => {
         fetchData();
     };
 
@@ -82,7 +85,7 @@ const Dashboard = () => {
     ];
 
     const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-        <AnimatedCard className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+        <div className="flex items-center gap-4">
             <div className={`p-4 rounded-2xl ${colorClass}`}>
                 <Icon size={24} />
             </div>
@@ -90,7 +93,7 @@ const Dashboard = () => {
                 <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
                 <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{value}</p>
             </div>
-        </AnimatedCard>
+        </div>
     );
 
     return (
@@ -106,34 +109,42 @@ const Dashboard = () => {
                     inicio={dates.inicio}
                     fin={dates.fin}
                     onChange={handleDateChange}
+                    onGenerar={handleGenerarReporte}
                     variant="white"
+                    showButton={true}
                 />
             </div>
 
             {/* Stats Grid */}
             <AnimatedList className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <StatCard
-                    title="Ingresos Totales"
-                    value={`$${totalIngresos.toLocaleString()}`}
-                    icon={DollarSign}
-                    colorClass="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
-                />
-                <StatCard
-                    title="Unidades Vendidas"
-                    value={totalUnidades}
-                    icon={Package}
-                    colorClass="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
-                />
-                <StatCard
-                    title="Mejor Plato"
-                    value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
-                    icon={TrendingUp}
-                    colorClass="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400"
-                />
+                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                    <StatCard
+                        title="Ingresos Totales"
+                        value={`$${totalIngresos.toLocaleString()}`}
+                        icon={DollarSign}
+                        colorClass="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
+                    />
+                </AnimatedHoverWrapper>
+                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                    <StatCard
+                        title="Unidades Vendidas"
+                        value={totalUnidades}
+                        icon={Package}
+                        colorClass="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
+                    />
+                </AnimatedHoverWrapper>
+                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                    <StatCard
+                        title="Mejor Plato"
+                        value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
+                        icon={TrendingUp}
+                        colorClass="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400"
+                    />
+                </AnimatedHoverWrapper>
             </AnimatedList>
 
             {/* Chart Section */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700">
+            <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Tendencia de Ventas</h2>
@@ -210,7 +221,7 @@ const Dashboard = () => {
                         </ComposedChart>
                     </ResponsiveContainer>
                 </div>
-            </AnimatedCard>
+            </AnimatedHoverWrapper>
 
             {/* Table Section */}
             <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">

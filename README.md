@@ -16,6 +16,8 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog.
 - **Dark Mode** — tema oscuro conmutador con `useDarkMode` hook, detección automática y estilos dinámicos.
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
+- **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
+- **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
 
 ---
 
@@ -100,9 +102,11 @@ inventario-restaurante/
 | Componente/Hook | Propósito |
 |---|---|
 | `ThemeToggle.jsx` | Toggle dark/light mode con hook `useDarkMode` exportable |
-| `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion (`AnimatedList`, `AnimatedCard`) |
+| `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion (`AnimatedList`, `AnimatedCard`, `AnimatedHoverWrapper`, `AnimatedHoverRow`) |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch innecesario |
-| `DateRangeFilter.jsx` | Filtro de fechas con soporte dinámico para dark mode |
+| `DateRangeFilter.jsx` | Filtro de fechas con soporte dinámico para dark mode y botón "Generar" |
+| `AnimatedHoverWrapper` | Efecto hover con escala 20% + transición 0.25s para tarjetas (Dashboard, Platos) |
+| `AnimatedHoverRow` | Efecto hover color amarillo para filas de tabla (Órdenes, Productos) |
 
 ---
 

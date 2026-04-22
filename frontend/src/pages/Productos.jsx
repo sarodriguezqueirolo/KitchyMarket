@@ -4,7 +4,7 @@ import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
 import { formatear } from '../utils/conversiones'
-import { AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper'
+import { AnimatedTableBody, AnimatedTableRow, AnimatedHoverRow } from '../components/AnimatedWrapper'
 function Productos() {
     const {
         productos,
@@ -171,7 +171,7 @@ function Productos() {
                     </thead>
                     <AnimatedTableBody className="divide-y divide-gray-200 dark:divide-gray-700">
                         {productos.map((producto) => (
-                            <AnimatedTableRow key={producto.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${!producto.esta_activo ? 'bg-gray-100 dark:bg-gray-700 opacity-60' : ''}`}>
+                            <AnimatedHoverRow key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${!producto.esta_activo ? 'bg-gray-100 dark:bg-gray-700 opacity-60' : ''}`}>
                                 <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
                                     {producto.nombre}
                                     {!producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
@@ -203,14 +203,14 @@ function Productos() {
                                 <td className="px-6 py-4 flex gap-2">
                                     <button
                                         onClick={() => handleEditar(producto)}
-                                        className="bg-yellow-400 text-white px-3 py-1 rounded-lg hover:bg-yellow-500 transition-colors text-sm font-medium flex items-center gap-1"
+                                        className="bg-yellow-400 dark:bg-yellow-600/80 text-white hover:bg-yellow-500 dark:hover:bg-yellow-500/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
                                     >
                                         ✏️ Editar
                                     </button>
                                     {producto.esta_activo ? (
                                         <button
                                             onClick={() => handleEliminar(producto.id)}
-                                            className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-colors text-sm font-medium flex items-center gap-1"
+                                            className="bg-red-500 dark:bg-red-600/80 text-white hover:bg-red-600 dark:hover:bg-red-500/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
                                         >
                                             🗑️ Desactivar
                                         </button>
@@ -218,20 +218,20 @@ function Productos() {
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => handleReactivar(producto)}
-                                                className="bg-green-600 text-white px-3 py-1 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-1"
+                                                className="bg-green-600 dark:bg-green-700/80 text-white hover:bg-green-700 dark:hover:bg-green-600/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
                                             >
                                                 ♻️ Reponer
                                             </button>
                                             <button
                                                 onClick={() => handleBorradoCompleto(producto.id)}
-                                                className="bg-gray-800 dark:bg-gray-600 text-white px-3 py-1 rounded-lg hover:bg-black dark:hover:bg-gray-700 transition-colors text-sm font-medium flex items-center gap-1"
+                                                className="bg-gray-800 dark:bg-gray-600/80 text-white hover:bg-black dark:hover:bg-gray-700 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
                                             >
                                                 💀 Borrado Completo
                                             </button>
                                         </div>
                                     )}
                                 </td>
-                            </AnimatedTableRow>
+                            </AnimatedHoverRow>
                         ))}
                     </AnimatedTableBody>
                 </table>

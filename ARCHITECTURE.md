@@ -287,15 +287,16 @@ function MiComponente() {
 
 ### DateRangeFilter
 
-El filtro de fechas detecta automáticamente el theme y aplica estilos correspondientes:
+El filtro de fechas detecta automáticamente el theme y aplica estilos correspondientes. Soporta un botón "Generar" opcional para controlada manualmente la generación de reportes:
 
 ```javascript
-const DateRangeFilter = ({ inicio, fin, onChange, variant = 'gray' }) => {
+const DateRangeFilter = ({ inicio, fin, onChange, onGenerar, variant = 'gray', showButton = false }) => {
     const isDark = useDarkMode();
-    const containerClasses = isDark 
-        ? 'bg-gray-800 border-gray-700' 
+    const containerClasses = isDark
+        ? 'bg-gray-800 border-gray-700'
         : 'bg-white border-gray-100';
     // ...
+    // Botón "Generar" (solo visible cuando showButton=true)
 };
 ```
 
@@ -332,6 +333,58 @@ export const AnimatedList = ({ children, className = "", keyProp }) => {
 2. **`AnimatePresence`**: Envuelve listas para permitir exit animations.
 3. **Stagger individual**: Las tarjetas aparecen en secuencia (`staggerChildren: 0.08`).
 
+### Efectos Hover (Nuevos)
+
+El sistema implementa efectos hover específicos por tipo de elemento:
+
+#### AnimatedHoverWrapper (Tarjetas)
+- **Uso**: Dashboard (StatCards + gráfico), Platos (tarjetas de platos)
+- **Efecto**: Escala 20% (`scale: 1.2`) después de 0.25s de hover
+- **Transición**: 0.25s con easing `easeInOut`
+
+```javascript
+const hoverGrowVariants = {
+    idle: { scale: 1 },
+    hover: { scale: 1.2, transition: { duration: 0.25, delay: 0.25, ease: "easeInOut" } }
+};
+
+export const AnimatedHoverWrapper = ({ children, className = "" }) => {
+    return (
+        <motion.div
+            variants={hoverGrowVariants}
+            initial="idle"
+            whileHover="hover"
+            className={className}
+        >
+            {children}
+        </motion.div>
+    );
+};
+```
+
+#### AnimatedHoverRow (Filas de Tabla)
+- **Uso**: Órdenes, Productos (listados)
+- **Efecto**: Coloramarillo en hover (`hover:bg-yellow-100 dark:hover:bg-yellow-800/50`)
+- **Sin escala**: Evita desbordamiento de la tabla
+
+```javascript
+// En las páginas:
+<AnimatedHoverRow className="hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors">
+```
+
+#### Botón "Generar" en DateRangeFilter
+- **Propósito**: Evitar múltiples peticiones durante cambios de fecha
+- **Ubicación**: Solo en Dashboard (`showButton={true}`)
+- **Comportamiento**: Manual, el usuario hace clic para generar reportes
+
+```javascript
+<DateRangeFilter
+    showButton={true}
+    onGenerar={handleGenerarReporte}
+    // ...
+/>
+```
+
 ---
 
 ##Optimización de Datos (usePlatos)
@@ -357,12 +410,23 @@ Esto reduce:
 ## Componentes Destacados (Nuevos)
 
 *   **`Dashboard.jsx`**: Centraliza la visualización de datos económicos mediante Recharts.
-*   **`DateRangeFilter.jsx`**: Componente reutilizable con soporte para múltiples variantes visuales (white/gray) y detección automática de dark mode.
+*   **`DateRangeFilter.jsx`**: Componente reutilizable con soporte para múltiples variantes visuales (white/gray), detección automática de dark mode, y botón "Generar" opcional para controlar manualmente la generación de reportes.
 *   **`NumericNumpad.jsx`**: Componente reutilizable de teclado virtual con lógica de reemplazo inteligente.
 *   **`ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable y MutationObserver para detección en tiempo real.
-*   **`AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas (`layout` prop, `staggerChildren`).
+*   **`AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas (`layout` prop, `staggerChildren`). Incluye `AnimatedHoverWrapper` (efecto hover escalado 20%) y `AnimatedHoverRow` (efecto hover color para filas de tabla).
 *   **`usePlatos.js`**: Hook con actualizaciones locales para evitar refetch innecesario tras mutations.
 *   **`RoleChecker`**: Clase de utilidad en el backend para gestionar permisos granulares por rol de usuario.
 *   **`_aplicar_filtros_orden`**: Helper en el backend que centraliza la lógica de consultas SQLAlchemy para reportes e historial de ventas.
 *   **`src/services/scheduler.py`**: Scheduler APScheduler para envío de alertas batch cada 24h.
 *   **`src/services/alerts.py`**: Servicio de alertas con métodos batch para email y WhatsApp (CallMeBot).
+
+### Comparativa: Componentes de AnimatedWrapper
+
+| Componente | Propósito | Uso |
+|-----------|----------|-----|
+| `AnimatedList` | Lista animada con entrada | Dashboard, Platos |
+| `AnimatedCard` | Tarjeta animada con entrada | Dashboard (tabla resumen) |
+| `AnimatedTableBody` | Cuerpo de tabla animado | Todas las páginas |
+| `AnimatedTableRow` | Fila de tabla animada | Dashboard, Ordenes, Productos |
+| `AnimatedHoverWrapper` | Escala 20% en hover + delay 0.25s | Dashboard (StatCards, gráfico), Platos (tarjetas) |
+| `AnimatedHoverRow` | Color hover amarillo + sin escala | Ordenes, Productos (filas de tabla) |

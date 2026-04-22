@@ -5,7 +5,7 @@ import usePlatos from '../hooks/usePlatos'
 import usePlatoForm from '../hooks/usePlatoForm'
 import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedCard } from '../components/AnimatedWrapper'
+import { AnimatedList, AnimatedCard, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
 function Platos() {
     const {
         platos,
@@ -211,7 +211,7 @@ function Platos() {
                     const estaInactivo = !plato.esta_activo;
 
                     return (
-                        <AnimatedCard key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${estaInactivo ? 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600' : tieneIngredientesInactivos ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`}>
+                        <AnimatedHoverWrapper key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${estaInactivo ? 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600' : tieneIngredientesInactivos ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`}>
                             <div className="p-6">
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
@@ -226,7 +226,7 @@ function Platos() {
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => handleEditar(plato.id)}
-                                            className="p-2 text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-900/30 rounded-lg transition-colors"
+                                            className="p-2 text-yellow-500 hover:bg-yellow-50/50 dark:hover:bg-yellow-900/20 rounded-lg transition-colors duration-200"
                                             title="Editar receta"
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -236,7 +236,7 @@ function Platos() {
                                         {!estaInactivo ? (
                                             <button
                                                 onClick={() => handleEliminar(plato.id)}
-                                                className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
+                                                className="p-2 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200"
                                                 title="Eliminar plato"
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -247,7 +247,7 @@ function Platos() {
                                             <div className="flex gap-2">
                                                 <button
                                                     onClick={() => handleReactivar(plato.id)}
-                                                    className="p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors"
+                                                    className="p-2 text-green-600 hover:bg-green-50/50 dark:hover:bg-green-900/20 rounded-lg transition-colors duration-200"
                                                     title="Rehabilitar plato"
                                                 >
                                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -256,7 +256,7 @@ function Platos() {
                                                 </button>
                                                 <button
                                                     onClick={() => handleRemoverDeVista(plato.id)}
-                                                    className="p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                                    className="p-2 text-gray-400 hover:bg-gray-100/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors duration-200"
                                                     title="Remover de la lista"
                                                 >
                                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -334,7 +334,7 @@ function Platos() {
                                     </div>
                                 </div>
                             </div>
-                        </AnimatedCard>
+                        </AnimatedHoverWrapper>
                     );
                 })}
                 {platos.length === 0 && (

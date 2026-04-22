@@ -76,3 +76,40 @@ export const AnimatedTableRow = ({ children, className = "", ...props }) => {
         </motion.tr>
     );
 };
+
+const hoverGrowVariants = {
+    idle: { scale: 1 },
+    hover: { scale: 1.2, transition: { duration: 0.25, delay: 0.25, ease: "easeInOut" } }
+};
+
+const hoverRowVariants = {
+    idle: { scale: 1 },
+    hover: { scale: 1 }
+};
+
+export const AnimatedHoverWrapper = ({ children, className = "" }) => {
+    return (
+        <motion.div
+            variants={hoverGrowVariants}
+            initial="idle"
+            whileHover="hover"
+            className={className}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+export const AnimatedHoverRow = ({ children, className = "", ...props }) => {
+    return (
+        <motion.tr
+            variants={hoverRowVariants}
+            initial="idle"
+            whileHover="hover"
+            className={className}
+            {...props}
+        >
+            {children}
+        </motion.tr>
+    );
+};
