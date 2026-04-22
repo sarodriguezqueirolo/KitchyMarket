@@ -44,8 +44,8 @@ const NumericNumpad = ({ initialValue, onConfirm, onCancel, label = "Ingresar Va
             if (e.key === 'Enter') handleConfirm();
             if (e.key === 'Escape') onCancel();
         };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        globalThis.window.addEventListener('keydown', handleKeyDown);
+        return () => globalThis.window.removeEventListener('keydown', handleKeyDown);
     }, [display, isFirstInput]);
 
     const addDigit = (digit) => {

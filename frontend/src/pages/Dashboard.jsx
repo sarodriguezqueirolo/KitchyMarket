@@ -13,16 +13,26 @@ import {
 } from 'recharts';
 import { ordenesService } from '../services/api';
 import {
-    Calendar,
     TrendingUp,
     Package,
     DollarSign,
-    Filter,
     ChevronRight,
     ArrowUpRight
 } from 'lucide-react';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
+
+const StatCard = ({ title, value, icon: Icon, colorClass }) => (
+    <div className="flex items-center gap-4">
+        <div className={`p-4 rounded-2xl ${colorClass}`}>
+            <Icon size={24} />
+        </div>
+        <div>
+            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
+            <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{value}</p>
+        </div>
+    </div>
+);
 
 const Dashboard = () => {
     const today = new Date().toISOString().split('T')[0];
@@ -37,14 +47,8 @@ const Dashboard = () => {
         resumen_platos: [],
         platos_disponibles: []
     });
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [initialLoadDone, setInitialLoadDone] = useState(false);
 
     const fetchData = useCallback(async (overrideDates) => {
-        setLoading(true);
-        setError(null);
-
         const targetDates = overrideDates || dates;
 
         try {
@@ -55,9 +59,6 @@ const Dashboard = () => {
             setData(response.data);
         } catch (err) {
             console.error(err);
-            setError("No se pudieron cargar los datos del reporte.");
-        } finally {
-            setLoading(false);
         }
     }, [dates]);
 
@@ -86,18 +87,6 @@ const Dashboard = () => {
         '#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6',
         '#8b5cf6', '#f43f5e', '#06b6d4', '#84cc16'
     ];
-
-    const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-        <div className="flex items-center gap-4">
-            <div className={`p-4 rounded-2xl ${colorClass}`}>
-                <Icon size={24} />
-            </div>
-            <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
-                <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{value}</p>
-            </div>
-        </div>
-    );
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-8">
@@ -246,7 +235,7 @@ const Dashboard = () => {
                         </thead>
                         <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700">
                             {data.resumen_platos.map((plato, idx) => (
-                                <AnimatedTableRow key={idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors group">
+                                <AnimatedTableRow key={plato.plato} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors group">
                                     <td className="px-8 py-5">
                                         <div className="flex items-center gap-3">
                                             <div

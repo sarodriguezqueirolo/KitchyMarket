@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
-import { Filter, Calendar, X, RefreshCw, FileSpreadsheet } from 'lucide-react'
+import { Filter, X, RefreshCw, FileSpreadsheet } from 'lucide-react'
 import DateRangeFilter from '../components/DateRangeFilter'
-import { AnimatedTableBody, AnimatedTableRow, AnimatedHoverRow } from '../components/AnimatedWrapper'
+import { AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
 import useOrdenesFilters from '../hooks/useOrdenesFilters'
 import useOrdenes from '../hooks/useOrdenes'
 import useOrdenesForm from '../hooks/useOrdenesForm'
@@ -269,11 +269,11 @@ function Ordenes() {
                                 </td>
                                 <td className="px-6 py-4">                                    <div className="flex flex-wrap gap-2">
                                     {orden.items?.map((item, i) => (
-                                        <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${!item.plato?.esta_activo ? 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800'}`}>
+                                        <span key={item.id} className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border ${item.plato?.esta_activo ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-600'}`}>
                                             <span className="font-bold">{item.cantidad}x</span>
                                             {item.plato?.nombre || 'Plato no encontrado'}
                                             <span className="text-xs opacity-60 ml-1">({item.precio_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })})</span>
-                                            {!item.plato?.esta_activo && <span className="text-[10px] uppercase font-black opacity-60">(Desc.)</span>}
+                                            {item.plato?.esta_activo === false ? <span className="text-[10px] uppercase font-black opacity-60">(Desc.)</span> : null}
                                         </span>
                                     ))}
                                 </div>

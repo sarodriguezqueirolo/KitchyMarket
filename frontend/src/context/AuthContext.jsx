@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 // Creamos el contexto para que cualquier componente pueda acceder al estado de autenticación
@@ -37,7 +37,7 @@ export const AuthProvider = ({ children }) => {
 
     /**
      * Función para cerrar sesión.
-     * Limpia todo rastro de autenticación y redirige al login.
+     * Limpia rastro de autenticación y redirige al login.
      */
     const logout = () => {
         localStorage.removeItem('token');
@@ -47,8 +47,10 @@ export const AuthProvider = ({ children }) => {
         navigate('/login');
     };
 
+    const value = useMemo(() => ({ user, token, loading, login, logout }), [user, token, loading]);
+
     return (
-        <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+        <AuthContext.Provider value={value}>
             {/* Solo renderizamos el contenido una vez terminada la carga inicial */}
             {!loading && children}
         </AuthContext.Provider>

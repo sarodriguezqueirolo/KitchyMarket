@@ -19,7 +19,6 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
         return <Navigate to="/" replace />;
     }
 
-    // Si todo es correcto, renderizar los componentes hijos
     return children;
 };
 

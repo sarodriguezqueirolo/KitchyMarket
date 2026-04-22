@@ -3,7 +3,7 @@ import { Sun, Moon } from 'lucide-react';
 
 export function useDarkMode() {
     const [isDark, setIsDark] = useState(() => {
-        if (typeof window !== 'undefined') {
+        if (typeof globalThis.window !== 'undefined') {
             return document.documentElement.classList.contains('dark');
         }
         return false;
@@ -25,7 +25,7 @@ function ThemeToggle() {
 
     const toggleTheme = () => {
         const newTheme = !isDark;
-        
+
         if (newTheme) {
             document.documentElement.classList.add('dark');
             localStorage.setItem('theme', 'dark');

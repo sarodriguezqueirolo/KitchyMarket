@@ -5,7 +5,7 @@ import usePlatos from '../hooks/usePlatos'
 import usePlatoForm from '../hooks/usePlatoForm'
 import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedCard, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
+import { AnimatedList, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
 function Platos() {
     const {
         platos,
@@ -132,12 +132,12 @@ function Platos() {
                             </button>
                         </div>
 
-                        {form.ingredientes.map((ing, index) => (
-                            <div key={index} className="flex flex-col gap-1 mb-3">
+                        {form.ingredientes.map((ing) => (
+                            <div key={ing.producto_id} className="flex flex-col gap-1 mb-3">
                                 <div className="flex gap-3 items-center">
                                     <select
                                         value={ing.producto_id}
-                                        onChange={(e) => actualizarIngrediente(index, 'producto_id', e.target.value)}
+                                        onChange={(e) => actualizarIngrediente(idx, 'producto_id', e.target.value)}
                                         className="flex-1 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 focus:border-blue-500 outline-none text-gray-900 dark:text-gray-100"
                                         required
                                     >
