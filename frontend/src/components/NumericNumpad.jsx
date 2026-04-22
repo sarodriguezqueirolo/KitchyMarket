@@ -1,5 +1,23 @@
 import React, { useState, useEffect } from 'react';
 
+const KeyButton = ({ value, onClick, className = "", variant = "number" }) => {
+    const baseClass = "h-16 text-xl font-bold rounded-2xl transition-all active:scale-95 flex items-center justify-center select-none shadow-sm";
+    const variants = {
+        number: "bg-white text-gray-700 hover:bg-gray-50 border border-gray-100",
+        action: "bg-gray-100 text-gray-600 hover:bg-gray-200",
+        confirm: "bg-indigo-600 text-white hover:bg-indigo-700 col-span-2 shadow-lg shadow-indigo-100"
+    };
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`${baseClass} ${variants[variant]} ${className}`}
+        >
+            {value}
+        </button>
+    );
+};
+
 /**
  * NumericNumpad: Componente de teclado numérico virtual.
  * @param {string|number} initialValue - Valor inicial que muestra el teclado.
@@ -32,16 +50,22 @@ const NumericNumpad = ({ initialValue, onConfirm, onCancel, label = "Ingresar Va
 
     const addDigit = (digit) => {
         if (isFirstInput) {
-            // El primer dígito reemplaza el valor inicial en vez de concatenar
-            setDisplay(digit === '.' ? '0.' : digit === '0' ? '0' : digit);
-            setIsFirstInput(false);
-        } else {
-            if (display === '0' && digit !== '.') {
-                setDisplay(digit);
+            let nuevoDisplay;
+            if (digit === '.') {
+                nuevoDisplay = '0.';
+            } else if (digit === '0') {
+                nuevoDisplay = '0';
             } else {
-                if (digit === '.' && display.includes('.')) return;
-                setDisplay(display + digit);
+                nuevoDisplay = digit;
             }
+            setDisplay(nuevoDisplay);
+            setIsFirstInput(false);
+        } else if (display === '0' && digit !== '.') {
+            setDisplay(digit);
+        } else if (digit === '.' && display.includes('.')) {
+            return;
+        } else {
+            setDisplay(display + digit);
         }
     };
 
@@ -62,24 +86,6 @@ const NumericNumpad = ({ initialValue, onConfirm, onCancel, label = "Ingresar Va
     const handleConfirm = () => {
         const numericValue = Number.parseFloat(display);
         onConfirm(Number.isNaN(numericValue) ? 0 : numericValue);
-    };
-
-    const KeyButton = ({ value, onClick, className = "", variant = "number" }) => {
-        const baseClass = "h-16 text-xl font-bold rounded-2xl transition-all active:scale-95 flex items-center justify-center select-none shadow-sm";
-        const variants = {
-            number: "bg-white text-gray-700 hover:bg-gray-50 border border-gray-100",
-            action: "bg-gray-100 text-gray-600 hover:bg-gray-200",
-            confirm: "bg-indigo-600 text-white hover:bg-indigo-700 col-span-2 shadow-lg shadow-indigo-100"
-        };
-        return (
-            <button
-                type="button"
-                onClick={onClick}
-                className={`${baseClass} ${variants[variant]} ${className}`}
-            >
-                {value}
-            </button>
-        );
     };
 
     return (

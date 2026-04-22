@@ -13,7 +13,22 @@ function Navbar() {
         { path: '/dashboard', label: 'Dashboard', roles: ['admin', 'manager'] },
     ]
 
-    const links = allLinks.filter(link => !link.roles || (user && link.roles.includes(user.rol)))
+    const links = allLinks.filter(
+        link => !link.roles || (user && link.roles.includes(user.rol))
+    )
+
+    // ── ROLE BADGE CLASS (refactor Sonar issue) ─────────────────────────────
+    const getRoleBadgeClass = (role) => {
+        if (role === 'admin') {
+            return 'bg-purple-100 text-purple-600 dark:bg-purple-900/50 dark:text-purple-300'
+        }
+
+        if (role === 'manager') {
+            return 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300'
+        }
+
+        return 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+    }
 
     return (
         <nav className="bg-white dark:bg-gray-900 shadow-md dark:shadow-gray-900">
@@ -32,11 +47,10 @@ function Navbar() {
                                 <Link
                                     key={link.path}
                                     to={link.path}
-                                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                        location.pathname === link.path
-                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-none'
-                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                                    }`}
+                                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${location.pathname === link.path
+                                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-none'
+                                            : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                                        }`}
                                 >
                                     {link.label}
                                 </Link>
@@ -50,17 +64,23 @@ function Navbar() {
                         <div className="flex items-center gap-4 ml-2">
                             <div className="hidden md:block text-right">
                                 <div className="flex items-center gap-2 justify-end">
-                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${
-                                        user.rol === 'admin' ? 'bg-purple-100 text-purple-600 dark:bg-purple-900/50 dark:text-purple-300' :
-                                        user.rol === 'manager' ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300' :
-                                        'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
-                                    }`}>
+                                    <span
+                                        className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${getRoleBadgeClass(user.rol)
+                                            }`}
+                                    >
                                         {user.rol}
                                     </span>
-                                    <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Usuario</p>
+
+                                    <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">
+                                        Usuario
+                                    </p>
                                 </div>
-                                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{user.email}</p>
+
+                                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    {user.email}
+                                </p>
                             </div>
+
                             <button
                                 onClick={logout}
                                 className="px-4 py-2 rounded-xl bg-red-50 text-red-600 text-sm font-bold hover:bg-red-100 transition-colors border border-red-100 dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/40"

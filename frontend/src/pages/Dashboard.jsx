@@ -41,15 +41,20 @@ const Dashboard = () => {
     const [error, setError] = useState(null);
     const [initialLoadDone, setInitialLoadDone] = useState(false);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (overrideDates) => {
         setLoading(true);
         setError(null);
+
+        const targetDates = overrideDates || dates;
+
         try {
-            const response = await ordenesService.reportes(dates.inicio, dates.fin);
+            const response = await ordenesService.reportes(
+                targetDates.inicio,
+                targetDates.fin
+            );
             setData(response.data);
-            setInitialLoadDone(true);
         } catch (err) {
-            console.error("Error fetching report data:", err);
+            console.error(err);
             setError("No se pudieron cargar los datos del reporte.");
         } finally {
             setLoading(false);
@@ -57,17 +62,15 @@ const Dashboard = () => {
     }, [dates]);
 
     useEffect(() => {
-        if (!initialLoadDone) {
-            fetchData();
-        }
-    }, [initialLoadDone, fetchData]);
+        fetchData();
+    }, []);
 
     const handleDateChange = (campo, valor) => {
         setDates(prev => ({ ...prev, [campo]: valor }));
     };
 
     const handleGenerarReporte = () => {
-        fetchData();
+        fetchData(dates);
     };
 
     // Cálculos derivados (memoizados para optimizar rendimiento)

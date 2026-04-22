@@ -135,3 +135,27 @@ class OrdenOut(BaseModel):
     items: List[OrdenDetalleOut] = []
 
     model_config = {"from_attributes": True}
+
+
+# ─── REPORTES (Dashboard) ─────────────────────────────────────────────────────────────
+
+class PlatoReporte(BaseModel):
+    """Resumen de ventas por plato."""
+    plato: str
+    unidades: int
+    ingresos: float
+
+
+class DiaReporte(BaseModel):
+    """Datos de un día para el gráfico."""
+    dia: str
+    total: float
+    # Campos dinámicos basados en platos disponibles
+    model_config = {"extra": "allow"}
+
+
+class ReportesOut(BaseModel):
+    """Respuesta del endpoint de reportes."""
+    datos_grafico: List[DiaReporte]
+    resumen_platos: List[PlatoReporte]
+    platos_disponibles: List[str]

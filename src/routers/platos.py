@@ -54,7 +54,7 @@ async def obtener_plato(
     return plato
 
 
-@router.post("/", response_model=PlatoRelacionesOut, status_code=status.HTTP_201_CREATED)
+@router.post("/", responses={400: {"description": "Plato duplicado o unidad incompatible"}}, response_model=PlatoRelacionesOut, status_code=status.HTTP_201_CREATED)
 async def crear_plato(
     data: PlatoCreate, 
     db: SessionDep,

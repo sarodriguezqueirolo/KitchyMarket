@@ -5,9 +5,9 @@ from sqlalchemy.orm import selectinload
 
 from src.db.connection import SessionDep, get_current_user, RoleChecker
 from src.db.models import Orden, Plato, PlatoIngrediente, Producto, OrdenDetalle, Usuario
-from src.schemas.schemas import OrdenCreate, OrdenOut, OrdenUpdate
+from src.schemas.schemas import OrdenCreate, OrdenOut, OrdenUpdate, ReportesOut
 from src.utils.conversiones import convertir_a_base
-from typing import List, Optional, Annotated
+from typing import List, Optional, Annotated, Dict, Any
 from decimal import Decimal
 from datetime import date
 from src.services.stock import StockService
@@ -166,3 +166,78 @@ async def crear_orden(
     )
 
     return await _cargar_orden_completa(orden.id, db)
+
+
+@router.get("/reportes", response_model=ReportesOut)
+async def obtener_reportes(
+    db: SessionDep,
+    user: Annotated[Usuario, Depends(get_current_user)],
+    fecha_inicio: Optional[date] = None,
+    fecha_fin: Optional[date] = None
+):
+    desde = fecha_inicio or date.today()
+    hasta = fecha_fin or date.today()
+
+    resultado = await db.execute(
+        select(
+            func.date(Orden.creado_en).label("dia"),
+            Plato.nombre.label("plato"),
+            func.sum(OrdenDetalle.cantidad).label("unidades"),
+            func.sum(OrdenDetalle.cantidad * OrdenDetalle.precio_unitario).label("ingresos")
+        )
+        .select_from(Orden)
+        .join(OrdenDetalle, Orden.id == OrdenDetalle.orden_id)
+        .join(Plato, OrdenDetalle.plato_id == Plato.id)
+        .where(Orden.status == "paid")
+        .where(func.date(Orden.creado_en) >= desde)
+        .where(func.date(Orden.creado_en) <= hasta)
+        .group_by(func.date(Orden.creado_en), Plato.nombre)
+        .order_by(func.date(Orden.creado_en), Plato.nombre)
+    )
+    filas = resultado.all()
+
+    if not filas:
+        return ReportesOut(
+            datos_grafico=[],
+            resumen_platos=[],
+            platos_disponibles=[]
+        )
+
+    platos_set = set()
+    dias_set = set()
+    datos_platos: Dict[str, Dict[str, Any]] = {}
+
+    for dia, plato_nombre, unidades, ingresos in filas:
+        dia_str = str(dia)
+        dias_set.add(dia_str)
+        platos_set.add(plato_nombre)
+
+        if plato_nombre not in datos_platos:
+            datos_platos[plato_nombre] = {"dias": {}, "unidades": 0, "ingresos": 0.0}
+
+        datos_platos[plato_nombre]["dias"][dia_str] = float(ingresos)
+        datos_platos[plato_nombre]["unidades"] += int(unidades)
+        datos_platos[plato_nombre]["ingresos"] += float(ingresos)
+
+    platos_ordenados = sorted(platos_set)
+    dias_ordenados = sorted(dias_set)
+
+    datos_grafico = []
+    for dia in dias_ordenados:
+        punto = {"dia": dia, "total": 0.0}
+        for plato in platos_ordenados:
+            valor = datos_platos[plato]["dias"].get(dia, 0.0)
+            punto[plato] = valor
+            punto["total"] += valor
+        datos_grafico.append(punto)
+
+    resumen_platos = [
+        {"plato": plato, "unidades": datos_platos[plato]["unidades"], "ingresos": datos_platos[plato]["ingresos"]}
+        for plato in platos_ordenados
+    ]
+
+    return ReportesOut(
+        datos_grafico=datos_grafico,
+        resumen_platos=resumen_platos,
+        platos_disponibles=platos_ordenados
+    )
