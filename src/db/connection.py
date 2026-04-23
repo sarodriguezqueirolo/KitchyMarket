@@ -115,7 +115,7 @@ async def init_db(intentos=5, espera=2):
                 await conn.run_sync(Base.metadata.create_all)
                 logger.info("database_initialized", attempt=i+1, total_attempts=intentos)
                 return
-        except (OperationalError, Exception) as e:
+        except OperationalError as e:
             logger.warning("database_connection_retry", attempt=i+1, error=str(e))
             if i + 1 == intentos:
                 logger.error("database_connection_critical_failure", attempts=intentos)
