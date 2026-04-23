@@ -107,13 +107,18 @@ export const exportarOrdenesExcel = async (ordenes, filterDates) => {
 
     // ─── DATOS ──────────────────────────────────────────────
     let totalCantidad = 0;
-    const ordenesContadas = new Set();
+
 
     ordenes.forEach(orden => {
         orden.items.forEach(item => {
-            const estadoTexto =
-                orden.status === 'paid' ? 'Pagada' :
-                    orden.status === 'pending' ? 'Pendiente' : 'Cancelada';
+            let estadoTexto;
+            if (orden.status === 'paid') {
+                estadoTexto = 'Pagada';
+            } else if (orden.status === 'pending') {
+                estadoTexto = 'Pendiente';
+            } else {
+                estadoTexto = 'Cancelada';
+            }
 
             const subtotal = item.cantidad * item.precio_unitario;
 
@@ -129,9 +134,14 @@ export const exportarOrdenesExcel = async (ordenes, filterDates) => {
                 orden.total
             ]);
 
-            const colorFila =
-                orden.status === 'paid' ? COLOR_PAGADA :
-                    orden.status === 'pending' ? COLOR_PENDIENTE : COLOR_CANCELADA;
+            let colorFila;
+            if (orden.status === 'paid') {
+                colorFila = COLOR_PAGADA;
+            } else if (orden.status === 'pending') {
+                colorFila = COLOR_PENDIENTE;
+            } else {
+                colorFila = COLOR_CANCELADA;
+            }
 
             row.eachCell(cell => {
                 cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + colorFila } };
