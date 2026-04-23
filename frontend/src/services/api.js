@@ -33,10 +33,10 @@ api.interceptors.response.use(
     (error) => {
         // Redirigimos solo si el error es 401 y no estamos ya intentando loguearnos
         // (Esto evita bucles infinitos en la página de login)
-        if (error.response && error.response.status === 401 && !window.location.pathname.includes('/login')) {
+        if (error.response?.status === 401 && !globalThis.window.location.pathname.includes('/login')) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            window.location.href = '/login';
+            globalThis.window.location.href = '/login';
         }
         return Promise.reject(error);
     }
