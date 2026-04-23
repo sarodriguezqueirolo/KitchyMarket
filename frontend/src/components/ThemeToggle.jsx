@@ -3,7 +3,7 @@ import { Sun, Moon } from 'lucide-react';
 
 export function useDarkMode() {
     const [isDark, setIsDark] = useState(() => {
-        if (typeof globalThis.window !== 'undefined') {
+        if (globalThis.window == 'undefined') {
             return document.documentElement.classList.contains('dark');
         }
         return false;

@@ -19,9 +19,8 @@ router = APIRouter(
     tags=["Órdenes"]
 )
 
-# ─────────────────────────────────────────────────────────────
 # HELPERS
-# ─────────────────────────────────────────────────────────────
+
 
 async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
     res = await db.execute(
@@ -105,9 +104,7 @@ def _aplicar_filtros_orden(query, status=None, fecha_inicio=None, fecha_fin=None
     return query
 
 
-# ─────────────────────────────────────────────────────────────
 # ENDPOINTS
-# ─────────────────────────────────────────────────────────────
 
 @router.get("/", response_model=List[OrdenOut])
 async def listar_ordenes(
