@@ -1,8 +1,13 @@
 import axios from 'axios'
 
-// Configuración base de Axios
+// Base URL comes from the Vite build-time env variable.
+// Define VITE_API_URL in .env (e.g. VITE_API_URL=http://localhost:8000).
+// Falling back to an empty string makes every request relative to the current origin,
+// which is safe and avoids hard-coding a forgeable absolute URL.
+const BASE_URL = import.meta.env.VITE_API_URL ?? '';
+
 const api = axios.create({
-    baseURL: 'http://localhost:8000'
+    baseURL: BASE_URL
 })
 
 /**
@@ -80,7 +85,10 @@ export const ordenesService = {
     eliminar: (id) => api.delete(`/ordenes/${id}`),
     pagar: (id) => api.patch(`/ordenes/${id}/pagar`),
     cancelar: (id) => api.patch(`/ordenes/${id}/cancelar`),
-    reportes: (fechaInicio, fechaFin) => api.get(`/ordenes/reportes?fecha_inicio=${fechaInicio}&fecha_fin=${fechaFin}`)
+    // Use params object instead of string interpolation to prevent request-forgery (S8476)
+    reportes: (fechaInicio, fechaFin) => api.get('/ordenes/reportes', {
+        params: { fecha_inicio: fechaInicio, fecha_fin: fechaFin }
+    })
 }
 
 export default api
