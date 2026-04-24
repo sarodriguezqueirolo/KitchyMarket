@@ -111,7 +111,7 @@ def require_rol(*roles: str):
         async def endpoint(user: Usuario = Depends(require_rol("admin"))):
             ...
     """
-    async def checker(user: Usuario = Depends(get_current_user)) -> Usuario:
+    def checker(user: Usuario = Depends(get_current_user)) -> Usuario:
         if user.rol not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

@@ -8,7 +8,6 @@ export default function AdminCajeros() {
     const navigate = useNavigate();
     const [managers, setManagers] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [expandedManager, setExpandedManager] = useState(null);
     const [cajerosExpanded, setCajerosExpanded] = useState({});
     const [showModal, setShowModal] = useState(false);
     const [selectedManager, setSelectedManager] = useState(null);
@@ -198,8 +197,9 @@ export default function AdminCajeros() {
                         </h2>
                         <form onSubmit={crearCajero}>
                             <div className="mb-4">
-                                <label className="block mb-1">Email</label>
+                                <label htmlFor="email" className="block mb-1">Email</label>
                                 <input
+                                    id="email"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
@@ -208,8 +208,9 @@ export default function AdminCajeros() {
                                 />
                             </div>
                             <div className="mb-4">
-                                <label className="block mb-1">Contraseña</label>
+                                <label htmlFor="password" className="block mb-1">Contraseña</label>
                                 <input
+                                    id="password"
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}

@@ -83,7 +83,6 @@ export default function ManagerCajeros() {
 
     const cajerosActivos = resumen?.cajeros_activos ?? 0;
     const maxCajeros = resumen?.max_cajeros ?? 0;
-    const planNombre = resumen?.plan_nombre;
     const tienePlan = resumen?.tiene_plan ?? false;
     const puedeCrear = tienePlan && cajerosActivos < maxCajeros;
 
@@ -92,11 +91,7 @@ export default function ManagerCajeros() {
             <div className="mb-4">
                 <h1 className="text-2xl font-bold mb-4">Mis Cajeros</h1>
                 
-                {!tienePlan ? (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
-                        Sin plan asignado. No puedes crear cajeros.
-                    </div>
-                ) : (
+                {tienePlan ? (
                     <>
                         <p className="text-lg mb-2">
                             Tienes <span className="font-bold">{cajerosActivos}</span>/<span className="font-bold">{maxCajeros}</span> cajeros activos
@@ -113,6 +108,10 @@ export default function ManagerCajeros() {
                             </p>
                         )}
                     </>
+                ) : (
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
+                        Sin plan asignado. No puedes crear cajeros.
+                    </div>
                 )}
             </div>
 
@@ -187,8 +186,9 @@ export default function ManagerCajeros() {
                         <h2 className="text-xl font-bold mb-4">Crear Cajero</h2>
                         <form onSubmit={crearCajero}>
                             <div className="mb-4">
-                                <label className="block mb-1">Email</label>
+                                <label htmlFor="email" className="block mb-1">Email</label>
                                 <input
+                                    id="email"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
@@ -197,8 +197,9 @@ export default function ManagerCajeros() {
                                 />
                             </div>
                             <div className="mb-4">
-                                <label className="block mb-1">Contraseña</label>
+                                <label htmlFor="password" className="block mb-1">Contraseña</label>
                                 <input
+                                    id="password"
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}

@@ -60,7 +60,7 @@ export default function AdminUsuarios() {
 
     const asignarPlan = async (userId, planId) => {
         try {
-            await api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: parseInt(planId) });
+            await api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: Number.parseInt(planId) });
             fetchData();
         } catch (err) {
             console.error('Error assigning plan:', err);
@@ -172,10 +172,10 @@ export default function AdminUsuarios() {
                                         </td>
                                     </tr>
                                     
-                                    {isExpanded && manager.cajeros && manager.cajeros.map((cajero) => (
+                                    {isExpanded && manager.cajeros?.map((cajero) => (
                                         <tr 
                                             key={cajero.id} 
-                                            className={`border-t dark:border-gray-700 ${!manager.esta_activo ? 'opacity-50' : ''}`}
+                                            className={`border-t dark:border-gray-700 ${manager.esta_activo ? '' : 'opacity-50'}`}
                                         >
                                             <td className="px-4 py-2 pl-8">
                                                 └── {cajero.email}
@@ -220,8 +220,9 @@ export default function AdminUsuarios() {
                         <h2 className="text-xl font-bold mb-4">Crear Manager</h2>
                         <form onSubmit={crearManager}>
                             <div className="mb-4">
-                                <label className="block mb-1">Email</label>
+                                <label htmlFor="email" className="block mb-1">Email</label>
                                 <input
+                                    id="email"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
@@ -230,8 +231,9 @@ export default function AdminUsuarios() {
                                 />
                             </div>
                             <div className="mb-4">
-                                <label className="block mb-1">Contraseña</label>
+                                <label htmlFor="password" className="block mb-1">Contraseña</label>
                                 <input
+                                    id="password"
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}

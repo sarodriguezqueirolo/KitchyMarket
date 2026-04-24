@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep
@@ -13,12 +14,14 @@ router = APIRouter(
     tags=["Manager - Usuarios"]
 )
 
+ManagerDep = Annotated[Usuario, Depends(require_rol("manager"))]
+
 
 @router.post("", response_model=UsuarioOut, status_code=status.HTTP_201_CREATED)
 async def crear_cajero(
     data: UsuarioCreate,
     db: SessionDep,
-    manager: Usuario = Depends(require_rol("manager"))
+    manager: ManagerDep
 ):
     await puede_crear_cajero(manager, db)
 
@@ -44,7 +47,7 @@ async def crear_cajero(
 @router.get("", response_model=list[UsuarioOut])
 async def listar_mis_cajeros(
     db: SessionDep,
-    manager: Usuario = Depends(require_rol("manager"))
+    manager: ManagerDep
 ):
     result = await db.execute(
         select(Usuario)
@@ -57,7 +60,7 @@ async def listar_mis_cajeros(
 @router.get("/mi-plan")
 async def mi_plan(
     db: SessionDep,
-    manager: Usuario = Depends(require_rol("manager"))
+    manager: ManagerDep
 ):
     result = await db.execute(
         select(Usuario)
@@ -85,12 +88,14 @@ async def mi_plan(
     }
 
 
-@router.patch("/{cajero_id}", response_model=UsuarioOut)
+@router.patch("/{cajero_id}", 
+              response_model=UsuarioOut,
+              responses={404: {"description": "Cajero no encontrado"}})
 async def toggle_activo(
     cajero_id: int,
     data: UsuarioUpdateActivo,
     db: SessionDep,
-    manager: Usuario = Depends(require_rol("manager"))
+    manager: ManagerDep
 ):
     result = await db.execute(
         select(Usuario)
@@ -100,7 +105,7 @@ async def toggle_activo(
     )
     cajero = result.scalar_one_or_none()
     if not cajero:
-        raise HTTPException(status_code=404, detail="Cajero no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
 
     cajero.esta_activo = data.esta_activo
     await db.commit()
@@ -111,6 +116,6 @@ async def toggle_activo(
 @router.get("/resumen")
 async def cajeros_resumen(
     db: SessionDep,
-    manager: Usuario = Depends(require_rol("manager"))
+    manager: ManagerDep
 ):
     return await get_cajero_resumen(manager.id, db)
