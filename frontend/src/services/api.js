@@ -91,4 +91,27 @@ export const ordenesService = {
     })
 }
 
+export const adminService = {
+    listarArbol: () => api.get('/admin/usuarios/arbol'),
+    listarPlanes: () => api.get('/admin/usuarios/planes'),
+    crearManager: (data) => api.post('/admin/usuarios', data),
+    asignarPlan: (userId, planId) => api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: planId }),
+    desactivar: (userId) => api.patch(`/admin/usuarios/${userId}/desactivar`),
+    activar: (userId) => api.patch(`/admin/usuarios/${userId}/activar`)
+}
+
+export const adminCajerosService = {
+    resumen: () => api.get('/admin/cajeros/resumen'),
+    listarPorManager: (managerId) => api.get(`/admin/cajeros/managers/${managerId}/cajeros`),
+    crear: (data) => api.post('/admin/cajeros', data)
+}
+
+export const managerService = {
+    listarCajeros: () => api.get('/manager/usuarios'),
+    getMiPlan: () => api.get('/manager/usuarios/mi-plan'),
+    getResumen: () => api.get('/manager/usuarios/resumen'),
+    crearCajero: (data) => api.post('/manager/usuarios', data),
+    toggleActivo: (id, estaActivo) => api.patch(`/manager/usuarios/${id}`, { esta_activo: estaActivo })
+}
+
 export default api

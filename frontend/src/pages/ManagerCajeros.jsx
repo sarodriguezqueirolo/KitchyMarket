@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { managerService } from '../services/api';
 
 export default function ManagerCajeros() {
     const { token } = useAuth();
@@ -12,11 +12,6 @@ export default function ManagerCajeros() {
     const [newEmail, setNewEmail] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [loading, setLoading] = useState(true);
-
-    const api = axios.create({
-        baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-        headers: { Authorization: `Bearer ${token}` }
-    });
 
     useEffect(() => {
         if (!token) {
@@ -29,8 +24,8 @@ export default function ManagerCajeros() {
     const fetchData = async () => {
         try {
             const [cajerosRes, resumenRes] = await Promise.all([
-                api.get('/manager/usuarios'),
-                api.get('/manager/usuarios/resumen')
+                managerService.listarCajeros(),
+                managerService.getResumen()
             ]);
             setCajeros(cajerosRes.data);
             setResumen(resumenRes.data);
@@ -44,7 +39,7 @@ export default function ManagerCajeros() {
     const crearCajero = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/manager/usuarios', {
+            await managerService.crearCajero({
                 email: newEmail,
                 password: newPassword
             });
@@ -57,12 +52,12 @@ export default function ManagerCajeros() {
         }
     };
 
-    const toggleActivo = async (cajeroId, activo) => {
+    const toggleActivo = async (id, estaActivo) => {
         try {
-            await api.patch(`/manager/usuarios/${cajeroId}`, { esta_activo: activo });
+            await managerService.toggleActivo(id, !estaActivo);
             fetchData();
         } catch (err) {
-            console.error('Error toggling activo:', err);
+            console.error('Error toggling status:', err);
         }
     };
 

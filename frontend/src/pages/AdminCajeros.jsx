@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { adminCajerosService } from '../services/api';
 
 export default function AdminCajeros() {
     const { token } = useAuth();
@@ -14,11 +14,6 @@ export default function AdminCajeros() {
     const [newEmail, setNewEmail] = useState('');
     const [newPassword, setNewPassword] = useState('');
 
-    const api = axios.create({
-        baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-        headers: { Authorization: `Bearer ${token}` }
-    });
-
     useEffect(() => {
         if (!token) {
             navigate('/login');
@@ -29,7 +24,7 @@ export default function AdminCajeros() {
 
     const fetchManagers = async () => {
         try {
-            const res = await api.get('/admin/cajeros/resumen');
+            const res = await adminCajerosService.resumen();
             setManagers(res.data);
         } catch (err) {
             console.error('Error fetching managers:', err);
@@ -44,7 +39,7 @@ export default function AdminCajeros() {
             return;
         }
         try {
-            const res = await api.get(`/admin/cajeros/managers/${managerId}/cajeros`);
+            const res = await adminCajerosService.listarPorManager(managerId);
             setCajerosExpanded(prev => ({ ...prev, [managerId]: res.data }));
         } catch (err) {
             console.error('Error fetching cajeros:', err);
@@ -79,7 +74,7 @@ export default function AdminCajeros() {
     const crearCajero = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/admin/cajeros', {
+            await adminCajerosService.crear({
                 email: newEmail,
                 password: newPassword,
                 manager_id: selectedManager.manager_id

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { adminService } from '../services/api';
 
 export default function AdminUsuarios() {
     const { token, user: currentUser } = useAuth();
@@ -14,11 +14,6 @@ export default function AdminUsuarios() {
     const [loading, setLoading] = useState(true);
     const [expandedManagers, setExpandedManagers] = useState({});
 
-    const api = axios.create({
-        baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-        headers: { Authorization: `Bearer ${token}` }
-    });
-
     useEffect(() => {
         if (!token) {
             navigate('/login');
@@ -30,8 +25,8 @@ export default function AdminUsuarios() {
     const fetchData = async () => {
         try {
             const [usersRes, planesRes] = await Promise.all([
-                api.get('/admin/usuarios/arbol'),
-                api.get('/admin/usuarios/planes')
+                adminService.listarArbol(),
+                adminService.listarPlanes()
             ]);
             setUsuarios(usersRes.data);
             setPlanes(planesRes.data);
@@ -45,7 +40,7 @@ export default function AdminUsuarios() {
     const crearManager = async (e) => {
         e.preventDefault();
         try {
-            await api.post('/admin/usuarios', {
+            await adminService.crearManager({
                 email: newEmail,
                 password: newPassword
             });
@@ -60,7 +55,7 @@ export default function AdminUsuarios() {
 
     const asignarPlan = async (userId, planId) => {
         try {
-            await api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: Number.parseInt(planId) });
+            await adminService.asignarPlan(userId, Number.parseInt(planId));
             fetchData();
         } catch (err) {
             console.error('Error assigning plan:', err);
@@ -69,13 +64,14 @@ export default function AdminUsuarios() {
 
     const toggleActivo = async (userId, estaActivo, isManager = false) => {
         try {
-            const endpoint = estaActivo 
-                ? `/admin/usuarios/${userId}/desactivar`
-                : `/admin/usuarios/${userId}/activar`;
-            await api.patch(endpoint);
+            if (estaActivo) {
+                await adminService.desactivar(userId);
+            } else {
+                await adminService.activar(userId);
+            }
             fetchData();
         } catch (err) {
-            alert(err.response?.data?.detail || 'Error al cambiar estado');
+            console.error('Error toggling status:', err);
         }
     };
 
