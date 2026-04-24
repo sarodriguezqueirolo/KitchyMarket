@@ -95,7 +95,7 @@ class TestProductoModel:
         from sqlalchemy import inspect
         mapper = inspect(Producto)
         col = mapper.columns.get("costo_unitario")
-        assert col.default.arg == 0.0
+        assert col.default.arg == pytest.approx(0.0)
 
     def test_producto_ultima_alerta_nullable(self):
         from sqlalchemy import inspect
@@ -234,7 +234,7 @@ class TestOrdenModel:
         assert hasattr(Orden, "total")
 
     def test_orden_status_validos(self):
-        assert True
+        pytest.skip("Test not implemented yet")
 
 
 class TestOrdenDetalleModel:

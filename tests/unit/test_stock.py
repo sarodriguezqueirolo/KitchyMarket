@@ -22,35 +22,35 @@ class TestActualizarStock:
         producto = MockProducto(cantidad=10.0, unidad="kg", reposicion=5.0)
         db = AsyncMock()
         resultado = await StockService.actualizar_stock(db, producto, Decimal("5"), "Compra")
-        assert resultado.cantidad == 15.0
+        assert resultado.cantidad == pytest.approx(15.0)
 
     @pytest.mark.asyncio
     async def test_actualizar_stock_negativo(self):
         producto = MockProducto(cantidad=10.0, unidad="kg", reposicion=5.0)
         db = AsyncMock()
         resultado = await StockService.actualizar_stock(db, producto, Decimal("-3"), "Venta")
-        assert resultado.cantidad == 7.0
+        assert resultado.cantidad == pytest.approx(7.0)
 
     @pytest.mark.asyncio
     async def test_actualizar_stock_cero(self):
         producto = MockProducto(cantidad=10.0, unidad="kg", reposicion=5.0)
         db = AsyncMock()
         resultado = await StockService.actualizar_stock(db, producto, Decimal("0"), "Ajuste")
-        assert resultado.cantidad == 10.0
+        assert resultado.cantidad == pytest.approx(10.0)
 
     @pytest.mark.asyncio
     async def test_actualizar_stock_unidad_gramos(self):
         producto = MockProducto(cantidad=500.0, unidad="g", reposicion=100.0)
         db = AsyncMock()
         resultado = await StockService.actualizar_stock(db, producto, Decimal("50"), "Compra")
-        assert resultado.cantidad == 550.0
+        assert resultado.cantidad == pytest.approx(550.0)
 
     @pytest.mark.asyncio
     async def test_actualizar_stock_razon_default(self):
         producto = MockProducto(cantidad=10.0, unidad="kg", reposicion=5.0)
         db = AsyncMock()
         resultado = await StockService.actualizar_stock(db, producto, Decimal("2"))
-        assert resultado.cantidad == 12.0
+        assert resultado.cantidad == pytest.approx(12.0)
 
 
 class TestVerificarAlertaStock:

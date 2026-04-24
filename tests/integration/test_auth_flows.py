@@ -102,7 +102,7 @@ class TestProductos:
             json={"cantidad": 20.0}
         )
         assert response.status_code == 200
-        assert response.json()["cantidad"] == 20.0
+        assert response.json()["cantidad"] == pytest.approx(20.0)
 
     @pytest.mark.asyncio
     async def test_eliminar_producto(self, client, auth_headers):
@@ -183,7 +183,7 @@ class TestPlatos:
             json={"precio_venta": 25.0}
         )
         assert response.status_code == 200
-        assert response.json()["precio_venta"] == 25.0
+        assert response.json()["precio_venta"] == pytest.approx(25.0)
 
     @pytest.mark.asyncio
     async def test_eliminar_plato(self, client, auth_headers):
