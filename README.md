@@ -24,6 +24,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Desactivación de Usuarios** — El admin puede activar/desactivar usuarios (manager/cajero). El sistema bloquea automáticamente acceso a usuarios desactivados y a cajeros cuyo manager está desactivado.
 - **Desactivación en Cascada** — Al desactivar un manager, todos sus cajeros también se desactivan automáticamente (bulk update).
 - **Listado Jerárquico** — Vista de árbol mostrando managers con sus cajeros indentados.
+- **Calidad de Código y A11y** — Refactorización para estándares de accesibilidad (W3C), tipado moderno en backend con `Annotated` y eliminación de código duplicado en frontend.
 
 ---
 
@@ -95,9 +96,9 @@ inventario-restaurante/
 │   └── src/
 │       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros
 │       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper
-│       ├── hooks/     # usePlatos, useOrdenesForm
+│       ├── hooks/     # Hooks personalizados (usePlatos, useOrdenesForm, etc.)
 │       ├── utils/    # conversiones, cálculos, exportación xlsx
-│       └── services/  # Cliente API (Axios + interceptores)
+│       └── services/  # Capa de servicios API centralizada (Axios + interceptores + métodos por dominio)
 ├── src/               # FastAPI backend
 │   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios
 │   ├── services/    # stock, alerts, auth, usuarios (puede_crear_cajero, get_cajero_resumen)
@@ -116,6 +117,8 @@ inventario-restaurante/
 | `ThemeToggle.jsx` | Toggle dark/light mode con hook `useDarkMode` exportable |
 | `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
+| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`) |
+| **Accesibilidad** | Formatos de formulario con etiquetas vinculadas y navegación mejorada |
 
 ---
 

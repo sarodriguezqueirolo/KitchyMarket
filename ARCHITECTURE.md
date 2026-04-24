@@ -34,6 +34,8 @@ Se ha implementado un sistema de seguridad basado en tokens para proteger la int
 5.  **Expiración y Cierre**:
     - Si el token expira o es inválido, el backend responde con un error `401 Unauthorized`.
     - El interceptor del frontend detecta este error, limpia el `localStorage` y redirige al usuario a la página de `/login`.
+7.  **Inyección de Dependencias Moderna**:
+    - El backend utiliza el patrón `Annotated` de Python/FastAPI para inyectar dependencias y tipos de forma segura y legible, facilitando el análisis estático y evitando advertencias del IDE.
 
 ---
 
@@ -206,7 +208,8 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
-*   **`src/services/api.js`**: Cliente API basado en Axios con interceptores para inyectar JWT y gestionar sesiones expiradas automáticamente.
+*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, etc.) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes.
+*   **Accesibilidad (A11y)**: Todos los componentes de formulario siguen el estándar W3C, asegurando que los elementos `label` estén vinculados a sus respectivos `input` mediante `htmlFor` e `id`.
 
 ---
 
@@ -702,6 +705,27 @@ Incluye cajeros huérfanos (sin manager) al final.
 | `test_cajero_sin_manager` | Cajero sin manager → 403 |
 | `test_manager_no_existe` | Manager inexistente → 403 |
 | `test_reactivacion_correcta` | Usuario reactivado puede acceder |
+
+---
+
+## Estándares de Calidad y Mantenibilidad
+
+El proyecto se mantiene bajo estrictos estándares de calidad validados por SonarQube y Mutation Testing:
+
+### 1. Backend (Python/FastAPI)
+- **Annotated Type Hints**: Uso sistemático de `Annotated` para dependencias (`SessionDep`, `AdminDep`, `ManagerDep`).
+- **Documentación de Errores**: Todos los endpoints documentan sus posibles excepciones (`HTTPException`) en el parámetro `responses` del decorador.
+- **Constantes de Mensajes**: Centralización de literales repetidos (ej. `USER_NOT_FOUND`) para facilitar la internacionalización y evitar errores tipográficos.
+- **Async Safety**: Limpieza de palabras clave `async` innecesarias en funciones puramente síncronas.
+
+### 2. Frontend (React)
+- **Servicios Centralizados**: Eliminación de instancias de Axios locales. Todo el tráfico pasa por `src/services/api.js`.
+- **Modern JavaScript**: Uso de `Number.parseInt` sobre el global `parseInt`, encadenamiento opcional (`?.`) y desestructuración limpia.
+- **Accesibilidad**: Validación de etiquetas de formulario y roles ARIA básicos.
+
+### 3. Tests
+- **Precisión de Flotantes**: Uso de `pytest.approx()` en todas las aserciones que involucran cálculos de stock o precios para evitar fallos por precisión decimal.
+- **Semántica de Tests**: Reemplazo de `assert True` por `pytest.skip()` en funcionalidades pendientes de implementación.
 
 ---
 
