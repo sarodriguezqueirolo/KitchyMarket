@@ -18,6 +18,12 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 - **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
 - **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
+- **Sistema de Planes** — Los managers tienen planes asignados (básico: 2 cajeros, profesional: 4, enterprise: 10) que definen el límite de cajeros activos.
+- **Gestión de Cajeros** — Los managers pueden crear y gestionar cajeros con rol "cajero", validando el límite del plan asignado.
+- **Indicadores Visuales** — Badges de colores en las vistas de cajeros: verde (<75%), naranja (75-99%), rojo (100%).
+- **Desactivación de Usuarios** — El admin puede activar/desactivar usuarios (manager/cajero). El sistema bloquea automáticamente acceso a usuarios desactivados y a cajeros cuyo manager está desactivado.
+- **Desactivación en Cascada** — Al desactivar un manager, todos sus cajeros también se desactivan automáticamente (bulk update).
+- **Listado Jerárquico** — Vista de árbol mostrando managers con sus cajeros indentados.
 
 ---
 
@@ -68,11 +74,16 @@ docker compose up --build
 
 ## 🔐 Roles de usuario
 
-| Rol | Permisos |
-|---|---|
-| `admin` | Control total del sistema |
-| `manager` | Control total sobre su local (productos, platos, ventas, reportes) |
-| `cajero` | Crear órdenes, marcar como pagadas o cancelar |
+| Rol | Permisos | Relación |
+|---|---|---|
+| `admin` | Control total del sistema, gestionar usuarios y planes | - |
+| `manager` | Gestiona sus cajeros, productos, platos, ventas | Tiene `plan_id` (FK) |
+| `cajero` | Crear órdenes, marcar como pagadas o cancelar | Tiene `manager_id` (FK) |
+
+### Sistema de Planes
+- **básico**: Máximo 2 cajeros activos
+- **profesional**: Máximo 4 cajeros activos
+- **enterprise**: Máximo 10 cajeros activos
 
 ---
 
@@ -82,31 +93,56 @@ docker compose up --build
 inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
-│       ├── pages/     # Orquestadores visuales (Productos, Platos, Ordenes, Dashboard)
-│       ├── components/# UI compartida (DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper)
-│       ├── hooks/     # Lógica de UI y gestión de estado (usePlatos, useOrdenesForm)
-│       ├── utils/     # Funciones puras (conversiones, cálculos, exportación xlsx)
-│       └── services/  # Cliente API centralizado (Axios + interceptores)
+│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros
+│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper
+│       ├── hooks/     # usePlatos, useOrdenesForm
+│       ├── utils/    # conversiones, cálculos, exportación xlsx
+│       └── services/  # Cliente API (Axios + interceptores)
 ├── src/               # FastAPI backend
-│   ├── routers/       # Endpoints HTTP (productos, platos, ordenes, auth)
-│   ├── services/      # Lógica de negocio core (stock, alerts, auth)
-│   ├── db/            # Modelos SQLAlchemy y conexión
-│   └── schemas/       # Validaciones Pydantic
-├── migrations/        # Historial de base de datos (Alembic)
-├── tests/             # Tests de integración y unitarios
-└── docker-compose.yml
+│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios
+│   ├── services/    # stock, alerts, auth, usuarios (puede_crear_cajero, get_cajero_resumen)
+│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan) y conexión
+│   └── schemas/    # Validaciones Pydantic
+├── migrations/       # Alembic (seed_planes.py incluido)
+└── tests/          # unit, integration (test_usuarios.py) y conftest
 ```
 
 ### Componentes destacados del Frontend
 
 | Componente/Hook | Propósito |
 |---|---|
+| `AdminCajeros.jsx` | Vista de gestión de cajeros para admin (tabla agrupada por manager) |
+| `ManagerCajeros.jsx` | Vista de cajeros para manager (con indicador de progreso) |
 | `ThemeToggle.jsx` | Toggle dark/light mode con hook `useDarkMode` exportable |
-| `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion (`AnimatedList`, `AnimatedCard`, `AnimatedHoverWrapper`, `AnimatedHoverRow`) |
-| `usePlatos.js` | Hook con actualizaciones locales para evitar refetch innecesario |
-| `DateRangeFilter.jsx` | Filtro de fechas con soporte dinámico para dark mode y botón "Generar" |
-| `AnimatedHoverWrapper` | Efecto hover con escala 20% + transición 0.25s para tarjetas (Dashboard, Platos) |
-| `AnimatedHoverRow` | Efecto hover color amarillo para filas de tabla (Órdenes, Productos) |
+| `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion |
+| `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
+
+---
+
+## 🔌 Nuevos Endpoints
+
+### Admin Cajeros
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/admin/cajeros/resumen` | Lista de todos los managers con resumen de cajeros |
+| GET | `/admin/cajeros/managers/{id}/cajeros` | Lista de cajeros de un manager específico |
+| POST | `/admin/cajeros` | Crear cajero (requiere manager_id, valida límite) |
+
+### Manager Cajeros
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/manager/usuarios/resumen` | Resumen de cajeros del manager autenticado |
+
+### Admin Usuarios
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| POST | `/admin/usuarios` | Crear manager |
+| PATCH | `/admin/usuarios/{id}/plan` | Asignar plan a manager |
+| GET | `/admin/usuarios` | Listar todos los usuarios |
+| GET | `/admin/usuarios/planes` | Listar todos los planos disponibles |
+| PATCH | `/admin/usuarios/{id}/desactivar` | Desactivar usuario (+ cajeros si es manager) |
+| PATCH | `/admin/usuarios/{id}/activar` | Activar usuario |
+| GET | `/admin/usuarios/arbol` | Listado jerárquico (manager → cajeros) |
 
 ---
 

@@ -5,6 +5,9 @@ import Platos from './pages/Platos'
 import Ordenes from './pages/Ordenes'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import AdminUsuarios from './pages/AdminUsuarios'
+import AdminCajeros from './pages/AdminCajeros'
+import ManagerCajeros from './pages/ManagerCajeros'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 
@@ -45,6 +48,30 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles={['admin', 'manager']}>
                   <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/admin/usuarios" 
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminUsuarios />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/admin/cajeros" 
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminCajeros />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/manager/cajeros" 
+              element={
+                <ProtectedRoute allowedRoles={['manager']}>
+                  <ManagerCajeros />
                 </ProtectedRoute>
               } 
             />

@@ -137,6 +137,20 @@ class OrdenDetalle(Base):
         return f"<OrdenDetalle(orden_id={self.orden_id}, plato_id={self.plato_id}, cantidad={self.cantidad})>"
 
 
+# ─── PLAN (Planes de suscripción) ────────────────────────────────────────────
+class Plan(Base):
+    __tablename__ = "planes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    nombre: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    max_cajeros: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    managers: Mapped[List["Usuario"]] = relationship(back_populates="plan")
+
+    def __repr__(self):
+        return f"<Plan(id={self.id}, nombre={self.nombre}, max_cajeros={self.max_cajeros})>"
+
+
 # ─── USUARIO (Autenticación) ─────────────────────────────────────────────────
 class Usuario(Base):
     __tablename__ = "usuarios"
@@ -146,6 +160,13 @@ class Usuario(Base):
     hashed_pwd: Mapped[str] = mapped_column(String(255), nullable=False)
     rol: Mapped[str] = mapped_column(String(20), default="cajero", nullable=False)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
+    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+
+    plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
+    manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
+    cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
 
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"

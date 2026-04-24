@@ -472,7 +472,236 @@ global = true
 | Directorio | Propósito |
 |----------|----------|
 | `tests/unit/` | Tests unitarios (sin dependencias externas) |
-| `tests/integration/` | Tests de integración (con BD real) |
+| `tests/integration/` | Tests de integración (con BD real, incluye test_usuarios.py) |
+
+---
+
+## Sistema de Planes y Gestión de Cajeros
+
+### Introducción
+
+El sistema implementa un módulo de gestión de cajeros basado en planes de suscripción:
+- Cada **manager** tiene un **plan** asignado ( FK `plan_id`)
+- Cada **cajero** apunta a un **manager** (FK `manager_id`)
+- El **plan** define el límite máximo de cajeros activos permitidos
+- Los **cajeros activos** = usuarios con `rol='cajero'`, `manager_id=X`, `esta_activo=True`
+
+### Modelos
+
+```
+Plan (tabla: planes)
+├── id: int (PK)
+├── nombre: str (unique)
+└── max_cajeros: int
+
+Usuario (extendida)
+├── plan_id: int (FK → planes, nullable)
+└── manager_id: int (FK → usuarios.id, nullable)
+```
+
+### Planes Disponibles
+
+| Plan | Máximo Cajeros Activos |
+|------|------------------|
+| básico | 2 |
+| profesional | 4 |
+| enterprise | 10 |
+
+### Servicios Centralizados
+
+```python
+# src/services/usuarios.py
+
+async def puede_crear_cajero(manager: Usuario, db: AsyncSession) -> bool:
+    """
+    Valida si el manager puede crear un cajero.
+    - Lanza 403 si no tiene plan
+    - Lanza 403 si límite alcanzado
+    """
+    
+async def get_cajero_resumen(manager_id: int, db: AsyncSession) -> dict:
+    """
+    Retorna resumen de cajeros para un manager.
+    Returns: { cajeros_activos, max_cajeros, plan_nombre, tiene_plan }
+    """
+```
+
+### Endpoints y Resúmenes Separados
+
+**Admin** (`/admin/cajeros/*`):
+- Acceso: solo rol `admin`
+- Resumen global: todos los managers con sus cajeros
+- Carga lazy de listas de cajeros por manager
+
+```
+GET /admin/cajeros/resumen
+[
+  {
+    "manager_id": 2,
+    "manager_email": "manager@email.com",
+    "plan_nombre": "básico",
+    "max_cajeros": 2,
+    "cajeros_activos": 1,
+    "tiene_plan": true
+  }
+]
+```
+
+**Manager** (`/manager/usuarios/*`):
+- Acceso: solo rol `manager` + token
+- Resumen propio: solo sus cajeros
+
+```
+GET /manager/usuarios/resumen
+{
+  "cajeros_activos": 1,
+  "max_cajeros": 2,
+  "plan_nombre": "básico",
+  "tiene_plan": true
+}
+```
+
+### Validaciones encascade (POST /admin/cajeros)
+
+1. Manager existe → 404
+2. Tiene plan → 403
+3. Límite alcanzado → 403
+4. Email único → 400
+
+### Indicadores Visuales (Frontend)
+
+| Uso | Condición | Color |
+|----|----------|-------|
+| < 75% | Verde | 🟢 `bg-green-500` |
+| 75-99% | Naranja | 🟠 `bg-orange-500` |
+| 100% | Rojo | 🔴 `bg-red-500` |
+| Sin plan | Gris | ⚫ `bg-gray-300` |
+
+### Diagrama de Flujo
+
+```
+[Admin] ──GET /admin/cajeros/resumen──> [Lista de Managers]
+                                        │
+                                        ▼
+                              [Expande fila] ──GET /admin/cajeros/managers/{id}/cajeros
+                                        │
+                                        ▼
+                              [Lista de cajeros del manager]
+
+[Admin] ──POST /admin/cajeros────> [Valida 1,2,3,4] ──> [Crea cajero]
+
+[Manager] ──GET /manager/usuarios/resumen──> [Resumen propio]
+                                        │
+                                        ▼
+                              [Barra de progreso + colores]
+
+[Manager] ──POST /manager/usuarios──> [puede_crear_cajero()] ──> [Crea cajero]
+```
+
+---
+
+## Sistema de Desactivación de Usuarios
+
+### Introducción
+
+El sistema implementa un mecanismo centralizado para activar/desactivar usuarios:
+- Unadmin puede activar o desactivar cualquier usuario (manager o cajero)
+- Los usuarios desactivados no pueden acceder al sistema
+- Si un manager está desactivado, sus cajeros tampoco pueden acceder
+
+### Función Centralizada
+
+```python
+# src/services/usuarios.py
+
+async def validar_usuario_activo(user: Usuario, db: AsyncSession) -> None:
+    """
+    Valida que el usuario pueda acceder al sistema.
+    - Lanza 403 si el usuario está desactivado
+    - Lanza 403 si es cajero y su manager está desactivado
+    """
+    if not user.esta_activo:
+        raise HTTPException(403, "Usuario desactivado")
+
+    if user.rol == "cajero":
+        manager = await db.get(Usuario, user.manager_id)
+        if not manager:
+            raise HTTPException(403, "Manager no encontrado")
+        if not manager.esta_activo:
+            raise HTTPException(403, "Manager desactivado")
+```
+
+### Integración en get_current_user
+
+La función se ejecuta automáticamente en `src/db/connection.py` dentro de `get_current_user`:
+
+```python
+await validar_usuario_activo(user, db)
+```
+
+Esto asegura que TODOS los endpoints protegidos validen automáticamente el estado del usuario.
+
+### Endpoints Admin
+
+| Endpoint | Descripción |
+|----------|----------|
+| `PATCH /admin/usuarios/{id}/desactivar` | Desactiva usuario + cajeros en cascada (bulk update) |
+| `PATCH /admin/usuarios/{id}/activar` | Activa usuario (no reactiva cajeros automáticamente) |
+| `GET /admin/usuarios/arbol` | Listado jerárquico: managers con sus cajeros |
+
+### Desactivación en Cascada
+
+Cuando un admin desactiva un manager:
+1. El manager queda inactivo (`esta_activo = False`)
+2. **Bulk update** desactiva todos sus cajeros automáticamente
+3. Si un cajero es desactivado, no afecta al manager
+
+```python
+# Bulk update (más eficiente que iterar)
+await db.execute(
+    update(Usuario)
+    .where(Usuario.manager_id == user.id)
+    .values(esta_activo=False)
+)
+```
+
+### Listado Jerárquico (/arbol)
+
+El endpoint `GET /admin/usuarios/arbol` retorna estructura anidada:
+
+```json
+[
+  {
+    "id": 1,
+    "email": "manager@email.com",
+    "rol": "manager",
+    "esta_activo": true,
+    "cajeros": [
+      { "id": 2, "email": "cajero@email.com", "rol": "cajero", "esta_activo": true }
+    ]
+  }
+]
+```
+
+Incluye cajeros huérfanos (sin manager) al final.
+
+### Edge Cases
+
+1. **Admin no puede desactivarse a sí mismo**: El backend valida y lanza 400
+2. **Cajero con manager inactivo**: Bloqueado automáticamente por `validar_usuario_activo`
+3. **Usuario reactivado**: Puede acceder inmediatamente (cajeros permanecen inactivos)
+4. **Desactivación en masa**: Bulk update para mejor performance
+
+### Tests Unitarios
+
+| Test | Caso |
+|------|------|
+| `test_usuario_activo_pasa` | Usuario activo puede acceder |
+| `test_usuario_desactivado_bloqueado` | Usuario inactivo → 403 |
+| `test_cajero_con_manager_desactivado` | Cajero + manager inactivo → 403 |
+| `test_cajero_sin_manager` | Cajero sin manager → 403 |
+| `test_manager_no_existe` | Manager inexistente → 403 |
+| `test_reactivacion_correcta` | Usuario reactivado puede acceder |
 
 ---
 

@@ -1,0 +1,116 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select, func
+from sqlalchemy.orm import selectinload
+from src.db.connection import SessionDep
+from src.db.models import Usuario
+from src.schemas.schemas import UsuarioCreate, UsuarioOut, UsuarioUpdateActivo
+from src.db.connection import require_rol
+from src.services.auth import hash_password
+from src.services.usuarios import puede_crear_cajero, get_cajero_resumen
+
+router = APIRouter(
+    prefix="/manager/usuarios",
+    tags=["Manager - Usuarios"]
+)
+
+
+@router.post("", response_model=UsuarioOut, status_code=status.HTTP_201_CREATED)
+async def crear_cajero(
+    data: UsuarioCreate,
+    db: SessionDep,
+    manager: Usuario = Depends(require_rol("manager"))
+):
+    await puede_crear_cajero(manager, db)
+
+    result = await db.execute(select(Usuario).where(Usuario.email == data.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El email ya está registrado"
+        )
+
+    cajero = Usuario(
+        email=data.email,
+        hashed_pwd=hash_password(data.password),
+        rol="cajero",
+        manager_id=manager.id
+    )
+    db.add(cajero)
+    await db.commit()
+    await db.refresh(cajero, ["plan"])
+    return cajero
+
+
+@router.get("", response_model=list[UsuarioOut])
+async def listar_mis_cajeros(
+    db: SessionDep,
+    manager: Usuario = Depends(require_rol("manager"))
+):
+    result = await db.execute(
+        select(Usuario)
+        .where(Usuario.manager_id == manager.id)
+        .options(selectinload(Usuario.plan))
+    )
+    return result.scalars().all()
+
+
+@router.get("/mi-plan")
+async def mi_plan(
+    db: SessionDep,
+    manager: Usuario = Depends(require_rol("manager"))
+):
+    result = await db.execute(
+        select(Usuario)
+        .options(selectinload(Usuario.plan))
+        .where(Usuario.id == manager.id)
+    )
+    manager_with_plan = result.scalar_one()
+
+    result_count = await db.execute(
+        select(func.count())
+        .select_from(Usuario)
+        .where(Usuario.manager_id == manager.id)
+        .where(Usuario.esta_activo == True)
+    )
+    cajeros_usados = result_count.scalar()
+
+    return {
+        "plan": {
+            "id": manager_with_plan.plan.id,
+            "nombre": manager_with_plan.plan.nombre,
+            "max_cajeros": manager_with_plan.plan.max_cajeros
+        } if manager_with_plan.plan else None,
+        "cajeros_usados": cajeros_usados,
+        "puede_crear": cajeros_usados < manager_with_plan.plan.max_cajeros if manager_with_plan.plan else False
+    }
+
+
+@router.patch("/{cajero_id}", response_model=UsuarioOut)
+async def toggle_activo(
+    cajero_id: int,
+    data: UsuarioUpdateActivo,
+    db: SessionDep,
+    manager: Usuario = Depends(require_rol("manager"))
+):
+    result = await db.execute(
+        select(Usuario)
+        .where(Usuario.id == cajero_id)
+        .where(Usuario.manager_id == manager.id)
+        .options(selectinload(Usuario.plan))
+    )
+    cajero = result.scalar_one_or_none()
+    if not cajero:
+        raise HTTPException(status_code=404, detail="Cajero no encontrado")
+
+    cajero.esta_activo = data.esta_activo
+    await db.commit()
+    await db.refresh(cajero)
+    return cajero
+
+
+@router.get("/resumen")
+async def cajeros_resumen(
+    db: SessionDep,
+    manager: Usuario = Depends(require_rol("manager"))
+):
+    return await get_cajero_resumen(manager.id, db)

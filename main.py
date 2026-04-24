@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from src.db.connection import init_db, AsyncSessionLocal
-from src.routers import productos, platos, ordenes, auth
+from src.routers import productos, platos, ordenes, auth, admin_usuarios, manager_usuarios, admin_cajeros
 from src.utils.logging import setup_logging
 from src.services.scheduler import start_scheduler, stop_scheduler
 
@@ -63,6 +63,9 @@ app.include_router(auth.router)
 app.include_router(productos.router)
 app.include_router(platos.router)
 app.include_router(ordenes.router)
+app.include_router(admin_usuarios.router)
+app.include_router(manager_usuarios.router)
+app.include_router(admin_cajeros.router)
 
 @app.get("/")
 def main():
