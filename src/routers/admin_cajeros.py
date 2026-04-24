@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep
@@ -13,11 +14,13 @@ router = APIRouter(
     tags=["Admin - Cajeros"]
 )
 
+AdminDep = Annotated[Usuario, Depends(require_rol("admin"))]
+
 
 @router.get("/resumen")
 async def resumen_cajeros(
     db: SessionDep,
-    current_user: Usuario = Depends(require_rol("admin"))
+    current_user: AdminDep
 ):
     """
     Retorna lista de todos los managers con su resumen de cajeros.
@@ -45,11 +48,13 @@ async def resumen_cajeros(
     return resumenes
 
 
-@router.get("/managers/{manager_id}/cajeros", response_model=list[CajeroOut])
+@router.get("/managers/{manager_id}/cajeros", 
+            response_model=list[CajeroOut],
+            responses={404: {"description": "Manager no encontrado"}})
 async def listar_cajeros_de_manager(
     manager_id: int,
     db: SessionDep,
-    current_user: Usuario = Depends(require_rol("admin"))
+    current_user: AdminDep
 ):
     """
     Retorna la lista de cajeros de un manager específico.
@@ -62,7 +67,7 @@ async def listar_cajeros_de_manager(
     )
     manager = result_manager.scalar_one_or_none()
     if not manager:
-        raise HTTPException(status_code=404, detail="Manager no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manager no encontrado")
 
     result = await db.execute(
         select(Usuario)
@@ -72,11 +77,18 @@ async def listar_cajeros_de_manager(
     return result.scalars().all()
 
 
-@router.post("", response_model=CajeroOut, status_code=status.HTTP_201_CREATED)
+@router.post("", 
+             response_model=CajeroOut, 
+             status_code=status.HTTP_201_CREATED,
+             responses={
+                 404: {"description": "Manager no encontrado"},
+                 400: {"description": "Email ya registrado"},
+                 403: {"description": "Límite de plan alcanzado o sin plan"}
+             })
 async def crear_cajero_admin(
     data: CajeroCreate,
     db: SessionDep,
-    current_user: Usuario = Depends(require_rol("admin"))
+    current_user: AdminDep
 ):
     """
     Crea un cajero desde admin para un manager específico.
@@ -93,7 +105,7 @@ async def crear_cajero_admin(
     )
     manager = result.scalar_one_or_none()
     if not manager:
-        raise HTTPException(status_code=404, detail="Manager no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manager no encontrado")
 
     await puede_crear_cajero(manager, db)
 
