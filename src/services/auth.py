@@ -13,13 +13,9 @@ def hash_password(password: str) -> str:
     Toma una contraseña en texto plano y devuelve su versión hasheada.
     Se utiliza bcrypt directamente para mayor compatibilidad con Python 3.12+.
     """
-    # Convertimos la contraseña a bytes antes de hashear
     pwd_bytes = password.encode('utf-8')
-    # Generamos una sal (salt) aleatoria
     salt = bcrypt.gensalt()
-    # Hasheamos la contraseña
     hashed = bcrypt.hashpw(pwd_bytes, salt)
-    # Devolvemos el hash como string para guardarlo en la DB
     return hashed.decode('utf-8')
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -37,15 +33,12 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     Incluye los datos del usuario (sub) y una fecha de expiración (exp).
     """
     to_encode = data.copy()
-    # Calculamos cuándo expira el token
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     
-    # Añadimos la expiración al cuerpo del token
     to_encode.update({"exp": expire})
-    # Firmamos el token usando la SECRET_KEY definida en el .env
     encoded_jwt = jwt.encode(to_encode, CONFIG.SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 

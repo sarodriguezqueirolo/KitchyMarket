@@ -5,3 +5,10 @@ __pycache__/
 *.pyc
 *.swp
 
+# Testing
+.mutmut
+.mutmut-cache
+mutants/
+
+# Backups
+*.bak

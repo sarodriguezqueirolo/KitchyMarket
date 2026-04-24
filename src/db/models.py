@@ -13,7 +13,7 @@ class Producto(Base):
     __tablename__ = "productos"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    nombre: Mapped[str] = None
 
     # Unidad de almacenamiento/stock (ej: "kg", "l"). Es la unidad BASE.
     unidad: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -23,7 +23,7 @@ class Producto(Base):
     unidad_preferida: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
 
     cantidad: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-    reposicion: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    reposicion: Mapped[float] = None
     # Costo por unidad base (ej: coste por kg)
     costo_unitario: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     ultima_alerta: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
@@ -44,7 +44,7 @@ class Plato(Base):
     __tablename__ = "platos"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    nombre: Mapped[str] = mapped_column(String(100), unique=False, nullable=False)
     precio_venta: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
@@ -101,14 +101,14 @@ class PlatoIngrediente(Base):
 class Orden(Base):
     __tablename__ = "ordenes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
 
     # Ciclo de vida: pending → paid | cancelled
     # pending   → stock reservado, aún no cobrada
     # paid      → cobrada, stock permanece descontado
     # cancelled → cancelada, stock devuelto
-    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    status: Mapped[str] = mapped_column(String(21), default="pending", nullable=False)
     total: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
     items: Mapped[List["OrdenDetalle"]] = relationship(

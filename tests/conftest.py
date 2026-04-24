@@ -38,6 +38,20 @@ async def init_test_db():
     """Inicializa la base de datos de tests (crea todas las tablas)."""
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    
+    async with TestAsyncSessionLocal() as session:
+        email = "test@test.com"
+        result = await session.execute(select(Usuario).where(Usuario.email == email))
+        existing_user = result.scalar_one_or_none()
+        if not existing_user:
+            user = Usuario(
+                email=email,
+                hashed_pwd=hash_password("1234"),
+                rol="admin"
+            )
+            session.add(user)
+            await session.commit()
+    
     yield
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)

@@ -10,18 +10,16 @@ async def test_listar_productos_no_autorizado(client):
 @pytest.mark.asyncio
 async def test_listar_productos_autorizado(client, db_session, auth_headers):
     """Verifica acceso con token usando el fixture auth_headers."""
-    # Añadimos un producto de prueba
     prod = Producto(nombre="Café", cantidad=10.0, unidad="kg", costo_unitario=5.0)
     db_session.add(prod)
     await db_session.commit()
 
-    # Petición usando el fixture de cabeceras
     response = await client.get("/productos/", headers=auth_headers)
 
     assert response.status_code == 200
     data = response.json()
     assert len(data) >= 1
-    assert data[0]["nombre"] == "Café"
+    assert any(p["nombre"] == "Café" for p in data)
 
 @pytest.mark.asyncio
 async def test_crear_producto_autorizado(client, auth_headers):

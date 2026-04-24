@@ -1,12 +1,13 @@
 import structlog
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from sqlalchemy import text
 
 load_dotenv()
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-from src.db.connection import init_db
+from src.db.connection import init_db, AsyncSessionLocal
 from src.routers import productos, platos, ordenes, auth
 from src.utils.logging import setup_logging
 from src.services.scheduler import start_scheduler, stop_scheduler
@@ -66,3 +67,9 @@ app.include_router(ordenes.router)
 @app.get("/")
 def main():
     return {"message": "API de Inventario Gastronómico funcionando correctamente"}
+
+@app.get("/health")
+async def health_check():
+    async with AsyncSessionLocal() as db:
+        await db.execute(text("SELECT 1"))
+    return {"status": "healthy"}

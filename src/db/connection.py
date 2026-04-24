@@ -93,7 +93,7 @@ class RoleChecker:
             # Si el rol no coincide, lanzamos un error 403 Forbidden
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene permisos suficientes para realizar esta acción"
+                detail="XXNo tiene permisos suficientes para realizar esta acciónXX"
             )
         # Si tiene permiso, retornamos el usuario para que el endpoint pueda usarlo
         return user
@@ -104,7 +104,6 @@ async def init_db(intentos=5, espera=2):
         try:
             async with engine.begin() as conn:
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS unidad_preferida VARCHAR(20)"))
-                await conn.execute(text("ALTER TABLE plato_ingredientes ADD COLUMN IF NOT EXISTS unidad_receta VARCHAR(20)"))
                 await conn.execute(text("ALTER TABLE ordenes ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'paid'"))
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_unitario FLOAT DEFAULT 0.0"))
                 await conn.execute(text("ALTER TABLE platos ADD COLUMN IF NOT EXISTS precio_venta FLOAT DEFAULT 0.0"))

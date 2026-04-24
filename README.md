@@ -112,9 +112,36 @@ inventario-restaurante/
 
 ## 🧪 Tests
 
+### Pytest
+
 ```bash
+# Tests unitarios
+docker compose exec app uv run python -m pytest tests/unit -v
+
+# Tests de integración
+docker compose exec app uv run python -m pytest tests/integration -v
+
+# Todos los tests
 docker compose exec app uv run python -m pytest tests/ -v
 ```
+
+### Mutation Testing (mutmut)
+
+Mutation testing para validar la robustez de los tests unitarios. Se ejecuta desde el contenedor para evitar conflictos de versiones.
+
+```bash
+# Instalar mutmut en el contenedor (una sola vez)
+docker compose exec app uv pip install mutmut
+
+# Ejecutar mutation testing
+docker compose exec app uv run mutmut run
+```
+
+**Configuración**: `.mutmut` (strings deshabilitados para evitar ruido)
+
+### SonarQube (IDE)
+
+Análisis estático de código desde el IDE (extensión SonarLint).
 
 ---
 

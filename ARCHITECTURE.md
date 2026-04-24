@@ -430,3 +430,50 @@ Esto reduce:
 | `AnimatedTableRow` | Fila de tabla animada | Dashboard, Ordenes, Productos |
 | `AnimatedHoverWrapper` | Escala 20% en hover + delay 0.25s | Dashboard (StatCards, gráfico), Platos (tarjetas) |
 | `AnimatedHoverRow` | Color hover amarillo + sin escala | Ordenes, Productos (filas de tabla) |
+
+---
+
+## Quality Assurance
+
+### Análisis Estático (SonarQube)
+
+El proyecto utiliza **SonarLint** (extensión del IDE) para análisis estático de código:
+
+- **Propósito**: Detectar code smells, bugs potenciales, y vulnerabilidades de seguridad.
+- **Integración**: Extensión SonarLint en VS Code / PyCharm.
+- **Usage**: Ejecutar análisis desde el IDE con `Ctrl+Shift+P` → "SonarLint: Analyze"
+
+### Mutation Testing (mutmut)
+
+Se utiliza **mutmut** para validar la robustez de los tests unitarios:
+
+```bash
+# Ejecutar desde el contenedor
+docker compose exec app uv run mutmut run
+```
+
+**Configuración** (`.mutmut`):
+```ini
+[mutmut]
+backup = false
+test_command = "python3 -m pytest tests/unit -v --tb=short"
+disable_mutation_types = string
+global = true
+```
+
+**Interpretación de resultados**:
+- 🎉 **Killed**: Mutante detectado por tests (bueno)
+- 🙂 **Survived**: Mutante no detectado (Tests insuficientes)
+- ⏰ **Timeout**: Tests muy lentos
+- 🔇 **Untested**: Código no cubierto
+
+### Archivos de Test
+
+| Directorio | Propósito |
+|----------|----------|
+| `tests/unit/` | Tests unitarios (sin dependencias externas) |
+| `tests/integration/` | Tests de integración (con BD real) |
+
+---
+
+## Licencia

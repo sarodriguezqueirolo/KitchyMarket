@@ -192,7 +192,7 @@ function Productos() {
                             <AnimatedHoverRow key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${producto.esta_activo ? '' : 'bg-gray-100 dark:bg-gray-700 opacity-60'}`}>
                                 <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
                                     {producto.nombre}
-                                    {producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
+                                    {!producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
                                 </td>
                                 <td className="px-6 py-4 text-gray-600 dark:text-gray-300 font-mono font-bold">
                                     {formatear(producto.cantidad, producto.unidad)} <span className="text-[10px] text-gray-400 font-normal uppercase">{producto.unidad}</span>

@@ -33,3 +33,22 @@ prepend_sys_path = ["."]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "src/db/*",
+    "src/config.py",
+    "src/routers/*",
+    "src/services/alerts.py",
+    "src/services/scheduler.py",
+    "main.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
