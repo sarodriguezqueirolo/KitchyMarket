@@ -4,7 +4,7 @@ import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
 import { formatear } from '../utils/conversiones'
-import { AnimatedTableBody, AnimatedTableRow, AnimatedHoverRow } from '../components/AnimatedWrapper'
+import { AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper'
 function Productos() {
     const {
         productos,
@@ -179,7 +179,7 @@ function Productos() {
                     </thead>
                     <AnimatedTableBody className="divide-y divide-gray-200 dark:divide-gray-700">
                         {productos.map((producto) => (
-                            <AnimatedHoverRow key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${!producto.esta_activo ? 'bg-gray-100 dark:bg-gray-700 opacity-60' : ''}`}>
+                            <tr key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${!producto.esta_activo ? 'bg-gray-100 dark:bg-gray-700 opacity-60' : ''}`}>
                                 <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
                                     {producto.nombre}
                                     {!producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
@@ -239,7 +239,7 @@ function Productos() {
                                         </div>
                                     )}
                                 </td>
-                            </AnimatedHoverRow>
+                            </tr>
                         ))}
                     </AnimatedTableBody>
                 </table>

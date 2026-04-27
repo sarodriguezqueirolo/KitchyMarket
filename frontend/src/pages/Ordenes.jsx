@@ -3,7 +3,7 @@ import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import { Filter, X, RefreshCw, FileSpreadsheet } from 'lucide-react'
 import DateRangeFilter from '../components/DateRangeFilter'
-import { AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
+import { AnimatedTableBody } from '../components/AnimatedWrapper'
 import useOrdenesFilters from '../hooks/useOrdenesFilters'
 import useOrdenes from '../hooks/useOrdenes'
 import useOrdenesForm from '../hooks/useOrdenesForm'
@@ -258,7 +258,7 @@ function Ordenes() {
                     </thead>
                     <AnimatedTableBody className="divide-y divide-gray-100 dark:divide-gray-700">
                         {ordenes.map((orden) => (
-                            <AnimatedHoverRow key={orden.id} className={`transition-colors group ${orden.status === 'cancelled' ? 'opacity-60 bg-gray-50 dark:bg-gray-700/50' : 'hover:bg-yellow-100 dark:hover:bg-yellow-800/50'}`}>
+                            <tr key={orden.id} className={`transition-colors group ${orden.status === 'cancelled' ? 'opacity-60 bg-gray-50 dark:bg-gray-700/50' : 'hover:bg-yellow-100 dark:hover:bg-yellow-800/50'}`}>
                                 <td className="px-6 py-4">
                                     <div className="text-sm text-gray-400 font-mono mb-1">#{orden.id}</div>
                                     <div className="flex">
@@ -311,7 +311,7 @@ function Ordenes() {
                                         )}
                                     </div>
                                 </td>
-                            </AnimatedHoverRow>
+                            </tr>
                         ))}
                     </AnimatedTableBody>
                 </table>

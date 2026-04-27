@@ -20,7 +20,7 @@ import {
     ArrowUpRight
 } from 'lucide-react';
 import DateRangeFilter from '../components/DateRangeFilter';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
+import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
 
 const StatCard = ({ title, value, icon: Icon, colorClass }) => (
     <div className="flex items-center gap-4">
@@ -109,34 +109,34 @@ const Dashboard = () => {
 
             {/* Stats Grid */}
             <AnimatedList className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
                     <StatCard
                         title="Ingresos Totales"
                         value={`$${totalIngresos.toLocaleString()}`}
                         icon={DollarSign}
                         colorClass="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
                     />
-                </AnimatedHoverWrapper>
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                </div>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
                     <StatCard
                         title="Unidades Vendidas"
                         value={totalUnidades}
                         icon={Package}
                         colorClass="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
                     />
-                </AnimatedHoverWrapper>
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
+                </div>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
                     <StatCard
                         title="Mejor Plato"
                         value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
                         icon={TrendingUp}
                         colorClass="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400"
                     />
-                </AnimatedHoverWrapper>
+                </div>
             </AnimatedList>
 
             {/* Chart Section */}
-            <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Tendencia de Ventas</h2>
@@ -213,7 +213,7 @@ const Dashboard = () => {
                         </ComposedChart>
                     </ResponsiveContainer>
                 </div>
-            </AnimatedHoverWrapper>
+            </div>
 
             {/* Table Section */}
             <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">

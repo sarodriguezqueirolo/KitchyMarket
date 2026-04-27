@@ -5,7 +5,7 @@ import usePlatos from '../hooks/usePlatos'
 import usePlatoForm from '../hooks/usePlatoForm'
 import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
+import { AnimatedList } from '../components/AnimatedWrapper'
 function Platos() {
     const {
         platos,
@@ -215,7 +215,7 @@ function Platos() {
                     const estaInactivo = !plato.esta_activo;
 
                     return (
-                        <AnimatedHoverWrapper key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${estaInactivo ? 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600' : tieneIngredientesInactivos ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`}>
+                        <div key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${estaInactivo ? 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600' : tieneIngredientesInactivos ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`}>
                             <div className="p-6">
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
@@ -338,7 +338,7 @@ function Platos() {
                                     </div>
                                 </div>
                             </div>
-                        </AnimatedHoverWrapper>
+                        </div>
                     );
                 })}
                 {platos.length === 0 && (
