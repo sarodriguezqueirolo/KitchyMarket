@@ -45,17 +45,17 @@ function Login() {
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label htmlFor="usuario" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Usuario
+                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Email
                         </label>
                         <input
                             type="email"
-                            id="usuario"
+                            id="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${error ? 'border-red-300 ring-red-100' : 'border-gray-200 dark:border-gray-600 focus:ring-blue-500'
                                 }`}
-                            placeholder="usuario@email.com"
+                            placeholder="admin@ejemplo.com"
                         />
                     </div>
 
@@ -78,8 +78,8 @@ function Login() {
                         type="submit"
                         disabled={loading}
                         className={`w-full py-3 rounded-xl font-bold text-white transition-all ${loading
-                            ? 'bg-blue-400 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
+                                ? 'bg-blue-400 cursor-not-allowed'
+                                : 'bg-blue-600 hover:bg-blue-700 active:scale-[0.98]'
                             }`}
                     >
                         {loading ? 'Iniciando sesión...' : 'Entrar'}

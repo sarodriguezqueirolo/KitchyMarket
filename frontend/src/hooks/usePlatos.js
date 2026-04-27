@@ -5,21 +5,24 @@ const usePlatos = () => {
     const [platos, setPlatos] = useState([]);
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [initialLoadDone, setInitialLoadDone] = useState(false);
 
-    const cargarDatos = useCallback(async () => {
-        setLoading(true);
+    const cargarDatos = useCallback(async (forceRefresh = false) => {
+        if (forceRefresh) {
+            setLoading(true);
+        }
         try {
             const [platosRes, productosRes] = await Promise.all([
                 platosService.listar(),
                 productosService.listar()
             ]);
 
-            // Filtrar platos que el usuario ha marcado para remover de la vista (localStorage)
             const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
             const platosFiltrados = platosRes.data.filter(p => !removidos.includes(p.id));
 
             setPlatos(platosFiltrados);
             setProductos(productosRes.data);
+            setInitialLoadDone(true);
         } catch (error) {
             console.error('Error cargando datos:', error);
         } finally {
@@ -28,23 +31,27 @@ const usePlatos = () => {
     }, []);
 
     useEffect(() => {
-        cargarDatos();
-    }, [cargarDatos]);
+        if (!initialLoadDone) {
+            cargarDatos();
+        }
+    }, [initialLoadDone, cargarDatos]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este plato?')) return;
         try {
             await platosService.eliminar(id);
-            await cargarDatos();
+            setPlatos(prev => prev.map(p =>
+                p.id === id ? { ...p, esta_activo: false } : p
+            ));
         } catch (error) {
             console.error('Error eliminando plato:', error);
+            await cargarDatos(true);
         }
     };
 
     const handleRemoverDeVista = (id) => {
         if (!confirm('¿Deseas remover este plato de la lista permanentemente? No se borrará de la base de datos, pero no volverá a aparecer en esta vista.')) return;
 
-        // Guardar en localStorage para persistencia tras recarga
         const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
         if (!removidos.includes(id)) {
             removidos.push(id);
@@ -57,10 +64,23 @@ const usePlatos = () => {
     const handleReactivar = async (id) => {
         try {
             await platosService.actualizar(id, { esta_activo: true });
-            await cargarDatos();
+            setPlatos(prev => prev.map(p =>
+                p.id === id ? { ...p, esta_activo: true } : p
+            ));
         } catch (error) {
             console.error('Error reactivando plato:', error);
+            await cargarDatos(true);
         }
+    };
+
+    const actualizarPlatoLocal = (id, updates) => {
+        setPlatos(prev => prev.map(p =>
+            p.id === id ? { ...p, ...updates } : p
+        ));
+    };
+
+    const agregarPlatoLocal = (nuevoPlato) => {
+        setPlatos(prev => [nuevoPlato, ...prev]);
     };
 
     return {
@@ -70,7 +90,9 @@ const usePlatos = () => {
         cargarDatos,
         handleEliminar,
         handleReactivar,
-        handleRemoverDeVista
+        handleRemoverDeVista,
+        actualizarPlatoLocal,
+        agregarPlatoLocal
     };
 };
 

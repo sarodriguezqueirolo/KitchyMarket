@@ -4,7 +4,7 @@ import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
 import { formatear } from '../utils/conversiones'
-import { AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper'
+import { AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
 function Productos() {
     const {
         productos,
@@ -42,6 +42,16 @@ function Productos() {
     const confirmarNumpad = (nuevoValor) => {
         setForm(prev => ({ ...prev, [numpad.field]: nuevoValor }))
         setNumpad({ ...numpad, isOpen: false })
+    }
+
+    const getProductoStatus = (producto) => {
+        if (!producto.esta_activo) {
+            return { className: 'bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-300 px-2 py-1 rounded-full text-xs font-bold border border-gray-300 dark:border-gray-500', text: '🚫 INACTIVO' }
+        }
+        if (producto.cantidad <= producto.reposicion) {
+            return { className: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-2 py-1 rounded-full text-xs font-bold border border-red-200 dark:border-red-800', text: '⚠️ REPOSICIÓN' }
+        }
+        return { className: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-bold border border-green-200 dark:border-green-800', text: '✅ OK' }
     }
 
     if (loading) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando...</p>
@@ -179,7 +189,7 @@ function Productos() {
                     </thead>
                     <AnimatedTableBody className="divide-y divide-gray-200 dark:divide-gray-700">
                         {productos.map((producto) => (
-                            <tr key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${!producto.esta_activo ? 'bg-gray-100 dark:bg-gray-700 opacity-60' : ''}`}>
+                            <AnimatedHoverRow key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${producto.esta_activo ? '' : 'bg-gray-100 dark:bg-gray-700 opacity-60'}`}>
                                 <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
                                     {producto.nombre}
                                     {!producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
@@ -194,19 +204,10 @@ function Productos() {
                                     {formatear(producto.reposicion, producto.unidad)} <span className="text-[10px] uppercase">{producto.unidad}</span>
                                 </td>
                                 <td className="px-6 py-4">
-                                    {!producto.esta_activo ? (
-                                        <span className="bg-gray-200 dark:bg-gray-600 text-gray-500 dark:text-gray-300 px-2 py-1 rounded-full text-xs font-bold border border-gray-300 dark:border-gray-500">
-                                            🚫 INACTIVO
-                                        </span>
-                                    ) : producto.cantidad <= producto.reposicion ? (
-                                        <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-2 py-1 rounded-full text-xs font-bold border border-red-200 dark:border-red-800">
-                                            ⚠️ REPOSICIÓN
-                                        </span>
-                                    ) : (
-                                        <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-bold border border-green-200 dark:border-green-800">
-                                            ✅ OK
-                                        </span>
-                                    )}
+                                    {(() => {
+                                        const status = getProductoStatus(producto)
+                                        return <span className={status.className}>{status.text}</span>
+                                    })()}
                                 </td>
                                 <td className="px-6 py-4 flex gap-2">
                                     <button
@@ -239,7 +240,7 @@ function Productos() {
                                         </div>
                                     )}
                                 </td>
-                            </tr>
+                            </AnimatedHoverRow>
                         ))}
                     </AnimatedTableBody>
                 </table>

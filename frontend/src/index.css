@@ -23,7 +23,7 @@ body {
 
 @layer base {
   button, .btn {
-    @apply active:scale-95 transition-all duration-200;
+    @apply active:scale-95 transition-transform duration-100;
   }
 
   input, select, textarea {
@@ -49,23 +49,4 @@ body {
   .border {
     @apply dark:border-gray-700;
   }
-}
-
-/* Table row hover effects */
-tbody tr {
-  @apply transition-all duration-300 ease-in-out;
-}
-
-tbody tr:hover {
-  @apply shadow-md transform scale-[1.01] z-10 relative;
-}
-
-/* Enhanced button styles */
-.btn-rounded {
-  @apply rounded-full px-6 py-2.5 font-semibold transition-all duration-300 hover:shadow-lg hover:scale-105 active:scale-95;
-}
-
-/* Card hover effects */
-.hover-card {
-  @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
 }

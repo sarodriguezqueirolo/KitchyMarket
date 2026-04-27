@@ -5,7 +5,7 @@ import usePlatos from '../hooks/usePlatos'
 import usePlatoForm from '../hooks/usePlatoForm'
 import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList } from '../components/AnimatedWrapper'
+import { AnimatedList, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
 function Platos() {
     const {
         platos,
@@ -213,9 +213,18 @@ function Platos() {
                 {platos.map((plato) => {
                     const tieneIngredientesInactivos = plato.ingredientes.some(i => !i.producto.esta_activo);
                     const estaInactivo = !plato.esta_activo;
+                    // Extracted class computation using if/else to avoid nested ternaries
+                    let cardClass;
+                    if (estaInactivo) {
+                        cardClass = 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600';
+                    } else if (tieneIngredientesInactivos) {
+                        cardClass = 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
+                    } else {
+                        cardClass = 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700';
+                    }
 
                     return (
-                        <div key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${estaInactivo ? 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600' : tieneIngredientesInactivos ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700'}`}>
+                        <AnimatedHoverWrapper key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${cardClass}`}>
                             <div className="p-6">
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
@@ -237,17 +246,7 @@ function Platos() {
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                             </svg>
                                         </button>
-                                        {!estaInactivo ? (
-                                            <button
-                                                onClick={() => handleEliminar(plato.id)}
-                                                className="p-2 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200"
-                                                title="Eliminar plato"
-                                            >
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
-                                        ) : (
+                                        {estaInactivo ? (
                                             <div className="flex gap-2">
                                                 <button
                                                     onClick={() => handleReactivar(plato.id)}
@@ -268,6 +267,16 @@ function Platos() {
                                                     </svg>
                                                 </button>
                                             </div>
+                                        ) : (
+                                            <button
+                                                onClick={() => handleEliminar(plato.id)}
+                                                className="p-2 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200"
+                                                title="Eliminar plato"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                            </button>
                                         )}
                                     </div>
                                 </div>
@@ -295,7 +304,7 @@ function Platos() {
                                             <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Ingredientes</h4>
                                             <ul className="space-y-2">
                                                 {plato.ingredientes.map((i, idx) => (
-                                                    <li key={idx} className="flex justify-between text-sm">
+                                                    <li key={i.producto.id} className="flex justify-between text-sm">
                                                         <span className="text-gray-600 dark:text-gray-400">
                                                             {i.producto.esta_activo ? '•' : '🚨'} {i.producto.nombre}
                                                         </span>
@@ -338,7 +347,7 @@ function Platos() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </AnimatedHoverWrapper>
                     );
                 })}
                 {platos.length === 0 && (
@@ -364,13 +373,11 @@ function Platos() {
             {/* Modal de Advertencia de Precio 0 */}
             {showZeroPriceModal && (
                 <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-                    <div
+                    <button
                         className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300"
                         onClick={() => setShowZeroPriceModal(false)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={() => setShowZeroPriceModal(false)}
-                    ></div>
+                        aria-label="Close modal"
+                    ></button>
                     <div className="relative bg-white p-8 rounded-[2rem] shadow-2xl border border-gray-100 w-full max-w-md animate-in fade-in zoom-in-95 duration-300 text-center">
                         <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
                             <span className="text-4xl">⚠️</span>

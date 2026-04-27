@@ -1,36 +1,45 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const containerVariants = {
-    hidden: { opacity: 0 },
+    hidden: { opacity: 0, x: -50 },
     show: {
         opacity: 1,
+        x: 0,
         transition: {
-            staggerChildren: 0.06
+            staggerChildren: 0.08,
+            type: "spring",
+            stiffness: 300,
+            damping: 24
         }
     }
 };
 
 const itemVariants = {
-    hidden: { opacity: 0, y: -12 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+    hidden: { opacity: 0, x: -30 },
+    show: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
 };
 
-export const AnimatedList = ({ children, className = "" }) => {
+export const AnimatedList = ({ children, className = "", keyProp }) => {
     return (
-        <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            className={className}
-        >
-            {children}
-        </motion.div>
+        <AnimatePresence mode="popLayout">
+            <motion.div
+                layout
+                key={keyProp}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                className={className}
+            >
+                {children}
+            </motion.div>
+        </AnimatePresence>
     );
 };
 
 export const AnimatedCard = ({ children, className = "" }) => {
     return (
         <motion.div
+            layout
             variants={itemVariants}
             className={className}
         >
@@ -42,6 +51,7 @@ export const AnimatedCard = ({ children, className = "" }) => {
 export const AnimatedTableBody = ({ children, className = "" }) => {
     return (
         <motion.tbody
+            layout
             variants={containerVariants}
             initial="hidden"
             animate="show"
@@ -55,7 +65,47 @@ export const AnimatedTableBody = ({ children, className = "" }) => {
 export const AnimatedTableRow = ({ children, className = "", ...props }) => {
     return (
         <motion.tr
+            layout
             variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            className={className}
+            {...props}
+        >
+            {children}
+        </motion.tr>
+    );
+};
+
+const hoverGrowVariants = {
+    idle: { scale: 1 },
+    hover: { scale: 1.2, transition: { duration: 0.25, delay: 0.25, ease: "easeInOut" } }
+};
+
+const hoverRowVariants = {
+    idle: { scale: 1 },
+    hover: { scale: 1 }
+};
+
+export const AnimatedHoverWrapper = ({ children, className = "" }) => {
+    return (
+        <motion.div
+            variants={hoverGrowVariants}
+            initial="idle"
+            whileHover="hover"
+            className={className}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+export const AnimatedHoverRow = ({ children, className = "", ...props }) => {
+    return (
+        <motion.tr
+            variants={hoverRowVariants}
+            initial="idle"
+            whileHover="hover"
             className={className}
             {...props}
         >
