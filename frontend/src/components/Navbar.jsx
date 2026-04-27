@@ -11,9 +11,6 @@ function Navbar() {
         { path: '/platos', label: 'Platos' },
         { path: '/ordenes', label: 'Órdenes' },
         { path: '/dashboard', label: 'Dashboard', roles: ['admin', 'manager'] },
-        { path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },
-        { path: '/admin/cajeros', label: 'Cajeros', roles: ['admin'] },
-        { path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
     ]
 
     const links = allLinks.filter(

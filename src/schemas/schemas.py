@@ -1,7 +1,7 @@
 """
 Esquemas de Pydantic para validación, serialización y definición de la interfaz de la API.
 """
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import List, Optional
 
@@ -159,60 +159,3 @@ class ReportesOut(BaseModel):
     datos_grafico: List[DiaReporte]
     resumen_platos: List[PlatoReporte]
     platos_disponibles: List[str]
-
-
-# ─── USUARIOS (Gestión de usuarios) ───────────────────────────────────────────────
-
-class UsuarioCreate(BaseModel):
-    """Esquema para crear un usuario."""
-    email: EmailStr
-    password: str = Field(min_length=4, description="Contraseña mínima 4 caracteres")
-    rol: str = Field(default="cajero", description="Rol del usuario")
-
-
-class UsuarioUpdatePlan(BaseModel):
-    """Esquema para asignar plan a un manager."""
-    plan_id: int
-
-
-class CajeroCreate(BaseModel):
-    """Esquema para crear un cajero desde admin."""
-    email: EmailStr
-    password: str = Field(min_length=4, description="Contraseña mínima 4 caracteres")
-    manager_id: int
-
-
-class CajeroOut(BaseModel):
-    """Esquema de salida para un cajero."""
-    id: int
-    email: str
-    esta_activo: bool
-
-    model_config = {"from_attributes": True}
-
-
-class UsuarioUpdateActivo(BaseModel):
-    """Esquema para activar/desactivar un cajero."""
-    esta_activo: bool
-
-
-class PlanOut(BaseModel):
-    """Esquema de salida para un plan."""
-    id: int
-    nombre: str
-    max_cajeros: int
-
-    model_config = {"from_attributes": True}
-
-
-class UsuarioOut(BaseModel):
-    """Esquema de salida para un usuario."""
-    id: int
-    email: str
-    rol: str
-    esta_activo: bool
-    plan_id: Optional[int] = None
-    manager_id: Optional[int] = None
-    plan: Optional[PlanOut] = None
-
-    model_config = {"from_attributes": True}

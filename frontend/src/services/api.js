@@ -1,13 +1,8 @@
 import axios from 'axios'
 
-// Base URL comes from the Vite build-time env variable.
-// Define VITE_API_URL in .env (e.g. VITE_API_URL=http://localhost:8000).
-// Falling back to an empty string makes every request relative to the current origin,
-// which is safe and avoids hard-coding a forgeable absolute URL.
-const BASE_URL = import.meta.env.VITE_API_URL ?? '';
-
+// Configuración base de Axios
 const api = axios.create({
-    baseURL: BASE_URL
+    baseURL: 'http://localhost:8000'
 })
 
 /**
@@ -38,7 +33,7 @@ api.interceptors.response.use(
     (error) => {
         // Redirigimos solo si el error es 401 y no estamos ya intentando loguearnos
         // (Esto evita bucles infinitos en la página de login)
-        if (error.response?.status === 401 && !globalThis.window.location.pathname.includes('/login')) {
+        if (error.response && error.response.status === 401 && !globalThis.window.location.pathname.includes('/login')) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             globalThis.window.location.href = '/login';
@@ -85,33 +80,7 @@ export const ordenesService = {
     eliminar: (id) => api.delete(`/ordenes/${id}`),
     pagar: (id) => api.patch(`/ordenes/${id}/pagar`),
     cancelar: (id) => api.patch(`/ordenes/${id}/cancelar`),
-    // Use params object instead of string interpolation to prevent request-forgery (S8476)
-    reportes: (fechaInicio, fechaFin) => api.get('/ordenes/reportes', {
-        params: { fecha_inicio: fechaInicio, fecha_fin: fechaFin }
-    })
-}
-
-export const adminService = {
-    listarArbol: () => api.get('/admin/usuarios/arbol'),
-    listarPlanes: () => api.get('/admin/usuarios/planes'),
-    crearManager: (data) => api.post('/admin/usuarios', data),
-    asignarPlan: (userId, planId) => api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: planId }),
-    desactivar: (userId) => api.patch(`/admin/usuarios/${userId}/desactivar`),
-    activar: (userId) => api.patch(`/admin/usuarios/${userId}/activar`)
-}
-
-export const adminCajerosService = {
-    resumen: () => api.get('/admin/cajeros/resumen'),
-    listarPorManager: (managerId) => api.get(`/admin/cajeros/managers/${managerId}/cajeros`),
-    crear: (data) => api.post('/admin/cajeros', data)
-}
-
-export const managerService = {
-    listarCajeros: () => api.get('/manager/usuarios'),
-    getMiPlan: () => api.get('/manager/usuarios/mi-plan'),
-    getResumen: () => api.get('/manager/usuarios/resumen'),
-    crearCajero: (data) => api.post('/manager/usuarios', data),
-    toggleActivo: (id, estaActivo) => api.patch(`/manager/usuarios/${id}`, { esta_activo: estaActivo })
+    reportes: (fechaInicio, fechaFin) => api.get(`/ordenes/reportes?fecha_inicio=${fechaInicio}&fecha_fin=${fechaFin}`)
 }
 
 export default api

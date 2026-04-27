@@ -1,172 +1,83 @@
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import ForeignKey, String, Float, Integer, DateTime, func, Boolean
-from datetime import datetime
-from typing import List, Optional
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship  # Importamos herramientas para definir la base, tipos de columnas y relaciones
+from sqlalchemy import ForeignKey, String, Float, Integer, DateTime, func  # Importamos tipos de datos de SQL y funciones del servidor
+from datetime import datetime  # Para el manejo de fechas en Python
+from typing import List  # Para especificar listas en el tipado de las relaciones
 
 
+# Clase base de la que heredarán todos los modelos (necesaria en SQLAlchemy 2.0)
 class Base(DeclarativeBase):
     pass
 
 
-# ─── PRODUCTO (Materia Prima) ────────────────────────────────────────────────
+# Modelo para la tabla de productos (materias primas)
 class Producto(Base):
-    __tablename__ = "productos"
+    __tablename__ = "productos"  # Nombre de la tabla en la base de datos
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    nombre: Mapped[str] = None
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)  # ID autoincremental único
+    nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)  # Nombre del producto (ej: Harina)
+    unidad: Mapped[str] = mapped_column(String(20), nullable=False)  # Unidad de medida (kg, litros, etc.)
+    cantidad: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)  # Stock actual en inventario
+    reposicion: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)  # Stock mínimo antes de una alerta
 
-    # Unidad de almacenamiento/stock (ej: "kg", "l"). Es la unidad BASE.
-    unidad: Mapped[str] = mapped_column(String(20), nullable=False)
-
-    # Unidad preferida para expresar cantidades en recetas (ej: "g" si base="kg").
-    # Si es None, se usa `unidad` por defecto tanto en stock como en recetas.
-    unidad_preferida: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
-
-    cantidad: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-    reposicion: Mapped[float] = None
-    # Costo por unidad base (ej: coste por kg)
-    costo_unitario: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-    ultima_alerta: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-
+    # Relación inversa: permite saber en qué platos se usa este producto a través de la tabla intermedia
     en_platos: Mapped[List["PlatoIngrediente"]] = relationship(back_populates="producto")
 
     def __repr__(self):
-        return (
-            f"<Producto(id={self.id}, nombre={self.nombre}, "
-            f"unidad={self.unidad}, preferida={self.unidad_preferida}, "
-            f"cantidad={self.cantidad}, activo={self.esta_activo})>"
-        )
+        # Representación legible del objeto para depuración
+        return f"<Producto(id={self.id}, nombre={self.nombre}, cantidad={self.cantidad})>"
 
 
-# ─── PLATO (Producto de Venta) ───────────────────────────────────────────────
+# Modelo para la tabla de platos (los productos que se venden)
 class Plato(Base):
-    __tablename__ = "platos"
+    __tablename__ = "platos"  # Nombre de la tabla
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    nombre: Mapped[str] = mapped_column(String(100), unique=False, nullable=False)
-    precio_venta: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-    esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)  # ID único del plato
+    nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)  # Nombre del plato (ej: Pizza)
 
+    # Relación con sus ingredientes: si borras un plato, se borran sus entradas en la receta (cascade)
     ingredientes: Mapped[List["PlatoIngrediente"]] = relationship(
         back_populates="plato",
         cascade="all, delete-orphan"
     )
-    items_orden: Mapped[List["OrdenDetalle"]] = relationship(back_populates="plato")
+    # Relación con las órdenes de venta que incluyen este plato
+    ordenes: Mapped[List["Orden"]] = relationship(back_populates="plato")
 
     def __repr__(self):
-        return f"<Plato(id={self.id}, nombre={self.nombre}, activo={self.esta_activo})>"
+        return f"<Plato(id={self.id}, nombre={self.nombre})>"
 
 
-# ─── PLATO INGREDIENTE (Tabla Receta) ────────────────────────────────────────
+# Tabla intermedia que define la receta (qué lleva cada plato y en qué cantidad)
 class PlatoIngrediente(Base):
-    """
-    Tabla intermedia que define la receta de cada plato.
-
-    Flujo de conversión:
-      - `cantidad` se almacena en la unidad en que el usuario la introdujo (`unidad_receta`).
-      - Al descontar stock, se convierte: convertir_a_base(cantidad, unidad_receta, producto.unidad).
-
-    Ejemplo (Pechuga de pollo, base=kg):
-      cantidad=200, unidad_receta="g" → descuenta 0.2 kg del inventario.
-
-    Ejemplo (Leche, base=l):
-      cantidad=250, unidad_receta="ml" → descuenta 0.25 l del inventario.
-    """
+    """Tabla intermedia que define la receta de cada plato"""
     __tablename__ = "plato_ingredientes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)  # ID único de la entrada en la receta
+    # Llave foránea que apunta al plato (si el plato se borra, se borra esta línea)
     plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id", ondelete="CASCADE"))
+    # Llave foránea que apunta al producto (si el producto se borra, se borra esta línea)
     producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
+    cantidad: Mapped[float] = mapped_column(Float, nullable=False)  # Cuánto de este producto lleva el plato
 
-    # Cantidad expresada en `unidad_receta` (ej: 200 si unidad_receta="g")
-    cantidad: Mapped[float] = mapped_column(Float, nullable=False)
-
-    # Unidad en que fue registrada la cantidad (ej: "g", "ml").
-    # Si es None, se asume que es la misma que producto.unidad (sin conversión).
-    unidad_receta: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default=None)
-
+    # Referencias de acceso directo a los objetos Plato y Producto
     plato: Mapped["Plato"] = relationship(back_populates="ingredientes")
     producto: Mapped["Producto"] = relationship(back_populates="en_platos")
 
     def __repr__(self):
-        return (
-            f"<PlatoIngrediente(plato_id={self.plato_id}, "
-            f"producto_id={self.producto_id}, "
-            f"cantidad={self.cantidad} {self.unidad_receta or 'base'})>"
-        )
+        return f"<PlatoIngrediente(plato_id={self.plato_id}, producto_id={self.producto_id}, cantidad={self.cantidad})>"
 
 
-# ─── ORDEN (Venta Realizada) ─────────────────────────────────────────────────
+# Modelo para registrar las órdenes o ventas realizadas
 class Orden(Base):
     __tablename__ = "ordenes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)  # ID único de la orden
+    plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id"))  # Qué plato se vendió
+    cantidad: Mapped[int] = mapped_column(Integer, nullable=False)  # Cuántas unidades se vendieron
+    # Fecha de creación: la asigna el servidor (func.now) y está indexada para mayor velocidad
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
 
-    # Ciclo de vida: pending → paid | cancelled
-    # pending   → stock reservado, aún no cobrada
-    # paid      → cobrada, stock permanece descontado
-    # cancelled → cancelada, stock devuelto
-    status: Mapped[str] = mapped_column(String(21), default="pending", nullable=False)
-    total: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-
-    items: Mapped[List["OrdenDetalle"]] = relationship(
-        back_populates="orden",
-        cascade="all, delete-orphan"
-    )
+    # Referencia al objeto Plato vendido en esta orden
+    plato: Mapped["Plato"] = relationship(back_populates="ordenes")
 
     def __repr__(self):
-        return f"<Orden(id={self.id}, status={self.status}, creado_en={self.creado_en})>"
-
-
-# ─── ORDEN DETALLE (Items de la Venta) ───────────────────────────────────────
-class OrdenDetalle(Base):
-    __tablename__ = "orden_detalles"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id", ondelete="CASCADE"))
-    plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id"))
-    cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
-    precio_unitario: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
-
-    orden: Mapped["Orden"] = relationship(back_populates="items")
-    plato: Mapped["Plato"] = relationship(back_populates="items_orden")
-
-    def __repr__(self):
-        return f"<OrdenDetalle(orden_id={self.orden_id}, plato_id={self.plato_id}, cantidad={self.cantidad})>"
-
-
-# ─── PLAN (Planes de suscripción) ────────────────────────────────────────────
-class Plan(Base):
-    __tablename__ = "planes"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    nombre: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    max_cajeros: Mapped[int] = mapped_column(Integer, nullable=False)
-
-    managers: Mapped[List["Usuario"]] = relationship(back_populates="plan")
-
-    def __repr__(self):
-        return f"<Plan(id={self.id}, nombre={self.nombre}, max_cajeros={self.max_cajeros})>"
-
-
-# ─── USUARIO (Autenticación) ─────────────────────────────────────────────────
-class Usuario(Base):
-    __tablename__ = "usuarios"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
-    hashed_pwd: Mapped[str] = mapped_column(String(255), nullable=False)
-    rol: Mapped[str] = mapped_column(String(20), default="cajero", nullable=False)
-    esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-
-    plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
-    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
-
-    plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
-    manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
-    cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
-
-    def __repr__(self):
-        return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"
+        return f"<Orden(id={self.id}, plato_id={self.plato_id}, cantidad={self.cantidad})>"

@@ -1,0 +1,19 @@
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index a1a5f65..8aa4f8e 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -1,6 +1,14 @@
+ @import "tailwindcss";
+ @custom-variant dark (&:is(.dark *));
+ 
++@keyframes shake {
++  0%, 100% { transform: translateX(0); }
++  20% { transform: translateX(-8px); }
++  40% { transform: translateX(8px); }
++  60% { transform: translateX(-8px); }
++  80% { transform: translateX(8px); }
++}
++
+ :root {
+   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+   line-height: 1.5;

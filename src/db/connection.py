@@ -2,7 +2,6 @@ import asyncio
 import structlog
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy import text, select
-from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import OperationalError
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -10,7 +9,6 @@ from typing import Annotated, AsyncGenerator
 from src.config import CONFIG
 from src.db.models import Base, Usuario
 from src.services.auth import decode_token
-from src.services.usuarios import validar_usuario_activo
 
 logger = structlog.get_logger()
 
@@ -62,17 +60,14 @@ async def get_current_user(
     if email is None:
         raise credentials_exception
     
-    result = await db.execute(
-        select(Usuario)
-        .options(selectinload(Usuario.plan))
-        .where(Usuario.email == email)
-    )
+    result = await db.execute(select(Usuario).where(Usuario.email == email))
     user = result.scalar_one_or_none()
     
     if user is None:
         raise credentials_exception
     
-    await validar_usuario_activo(user, db)
+    if not user.esta_activo:
+        raise HTTPException(status_code=400, detail="Usuario inactivo")
         
     return user
 
@@ -95,30 +90,13 @@ class RoleChecker:
         Verifica si el rol del usuario inyectado está en la lista de permitidos.
         """
         if user.rol not in self.allowed_roles:
+            # Si el rol no coincide, lanzamos un error 403 Forbidden
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene permisos suficientes para realizar esta acción"
+                detail="XXNo tiene permisos suficientes para realizar esta acciónXX"
             )
+        # Si tiene permiso, retornamos el usuario para que el endpoint pueda usarlo
         return user
-
-
-def require_rol(*roles: str):
-    """
-    Dependency para verificar que el usuario tenga uno de los roles especificados.
-    
-    Uso:
-        @router.get("/admin-only")
-        async def endpoint(user: Usuario = Depends(require_rol("admin"))):
-            ...
-    """
-    def checker(user: Usuario = Depends(get_current_user)) -> Usuario:
-        if user.rol not in roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Rol requerido: {', '.join(roles)}"
-            )
-        return user
-    return checker
 
 async def init_db(intentos=5, espera=2):
     """Inicializa la base de datos con reintentos y logging estructurado."""

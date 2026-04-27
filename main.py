@@ -1,78 +1,39 @@
-import structlog
-from dotenv import load_dotenv
-from fastapi import FastAPI, Request
-from sqlalchemy import text
-
-load_dotenv()
-from fastapi.responses import JSONResponse
+# Importamos el nucleo de FastAPI
+from fastapi import FastAPI
+# Importamos la función para inicializar las tablas de la base de datos
+from src.db.connection import init_db
+# Importamos contextmanager para gestionar el ciclo de vida de la aplicación
 from contextlib import asynccontextmanager
-from fastapi.middleware.cors import CORSMiddleware
-from src.db.connection import init_db, AsyncSessionLocal
-from src.routers import productos, platos, ordenes, auth, admin_usuarios, manager_usuarios, admin_cajeros
-from src.utils.logging import setup_logging
-from src.services.scheduler import start_scheduler, stop_scheduler
+# Importamos los routers (los diferentes módulos de la API)
+from src.routers import productos, platos, ordenes
 
-setup_logging()
-logger = structlog.get_logger()
-
+# Definimos el ciclo de vida de la aplicación (lifespan)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("server_startup", message="El servidor se está iniciando...")
+    # Este bloque se ejecuta al iniciar el servidor
+    print("El servidor se está iniciando...")
+    # Creamos las tablas en la base de datos si no existen
     await init_db()
-    start_scheduler()
-    yield
-    stop_scheduler()
-    logger.info("server_shutdown", message="El servidor se está deteniendo...")
+    yield # Aquí la aplicación empieza a recibir peticiones
+
+    # Este bloque se ejecuta cuando el servidor se apaga
+    print("El servidor se está deteniendo...")
 
 
+# Instanciamos la aplicación FastAPI con metadatos personalizados
 app = FastAPI(
     title="Sistema de Inventario Gastronómico",
     description="API para gestionar productos, recetas y ventas con descuento automático de stock.",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan # Vinculamos el ciclo de vida definido arriba
 )
 
-# Middleware para capturar excepciones no controladas y loguearlas en JSON
-@app.middleware("http")
-async def exception_logging_middleware(request: Request, call_next):
-    try:
-        return await call_next(request)
-    except Exception as e:
-        # Logueamos la excepción no controlada con structlog
-        logger.error(
-            "unhandled_exception",
-            path=request.url.path,
-            method=request.method,
-            exception=str(e),
-            exc_info=True # Esto añade el traceback al log
-        )
-        return JSONResponse(
-            status_code=500,
-            content={"detail": "Internal Server Error"}
-        )
+# Registro de routers: esto vincula los archivos de rutas a la aplicación principal
+app.include_router(productos.router) # Endpoints de materias primas
+app.include_router(platos.router)    # Endpoints de recetas y platos
+app.include_router(ordenes.router)   # Endpoints de ventas e inventario
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(auth.router)
-app.include_router(productos.router)
-app.include_router(platos.router)
-app.include_router(ordenes.router)
-app.include_router(admin_usuarios.router)
-app.include_router(manager_usuarios.router)
-app.include_router(admin_cajeros.router)
-
+# Ruta raíz para verificar que el servidor funciona correctamente
 @app.get("/")
 def main():
     return {"message": "API de Inventario Gastronómico funcionando correctamente"}
-
-@app.get("/health")
-async def health_check():
-    async with AsyncSessionLocal() as db:
-        await db.execute(text("SELECT 1"))
-    return {"status": "healthy"}

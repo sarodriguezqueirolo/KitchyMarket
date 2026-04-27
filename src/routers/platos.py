@@ -81,18 +81,18 @@ async def crear_plato(
 
         db.add(PlatoIngrediente(
             plato_id=nuevo_plato.id,
-            producto_id=producto.id,
+            producto=producto,
             cantidad=item.cantidad,
             unidad_receta=unidad_receta_efectiva
         ))
 
     await db.commit()
+    db.expire_all()
     res_final = await db.execute(
-        select(Plato)
-        .options(
-            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.producto)
-        )
-        .where(Plato.id == nuevo_plato.id)
+        select(Plato).options(
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.producto)
+        ).where(Plato.id == nuevo_plato.id)
     )
     return res_final.scalar_one()
 
@@ -120,18 +120,18 @@ async def actualizar_plato(
             producto = res_prod.scalar_one()
             db.add(PlatoIngrediente(
                 plato_id=plato_id,
-                producto_id=producto.id,
+                producto=producto,
                 cantidad=item.cantidad,
                 unidad_receta=item.unidad_receta or producto.unidad_preferida or producto.unidad
             ))
 
     await db.commit()
+    db.expire_all()
     res_final = await db.execute(
-        select(Plato)
-        .options(
-            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.producto)
-        )
-        .where(Plato.id == plato_id)
+        select(Plato).options(
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.producto)
+        ).where(Plato.id == plato_id)
     )
     return res_final.scalar_one()
 
