@@ -5,21 +5,37 @@ const useProductos = () => {
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const [stockGroups, setStockGroups] = useState([]);
+    const [selectedStockGroup, setSelectedStockGroup] = useState('');
+
+    const cargarStockGroups = useCallback(async () => {
+        try {
+            const res = await productosService.obtenerStockGroups();
+            setStockGroups(res.data.stock_groups || []);
+        } catch (error) {
+            console.error(error);
+        }
+    }, []);
+
     const cargarProductos = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await productosService.listar();
+            const res = await productosService.listar(
+                selectedStockGroup === '' ? null : selectedStockGroup
+            );
             setProductos(res.data);
-        } catch (error) {
-            console.error('Error cargando productos:', error);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [selectedStockGroup]);
 
     useEffect(() => {
         cargarProductos();
     }, [cargarProductos]);
+
+    useEffect(() => {
+        cargarStockGroups();
+    }, [cargarStockGroups]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este producto?')) return;
@@ -56,7 +72,10 @@ const useProductos = () => {
         cargarProductos,
         handleEliminar,
         handleBorradoCompleto,
-        handleReactivar
+        handleReactivar,
+        stockGroups,
+        selectedStockGroup,
+        setSelectedStockGroup
     };
 };
 

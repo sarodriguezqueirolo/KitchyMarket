@@ -16,6 +16,7 @@ class ProductoCreate(BaseModel):
     cantidad: float = Field(gt=0, description="El stock inicial debe ser mayor a 0")
     reposicion: float = 0.0
     costo_unitario: float = Field(gt=0, description="El costo unitario debe ser mayor a 0")
+    stock_group_id: Optional[int] = None
 
 class ProductoUpdate(BaseModel):
     """Esquema para actualizar los campos de un producto existente. Todos opcionales."""
@@ -27,6 +28,7 @@ class ProductoUpdate(BaseModel):
     costo_unitario: Optional[float] = None
     ultima_alerta: Optional[datetime] = None
     esta_activo: Optional[bool] = None
+    stock_group_id: Optional[int] = None
 
 class ProductoOut(BaseModel):
     """Esquema de salida para representar un producto completo."""
@@ -39,6 +41,8 @@ class ProductoOut(BaseModel):
     costo_unitario: float
     ultima_alerta: Optional[datetime] = None
     esta_activo: bool
+    stock_group_id: Optional[int] = None
+    created_by_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
 

@@ -60,12 +60,19 @@ export const authService = {
 }
 
 export const productosService = {
-    listar: () => api.get('/productos/'),
+    listar: (stockGroupId = null) => {
+        const params = {};
+        if (stockGroupId !== null && stockGroupId !== '' && stockGroupId !== undefined) {
+            params.stock_group_id = stockGroupId;
+        }
+        return api.get('/productos/', { params });
+    },
     obtener: (id) => api.get(`/productos/${id}`),
     crear: (data) => api.post('/productos/', data),
     actualizar: (id, data) => api.patch(`/productos/${id}`, data),
     eliminar: (id) => api.delete(`/productos/${id}`),
-    eliminarFisico: (id) => api.delete(`/productos/${id}/hard`)
+    eliminarFisico: (id) => api.delete(`/productos/${id}/hard`),
+    obtenerStockGroups: () => api.get('/productos/stock-groups')
 }
 
 export const platosService = {

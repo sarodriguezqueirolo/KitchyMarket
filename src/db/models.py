@@ -29,6 +29,13 @@ class Producto(Base):
     ultima_alerta: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    # Identificador lógico de grupo de stock (opcional)
+    stock_group_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=None)
+
+    # Quién creó este producto (para visibilidad por manager)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship(back_populates="productos")
+
     en_platos: Mapped[List["PlatoIngrediente"]] = relationship(back_populates="producto")
 
     def __repr__(self):
@@ -167,6 +174,7 @@ class Usuario(Base):
     plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
     cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
+    productos: Mapped[List["Producto"]] = relationship(back_populates="created_by")
 
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"

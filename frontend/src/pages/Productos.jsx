@@ -12,7 +12,10 @@ function Productos() {
         cargarProductos,
         handleEliminar,
         handleBorradoCompleto,
-        handleReactivar
+        handleReactivar,
+        stockGroups,
+        selectedStockGroup,
+        setSelectedStockGroup
     } = useProductos()
 
     const {
@@ -70,6 +73,25 @@ function Productos() {
                 >
                     {showForm ? 'Cancelar' : '+ Nuevo Producto'}
                 </button>
+            </div>
+
+            {/* Selector de Grupo de Stock */}
+            <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Grupo de Stock
+                </label>
+                <select
+                    value={selectedStockGroup}
+                    onChange={(e) => setSelectedStockGroup(e.target.value)}
+                    className="w-full md:w-64 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                >
+                    <option value="">Todos los grupos</option>
+                    {stockGroups.map((g) => (
+                        <option key={g} value={g}>
+                            Grupo {g}
+                        </option>
+                    ))}
+                </select>
             </div>
 
             {/* Formulario de Producto */}

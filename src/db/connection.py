@@ -132,6 +132,8 @@ async def init_db(intentos=5, espera=2):
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS ultima_alerta TIMESTAMP WITHOUT TIME ZONE"))
                 await conn.execute(text("ALTER TABLE ordenes ADD COLUMN IF NOT EXISTS total FLOAT DEFAULT 0.0"))
                 await conn.execute(text("ALTER TABLE orden_detalles ADD COLUMN IF NOT EXISTS precio_unitario FLOAT DEFAULT 0.0"))
+                await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS stock_group_id INTEGER"))
+                await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS created_by_id INTEGER"))
                 
                 await conn.run_sync(Base.metadata.create_all)
                 logger.info("database_initialized", attempt=i+1, total_attempts=intentos)
