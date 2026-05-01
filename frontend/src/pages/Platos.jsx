@@ -1,12 +1,33 @@
-import { useState } from 'react'
-import { useAuth } from '../context/AuthContext'
-import NumpadModal from '../components/NumpadModal'
-import NumericNumpad from '../components/NumericNumpad'
-import usePlatos from '../hooks/usePlatos'
-import usePlatoForm from '../hooks/usePlatoForm'
+import React, { useState, useEffect } from 'react';
+import {
+    UtensilsCrossed as ChefHat,
+    Plus,
+    Trash2,
+    Edit3,
+    RotateCcw,
+    AlertTriangle,
+    Users,
+    ChevronDown,
+    ChevronUp,
+    Info,
+    Coins,
+    TrendingUp,
+    XCircle,
+    Eye,
+    EyeOff
+} from 'lucide-react'
 import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
+import { AnimatedList, AnimatedCard, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
+import AlertModal from '../components/AlertModal'
+import { useAuth } from '../context/AuthContext'
+import usePlatos from '../hooks/usePlatos'
+import usePlatoForm from '../hooks/usePlatoForm'
+import useNumpad from '../hooks/useNumpad'
+import NumpadModal from '../components/NumpadModal'
+import NumericNumpad from '../components/NumericNumpad'
+import PremiumSelect from '../components/PremiumSelect'
+
 function Platos() {
     const {
         platos,
@@ -76,29 +97,30 @@ function Platos() {
     if (loading) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8 font-medium">Cargando platos...</p>
 
     return (
-        <div className="max-w-6xl mx-auto">
-            {/* Cabecera */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                    <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Recetario de Platos</h2>
-                    <p className="text-gray-500 dark:text-gray-400 text-sm">Gestiona tus platos y la composición de sus recetas.</p>
+                    <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+                        <ChefHat className="text-blue-600" size={36} />
+                        Recetario
+                    </h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Gestiona tus platos y el costo de sus recetas</p>
                 </div>
-                
-                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+
+                <div className="flex flex-wrap items-center gap-4 relative z-[60]">
                     {user?.rol === 'admin' && (
-                        <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1.5 px-3 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
-                            <span className="text-xs font-bold text-gray-400 uppercase">Filtrar por:</span>
-                            <select
-                                value={selectedManager}
-                                onChange={(e) => setSelectedManager(e.target.value)}
-                                className="bg-transparent border-none text-sm font-bold text-blue-600 dark:text-blue-400 outline-none cursor-pointer min-w-[150px]"
-                            >
-                                <option value="">Todos los managers</option>
-                                {managers.map(m => (
-                                    <option key={m.id} value={m.id}>{m.email}</option>
-                                ))}
-                            </select>
-                        </div>
+                        <PremiumSelect
+                            value={selectedManager}
+                            onChange={setSelectedManager}
+                            options={[
+                                { value: '', label: 'Todos los managers' },
+                                ...managers.map(m => ({ value: m.id, label: m.email }))
+                            ]}
+                            icon={Users}
+                            placeholder="Manager"
+                            className="min-w-[200px]"
+                        />
                     )}
 
                     <button
@@ -106,306 +128,302 @@ function Platos() {
                             if (showForm) resetForm()
                             else setShowForm(true)
                         }}
-                        className={`${showForm ? 'bg-gray-500' : 'bg-blue-600'} text-white px-5 py-2.5 rounded-xl font-semibold shadow-sm hover:opacity-90 transition-all flex items-center gap-2`}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
+                            ? 'bg-gray-500 text-white hover:bg-gray-600'
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
+                            }`}
                     >
-                        {showForm ? 'Cancelar' : (
-                            <>
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
-                                </svg>
-                                Crear Nuevo Plato
-                            </>
-                        )}
+                        {showForm ? <XCircle size={20} /> : <Plus size={20} />}
+                        {showForm ? 'Cancelar' : 'Nuevo Plato'}
                     </button>
                 </div>
             </div>
 
             {/* Formulario */}
             {showForm && (
-                <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg mb-8 border border-gray-100 dark:border-gray-700 animate-in fade-in slide-in-from-top-4 duration-300">
-                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 flex items-center gap-2">
-                        {editingId ? '✏️ Editando Plato' : '🍽️ Nuevo Plato'}
+                <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5">
+                        <ChefHat size={120} />
+                    </div>
+
+                    <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 mb-8 flex items-center gap-3">
+                        {editingId ? <Edit3 className="text-blue-600" /> : <Plus className="text-blue-600" />}
+                        {editingId ? 'Editando Plato' : 'Nuevo Plato'}
                     </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div>
-                            <label htmlFor="plato_nombre" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Nombre del Plato</label>
-                            <input
-                                id="plato_nombre"
-                                type="text"
-                                value={form.nombre}
-                                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                                className="w-full border-2 border-gray-100 dark:border-gray-700 rounded-xl px-4 py-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                                placeholder="Ej: Hamburguesa Especial"
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="plato_precio_venta" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Precio de Venta</label>
-                            <button
-                                id="plato_precio_venta"
-                                type="button"
-                                onClick={() => abrirNumpad(0, 'Precio de Venta', form.precio_venta, 'precio_venta')}
-                                className="w-full border-2 border-green-100 dark:border-green-900 rounded-xl px-4 py-3 bg-green-50/20 dark:bg-green-900/20 cursor-pointer hover:border-green-500 transition-all font-mono font-bold text-green-700 dark:text-green-400 text-lg text-left"
-                            >
-                                {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="bg-gray-50 dark:bg-gray-700/50 p-6 rounded-xl border border-gray-200 dark:border-gray-600 mb-6">
-                        <div className="flex justify-between items-center mb-4">
-                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">Composición de la Receta</p>
-                            <button
-                                type="button"
-                                onClick={agregarIngrediente}
-                                className="bg-white dark:bg-gray-700 border-2 border-blue-500 text-blue-600 dark:text-blue-400 px-4 py-1.5 rounded-lg text-sm font-bold hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
-                            >
-                                + Añadir Ingrediente
-                            </button>
-                        </div>
-
-                        {form.ingredientes.map((ing, index) => (
-                            <div key={index} className="flex flex-col gap-1 mb-3">
-                                <div className="flex gap-3 items-center">
-                                    <select
-                                        value={ing.producto_id}
-                                        onChange={(e) => actualizarIngrediente(index, 'producto_id', e.target.value)}
-                                        className="flex-1 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 focus:border-blue-500 outline-none text-gray-900 dark:text-gray-100"
-                                        required
-                                    >
-                                        <option value="">Seleccionar Producto</option>
-                                        {productos.filter(p => p.esta_activo).map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                                {p.nombre} (stock: {formatear(p.cantidad, p.unidad)} {p.unidad})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const p = productos.find(x => x.id === ing.producto_id)
-                                            abrirNumpad(index, p ? p.nombre : 'Cantidad', ing.cantidad)
-                                        }}
-                                        className="w-28 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 cursor-pointer hover:border-blue-500 font-mono font-bold text-gray-700 dark:text-gray-300 text-center"
-                                    >
-                                        {ing.cantidad || 0}
-                                    </button>
-                                    <select
-                                        value={ing.unidad_receta}
-                                        onChange={(e) => actualizarIngrediente(index, 'unidad_receta', e.target.value)}
-                                        className="w-24 bg-white dark:bg-gray-700 border-2 border-blue-100 dark:border-blue-900 text-blue-700 dark:text-blue-400 font-semibold rounded-lg px-2 py-2.5 focus:border-blue-500 outline-none"
-                                    >
-                                        <option value="">unidad</option>
-                                        {UNIDADES.map(u => (
-                                            <option key={u} value={u}>{u}</option>
-                                        ))}
-                                    </select>
-                                    <button
-                                        type="button"
-                                        onClick={() => eliminarIngrediente(index)}
-                                        className="p-2 text-red-400 hover:text-red-600 dark:hover:text-red-400 transition-colors flex-shrink-0"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                    </button>
-                                </div>
-                                {getConversionHint(ing) && (
-                                    <p className="text-xs text-blue-500 dark:text-blue-400 ml-1 flex items-center gap-1">
-                                        🔄 {getConversionHint(ing)}
-                                    </p>
-                                )}
+                    <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Plato</label>
+                                <input
+                                    type="text"
+                                    value={form.nombre}
+                                    onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:bg-white dark:focus:bg-gray-700 focus:border-blue-500 outline-none transition-all"
+                                    placeholder="Ej: Hamburguesa Especial"
+                                    required
+                                />
                             </div>
-                        ))}
-                        {form.ingredientes.length === 0 && (
-                            <p className="text-center text-gray-400 py-4 text-sm italic">Haz clic en "Añadir Ingrediente" para empezar la receta.</p>
-                        )}
-                    </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Precio de Venta</label>
+                                <button
+                                    type="button"
+                                    onClick={() => abrirNumpad(0, 'Precio de Venta', form.precio_venta, 'precio_venta')}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-dashed border-emerald-100 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-900/10 text-left hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all group"
+                                >
+                                    <span className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
+                                        {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
 
-                    <div className="flex gap-4">
-                        <button
-                            type="submit"
-                            className="flex-1 bg-green-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-green-700 shadow-md transition-all"
-                        >
-                            {editingId ? 'Actualizar Receta' : 'Crear Plato'}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={resetForm}
-                            className="px-6 py-3 bg-white dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-600 transition-all"
-                        >
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
+                        <div className="bg-gray-50 dark:bg-gray-700/30 p-8 rounded-[2rem] border border-gray-100 dark:border-gray-700">
+                            <div className="flex justify-between items-center mb-6">
+                                <div className="flex items-center gap-2">
+                                    <Info size={16} className="text-blue-500" />
+                                    <h4 className="text-sm font-black text-gray-700 dark:text-gray-300 uppercase tracking-widest">Ingredientes de la Receta</h4>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={agregarIngrediente}
+                                    className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 rounded-xl text-sm font-bold shadow-sm border border-blue-50 dark:border-blue-900/50 hover:bg-blue-600 hover:text-white transition-all"
+                                >
+                                    <Plus size={16} />
+                                    Añadir
+                                </button>
+                            </div>
+
+                            <div className="space-y-4">
+                                {form.ingredientes.map((ing, index) => (
+                                    <div key={index} className="space-y-2">
+                                        <div className="flex flex-col md:flex-row gap-4 items-center">
+                                            <PremiumSelect
+                                                value={ing.producto_id}
+                                                onChange={(val) => actualizarIngrediente(index, 'producto_id', val)}
+                                                options={productos.filter(p => p.esta_activo).map(p => ({ value: p.id, label: p.nombre }))}
+                                                placeholder="Ingrediente..."
+                                                className="flex-1"
+                                            />
+
+                                            <div className="flex items-center gap-2 w-full md:w-auto">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const p = productos.find(x => x.id === ing.producto_id)
+                                                        abrirNumpad(index, p ? p.nombre : 'Cantidad', ing.cantidad)
+                                                    }}
+                                                    className="w-full md:w-28 px-4 py-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-600 text-center font-black text-gray-700 dark:text-gray-300 hover:border-blue-500 transition-all bg-white dark:bg-gray-700"
+                                                >
+                                                    {ing.cantidad || 0}
+                                                </button>
+
+                                                <PremiumSelect
+                                                    value={ing.unidad_receta}
+                                                    onChange={(val) => actualizarIngrediente(index, 'unidad_receta', val)}
+                                                    options={UNIDADES.map(u => ({ value: u, label: u }))}
+                                                    placeholder="Unid."
+                                                    className="w-24"
+                                                />
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => eliminarIngrediente(index)}
+                                                    className="p-3 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-xl transition-all"
+                                                >
+                                                    <Trash2 size={20} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                        {getConversionHint(ing) && (
+                                            <p className="text-[10px] text-blue-500 dark:text-blue-400 font-bold uppercase tracking-tighter ml-1">
+                                                🔄 {getConversionHint(ing)}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {form.ingredientes.length === 0 && (
+                                <div className="text-center py-8 border-2 border-dashed border-gray-200 dark:border-gray-600 rounded-2xl">
+                                    <p className="text-gray-400 text-sm font-medium italic">Empieza a construir tu receta añadiendo ingredientes.</p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex gap-4">
+                            <button
+                                type="submit"
+                                className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-xl shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all active:scale-[0.98]"
+                            >
+                                {editingId ? 'ACTUALIZAR RECETA' : 'GUARDAR PLATO'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={resetForm}
+                                className="px-8 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all"
+                            >
+                                DESCARTAR
+                            </button>
+                        </div>
+                    </form>
+                </AnimatedCard>
             )}
 
             {/* Listado de Platos */}
-            <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+            <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
                 {platos.map((plato) => {
                     const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
                     const estaInactivo = !plato.esta_activo;
-                    // Extracted class computation using if/else to avoid nested ternaries
-                    let cardClass;
-                    if (estaInactivo) {
-                        cardClass = 'bg-gray-100 dark:bg-gray-700 opacity-60 border-gray-300 dark:border-gray-600';
-                    } else if (tieneIngredientesInactivos) {
-                        cardClass = 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
-                    } else {
-                        cardClass = 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700';
-                    }
+                    const costo = calcularCostoPlato(plato);
+                    const margen = plato.precio_venta - costo;
+                    const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
 
                     return (
-                        <AnimatedHoverWrapper key={plato.id} className={`rounded-2xl shadow-md border overflow-hidden hover:shadow-xl transition-all duration-300 group ${cardClass}`}>
-                            <div className="p-6">
-                                <div className="flex justify-between items-start mb-2">
-                                    <div>
-                                        <h3 className={`text-xl font-bold ${tieneIngredientesInactivos ? 'text-red-800 dark:text-red-400' : 'text-gray-800 dark:text-gray-100'}`}>
+                        <AnimatedCard
+                            key={plato.id}
+                            className={`relative overflow-hidden group transition-all duration-300 ${estaInactivo
+                                ? 'bg-gray-50 dark:bg-gray-800 opacity-60'
+                                : tieneIngredientesInactivos
+                                    ? 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0'
+                                    : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm'
+                                }`}
+                        >
+                            <div className="p-8">
+                                <div className="flex justify-between items-start mb-6">
+                                    <div className="space-y-1">
+                                        <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 leading-tight">
                                             {plato.nombre}
-                                            {estaInactivo && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400 uppercase font-black">(Eliminado)</span>}
                                         </h3>
-                                        <div className="text-lg font-mono font-bold text-green-600 dark:text-green-400 mt-1">
-                                            {plato.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                                                {plato.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                            </span>
+                                            {estaInactivo && (
+                                                <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 text-[10px] font-black rounded-lg uppercase">Eliminado</span>
+                                            )}
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                         <button
                                             onClick={() => handleEditar(plato.id)}
-                                            className="p-2 text-yellow-500 hover:bg-yellow-50/50 dark:hover:bg-yellow-900/20 rounded-lg transition-colors duration-200"
-                                            title="Editar receta"
+                                            className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
                                         >
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                            </svg>
+                                            <Edit3 size={18} />
                                         </button>
                                         {estaInactivo ? (
-                                            <div className="flex gap-2">
+                                            <>
                                                 <button
                                                     onClick={() => handleReactivar(plato.id)}
-                                                    className="p-2 text-green-600 hover:bg-green-50/50 dark:hover:bg-green-900/20 rounded-lg transition-colors duration-200"
-                                                    title="Rehabilitar plato"
+                                                    className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                    title="Reactivar"
                                                 >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleEliminarFisico(plato.id)}
-                                                    className="p-2 text-red-700 hover:bg-red-100/50 dark:hover:bg-red-900/30 rounded-lg transition-colors duration-200"
-                                                    title="Eliminar permanentemente"
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
+                                                    <RotateCcw size={18} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleRemoverDeVista(plato.id)}
-                                                    className="p-2 text-gray-400 hover:bg-gray-100/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors duration-200"
-                                                    title="Remover de la lista"
+                                                    className="p-2.5 bg-gray-100 text-gray-400 rounded-xl hover:bg-gray-900 hover:text-white transition-all shadow-sm"
+                                                    title="Ocultar"
                                                 >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                    </svg>
+                                                    <EyeOff size={18} />
                                                 </button>
-                                            </div>
+                                            </>
                                         ) : (
                                             <button
                                                 onClick={() => handleEliminar(plato.id)}
-                                                className="p-2 text-red-500 hover:bg-red-50/50 dark:hover:bg-red-900/20 rounded-lg transition-colors duration-200"
-                                                title="Eliminar plato"
+                                                className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
                                             >
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
+                                                <Trash2 size={18} />
                                             </button>
                                         )}
                                     </div>
                                 </div>
 
                                 {tieneIngredientesInactivos && !estaInactivo && (
-                                    <p className="text-red-500 dark:text-red-400 text-[10px] font-bold uppercase mb-4 flex items-center gap-1">
-                                        ⚠️ Ingredientes Faltantes
-                                    </p>
+                                    <div className="mb-6 flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-100 dark:border-red-800/30">
+                                        <AlertTriangle size={16} />
+                                        <span className="text-[10px] font-black uppercase">Ingredientes Faltantes en Stock</span>
+                                    </div>
                                 )}
 
                                 <button
                                     onClick={() => manejarExpansion(plato.id)}
-                                    className={`w-full py-2 border-2 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${expandedId === plato.id ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-100 dark:border-gray-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30'}`}
+                                    className={`w-full py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${expandedId === plato.id
+                                        ? 'bg-gray-900 border-gray-900 text-white shadow-lg'
+                                        : 'bg-white dark:bg-gray-700 border-gray-50 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:border-blue-500 hover:text-blue-600'
+                                        }`}
                                 >
-                                    {expandedId === plato.id ? 'Ocultar Detalle' : 'Ver Detalle Receta'}
-                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-300 ${expandedId === plato.id ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
+                                    {expandedId === plato.id ? 'Ocultar Receta' : 'Ver Detalle Receta'}
+                                    {expandedId === plato.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                                 </button>
 
-                                {/* Detalle Expandido (Acordeón) */}
-                                <div className={`transition-all duration-300 ease-in-out ${expandedId === plato.id ? 'max-h-[1000px] opacity-100 mt-6 visible' : 'max-h-0 opacity-0 invisible overflow-hidden'}`}>
-                                    <div className="space-y-4">
-                                        <div className="border-t border-gray-100 dark:border-gray-700 pt-4">
-                                            <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Ingredientes</h4>
-                                            <ul className="space-y-2">
+                                {/* Detalle Expandido */}
+                                <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expandedId === plato.id ? 'max-h-[1000px] opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
+                                    <div className="space-y-6">
+                                        <div className="space-y-3">
+                                            <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                                <Info size={12} /> Ingredientes
+                                            </h4>
+                                            <div className="space-y-2">
                                                 {(plato.ingredientes || []).map((i, idx) => (
-                                                    <li key={i.id || idx} className="flex justify-between text-sm">
-                                                        <span className="text-gray-600 dark:text-gray-400">
-                                                            {(i.producto && i.producto.esta_activo) ? '•' : '🚨'} {i.producto ? i.producto.nombre : 'Producto eliminado'}
+                                                    <div key={i.id || idx} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                        <span className={`font-medium ${i.producto && i.producto.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
+                                                            {i.producto ? i.producto.nombre : 'Material eliminado'}
                                                         </span>
-                                                        <span className="font-bold text-gray-800 dark:text-gray-200">
-                                                            {i.cantidad} {i.unidad_receta || (i.producto ? i.producto.unidad : '')}
+                                                        <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
+                                                            {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
                                                         </span>
-                                                    </li>
+                                                    </div>
                                                 ))}
-                                            </ul>
+                                            </div>
                                         </div>
 
-                                        <div className="bg-gray-50 dark:bg-gray-700/50 rounded-2xl p-4 mt-4 grid grid-cols-2 gap-4">
-                                            <div>
-                                                <p className="text-[10px] text-gray-400 font-bold uppercase">Coste Receta</p>
-                                                <p className="text-lg font-bold text-gray-700 dark:text-gray-300">
-                                                    {calcularCostoPlato(plato).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl border border-gray-100 dark:border-gray-600">
+                                                <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                                    <Coins size={10} /> Coste
+                                                </p>
+                                                <p className="text-lg font-black text-gray-900 dark:text-gray-100">
+                                                    {costo.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                                 </p>
                                             </div>
-                                            <div>
-                                                <p className="text-[10px] text-gray-400 font-bold uppercase">Margen (Bruto)</p>
-                                                <p className={`text-lg font-bold ${plato.precio_venta - calcularCostoPlato(plato) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                                                    {(plato.precio_venta - calcularCostoPlato(plato)).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                            <div className={`p-4 rounded-2xl border ${margen > 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800/30' : 'bg-red-50 dark:bg-red-900/20 border-red-100'}`}>
+                                                <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                                    <TrendingUp size={10} /> Margen
+                                                </p>
+                                                <p className={`text-lg font-black ${margen > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600'}`}>
+                                                    {margen.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                                 </p>
                                             </div>
-                                            <div className="col-span-2 pt-2 border-t border-gray-200 dark:border-gray-600">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[10px] text-gray-400 font-bold uppercase">% Margen</span>
-                                                    <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">
-                                                        {plato.precio_venta > 0 ? Math.round(((plato.precio_venta - calcularCostoPlato(plato)) / plato.precio_venta) * 100) : 0}%
-                                                    </span>
-                                                </div>
-                                                <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5 mt-1">
-                                                    <div
-                                                        className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500"
-                                                        style={{ width: `${Math.max(0, Math.min(100, plato.precio_venta > 0 ? ((plato.precio_venta - calcularCostoPlato(plato)) / plato.precio_venta) * 100 : 0))}%` }}
-                                                    ></div>
-                                                </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between items-center px-1">
+                                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Rendimiento</span>
+                                                <span className={`text-xs font-black ${porcMargen > 30 ? 'text-emerald-600' : porcMargen > 15 ? 'text-blue-600' : 'text-orange-600'}`}>
+                                                    {porcMargen}% Bruto
+                                                </span>
+                                            </div>
+                                            <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                                <div
+                                                    className={`h-full transition-all duration-1000 ${porcMargen > 30 ? 'bg-emerald-500' : porcMargen > 15 ? 'bg-blue-500' : 'bg-orange-500'}`}
+                                                    style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
+                                                ></div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </AnimatedHoverWrapper>
+                        </AnimatedCard>
                     );
                 })}
                 {platos.length === 0 && (
-                    <div className="col-span-full bg-white dark:bg-gray-800 p-12 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 text-center">
-                        <p className="text-gray-400 mb-4">Aún no hay platos que mostrar con los filtros actuales.</p>
-                        {localStorage.getItem('platos_removidos') && (
-                            <button 
-                                onClick={() => {
-                                    localStorage.removeItem('platos_removidos');
-                                    window.location.reload();
-                                }}
-                                className="text-blue-500 hover:underline font-bold"
-                            >
-                                Reestablecer todos los platos ocultos
-                            </button>
-                        )}
+                    <div className="col-span-full py-24 text-center bg-gray-50 dark:bg-gray-800/50 rounded-[3rem] border-4 border-dashed border-gray-100 dark:border-gray-700">
+                        <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+                            <ChefHat size={48} className="text-gray-200" />
+                        </div>
+                        <p className="text-gray-400 dark:text-gray-500 font-bold text-xl">No hay platos registrados</p>
+                        <p className="text-gray-400 dark:text-gray-500 mt-2">Prueba ajustando los filtros o crea uno nuevo</p>
                     </div>
                 )}
             </AnimatedList>
@@ -424,39 +442,14 @@ function Platos() {
             </NumpadModal>
 
             {/* Modal de Advertencia de Precio 0 */}
-            {showZeroPriceModal && (
-                <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-                    <button
-                        className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300"
-                        onClick={() => setShowZeroPriceModal(false)}
-                        aria-label="Close modal"
-                    ></button>
-                    <div className="relative bg-white p-8 rounded-[2rem] shadow-2xl border border-gray-100 w-full max-w-md animate-in fade-in zoom-in-95 duration-300 text-center">
-                        <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <span className="text-4xl">⚠️</span>
-                        </div>
-                        <h3 className="text-2xl font-bold text-gray-800 mb-2">Precio en Cero</h3>
-                        <p className="text-gray-500 mb-8">
-                            Has establecido el precio de este plato en <span className="font-bold text-gray-800">0,00 €</span>.
-                            ¿Estás seguro de que deseas proceder con este precio?
-                        </p>
-                        <div className="flex flex-col gap-3">
-                            <button
-                                onClick={ejecutarGuardado}
-                                className="w-full bg-gray-800 text-white py-4 rounded-2xl font-bold hover:bg-black transition-all shadow-lg"
-                            >
-                                Sí, proceder con precio 0
-                            </button>
-                            <button
-                                onClick={() => setShowZeroPriceModal(false)}
-                                className="w-full bg-gray-100 text-gray-600 py-4 rounded-2xl font-bold hover:bg-gray-200 transition-all"
-                            >
-                                Cancelar y corregir
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <AlertModal
+                isOpen={showZeroPriceModal}
+                onClose={() => setShowZeroPriceModal(false)}
+                title="¿Precio en Cero?"
+                message={<>Parece que has establecido el precio en <span className="font-black text-blue-600 underline">0,00 €</span>. Esto hará que el plato sea gratuito. ¿Deseas continuar?</>}
+                confirmText="SÍ, PROCEDER"
+                onConfirm={ejecutarGuardado}
+            />
         </div>
     )
 }

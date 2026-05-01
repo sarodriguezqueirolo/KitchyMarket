@@ -1,7 +1,27 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { 
+    Users, 
+    UserPlus, 
+    Shield, 
+    User, 
+    Power, 
+    Settings, 
+    ChevronRight, 
+    ChevronDown, 
+    Mail, 
+    Lock, 
+    CreditCard, 
+    X,
+    UserCheck,
+    UserX,
+    Layers
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../services/api';
+import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
+import AlertModal from '../components/AlertModal';
+import PremiumSelect from '../components/PremiumSelect';
 
 export default function AdminUsuarios() {
     const { token, user: currentUser } = useAuth();
@@ -14,6 +34,7 @@ export default function AdminUsuarios() {
     const [newPlanId, setNewPlanId] = useState('');
     const [loading, setLoading] = useState(true);
     const [expandedManagers, setExpandedManagers] = useState({});
+    const [error, setError] = useState(null);
 
     useEffect(() => {
         if (!token) {
@@ -52,7 +73,7 @@ export default function AdminUsuarios() {
             setNewPlanId('');
             fetchData();
         } catch (err) {
-            alert(err.response?.data?.detail || 'Error al crear manager');
+            setError(err.response?.data?.detail || 'Error al crear manager');
         }
     };
 
@@ -85,197 +106,273 @@ export default function AdminUsuarios() {
         }));
     };
 
-    if (loading) return <div className="p-4">Cargando...</div>;
+    if (loading) return <div className="p-8 text-center text-gray-500 font-medium italic">Cargando gestión de usuarios...</div>;
 
     return (
-        <div className="p-4">
-            <div className="flex justify-between items-center mb-4">
-                <h1 className="text-2xl font-bold">Gestión de Usuarios</h1>
+        <div className="max-w-7xl mx-auto space-y-8">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+                        <Users className="text-blue-600" size={36} />
+                        Usuarios
+                    </h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Control de acceso y jerarquía del sistema</p>
+                </div>
+                
                 <button
                     onClick={() => setShowModal(true)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                    className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all active:scale-95"
                 >
-                    Crear Manager
+                    <UserPlus size={20} />
+                    CREAR MANAGER
                 </button>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="min-w-full bg-white dark:bg-gray-800 rounded-lg">
-                    <thead>
-                        <tr className="bg-gray-100 dark:bg-gray-700">
-                            <th className="px-4 py-2 text-left">Usuario</th>
-                            <th className="px-4 py-2 text-left">Rol</th>
-                            <th className="px-4 py-2 text-left">Plan</th>
-                            <th className="px-4 py-2 text-left">Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {usuarios.map((item) => {
-                            const manager = item;
-                            const isOrphan = manager.orphan;
-                            const isExpanded = expandedManagers[manager.id] || false;
-                            
-                            return (
-                                <>
-                                    <tr key={manager.id || 'orphan'} className="border-t dark:border-gray-700">
-                                        <td className="px-4 py-2">
-                                            <div className="flex items-center gap-2">
-                                                {manager.cajeros && manager.cajeros.length > 0 && (
-                                                    <button
-                                                        onClick={() => toggleExpand(manager.id)}
-                                                        className="text-gray-500 hover:text-gray-700"
-                                                    >
-                                                        {isExpanded ? '▼' : '▶'}
-                                                    </button>
-                                                )}
-                                                <span className={manager.rol === 'manager' && !isOrphan ? 'font-bold' : ''}>
-                                                    {manager.email}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-2 capitalize">
-                                            {isOrphan ? 'Sin asignar' : manager.rol}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            {manager.rol === 'manager' && !isOrphan ? (
-                                                <select
-                                                    value={manager.plan_id || ''}
-                                                    onChange={(e) => asignarPlan(manager.id, e.target.value)}
-                                                    className="border rounded px-2 py-1"
-                                                >
-                                                    <option value="">Sin plan</option>
-                                                    {planes.map((plan) => (
-                                                        <option key={plan.id} value={plan.id}>
-                                                            {plan.nombre} ({plan.max_cajeros} cajeros)
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            ) : '-'}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                            <span className={`px-2 py-1 rounded text-sm mr-2 ${manager.esta_activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                                {manager.esta_activo ? 'Activo' : 'Inactivo'}
-                                            </span>
-                                            {currentUser && currentUser.id !== manager.id && (
-                                                <button
-                                                    onClick={() => toggleActivo(manager.id, manager.esta_activo, true)}
-                                                    className={`px-2 py-1 rounded text-sm hover:opacity-80 ${
-                                                        manager.esta_activo 
-                                                            ? 'bg-red-500 text-white' 
-                                                            : 'bg-green-500 text-white'
-                                                    }`}
-                                                >
-                                                    {manager.esta_activo ? 'Desactivar' : 'Activar'}
-                                                </button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                    
-                                    {isExpanded && manager.cajeros?.map((cajero) => (
-                                        <tr 
-                                            key={cajero.id} 
-                                            className={`border-t dark:border-gray-700 ${manager.esta_activo ? '' : 'opacity-50'}`}
-                                        >
-                                            <td className="px-4 py-2 pl-8">
-                                                └── {cajero.email}
-                                            </td>
-                                            <td className="px-4 py-2 capitalize pl-8">{cajero.rol}</td>
-                                            <td className="px-4 py-2 pl-8">-</td>
-                                            <td className="px-4 py-2 pl-8">
-                                                <span className={`px-2 py-1 rounded text-sm mr-2 ${cajero.esta_activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                                    {cajero.esta_activo ? 'Activo' : 'Inactivo'}
-                                                </span>
-                                                <button
-                                                    onClick={() => toggleActivo(cajero.id, cajero.esta_activo, false)}
-                                                    className={`px-2 py-1 rounded text-sm hover:opacity-80 ${
-                                                        cajero.esta_activo 
-                                                            ? 'bg-red-500 text-white' 
-                                                            : 'bg-green-500 text-white'
-                                                    }`}
-                                                >
-                                                    {cajero.esta_activo ? 'Desactivar' : 'Activar'}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </>
-                            );
-                        })}
-                        
-                        {usuarios.length === 0 && (
-                            <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
-                                    No hay usuarios registrados
-                                </td>
+            {/* User Tree Table */}
+            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-[2rem]">
+                <div className="overflow-x-auto">
+                    <table className="w-full">
+                        <thead>
+                            <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><User size={12}/> Usuario / Email</div>
+                                </th>
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><Shield size={12}/> Rol</div>
+                                </th>
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><Layers size={12}/> Plan Asignado</div>
+                                </th>
+                                <th className="px-8 py-5 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    Estado y Acciones
+                                </th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <AnimatedTableBody>
+                            {[...usuarios].sort((a, b) => a.id - b.id).map((item) => {
+                                const manager = item;
+                                const isOrphan = manager.orphan;
+                                const isExpanded = expandedManagers[manager.id] || false;
+                                const hasCajeros = manager.cajeros && manager.cajeros.length > 0;
+                                
+                                return (
+                                    <React.Fragment key={manager.id || 'orphan'}>
+                                        <AnimatedHoverRow className={`group border-b border-gray-50 dark:border-gray-700/50 last:border-none ${!manager.esta_activo ? 'opacity-50' : ''}`}>
+                                            <td className="px-8 py-6">
+                                                <div className="flex items-center gap-3">
+                                                    {hasCajeros && (
+                                                        <button
+                                                            onClick={() => toggleExpand(manager.id)}
+                                                            className="p-1 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-400 hover:text-blue-600 transition-colors"
+                                                        >
+                                                            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        </button>
+                                                    )}
+                                                    {!hasCajeros && <div className="w-6" />}
+                                                    <div className="flex flex-col">
+                                                        <span className={`font-black text-gray-900 dark:text-gray-100 ${manager.rol === 'manager' && !isOrphan ? 'text-blue-600' : ''}`}>
+                                                            {manager.email}
+                                                        </span>
+                                                        {manager.rol === 'manager' && <span className="text-[9px] font-black text-blue-400 uppercase tracking-tighter">Propietario / Manager</span>}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-8 py-6">
+                                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider ${
+                                                    manager.rol === 'admin' 
+                                                        ? 'bg-purple-50 text-purple-600 border border-purple-100' 
+                                                        : manager.rol === 'manager'
+                                                        ? 'bg-blue-50 text-blue-600 border border-blue-100'
+                                                        : 'bg-gray-50 text-gray-500 border border-gray-100'
+                                                }`}>
+                                                    {isOrphan ? 'Sin asignar' : manager.rol}
+                                                </span>
+                                            </td>
+                                            <td className="px-8 py-6">
+                                                {manager.rol === 'manager' && !isOrphan ? (
+                                                    <div className="min-w-[150px]">
+                                                        <PremiumSelect
+                                                            value={manager.plan_id || ''}
+                                                            onChange={(val) => asignarPlan(manager.id, val)}
+                                                            options={[
+                                                                { value: '', label: 'Sin plan' },
+                                                                ...planes.map(plan => ({ value: plan.id, label: `${plan.nombre} (${plan.max_cajeros} terminales)` }))
+                                                            ]}
+                                                            icon={CreditCard}
+                                                            placeholder="Asignar Plan"
+                                                        />
+                                                    </div>
+                                                ) : <span className="text-gray-300">N/A</span>}
+                                            </td>
+                                            <td className="px-8 py-6 text-right">
+                                                <div className="flex items-center justify-end gap-3">
+                                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${
+                                                        manager.esta_activo 
+                                                            ? 'bg-emerald-50 text-emerald-600' 
+                                                            : 'bg-red-50 text-red-600'
+                                                    }`}>
+                                                        {manager.esta_activo ? <UserCheck size={10}/> : <UserX size={10}/>}
+                                                        {manager.esta_activo ? 'Activo' : 'Inactivo'}
+                                                    </span>
+                                                    
+                                                    {currentUser && currentUser.id !== manager.id && (
+                                                        <button
+                                                            onClick={() => toggleActivo(manager.id, manager.esta_activo, true)}
+                                                            className={`p-2 rounded-xl transition-all shadow-sm ${
+                                                                manager.esta_activo 
+                                                                    ? 'bg-red-50 text-red-500 hover:bg-red-500 hover:text-white' 
+                                                                    : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white'
+                                                            }`}
+                                                            title={manager.esta_activo ? 'Desactivar' : 'Activar'}
+                                                        >
+                                                            <Power size={16} />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </AnimatedHoverRow>
+                                        
+                                        {isExpanded && manager.cajeros?.map((cajero) => (
+                                            <AnimatedHoverRow 
+                                                key={cajero.id} 
+                                                className={`border-b border-gray-50 dark:border-gray-700/30 bg-gray-50/30 dark:bg-gray-800/20 ${!cajero.esta_activo || !manager.esta_activo ? 'opacity-40' : ''}`}
+                                            >
+                                                <td className="px-8 py-4 pl-16">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-px h-8 bg-gray-200 dark:bg-gray-700 relative -top-4">
+                                                            <div className="absolute bottom-0 left-0 w-4 h-px bg-gray-200 dark:bg-gray-700" />
+                                                        </div>
+                                                        <div className="flex flex-col">
+                                                            <span className="font-bold text-gray-600 dark:text-gray-400 text-sm">{cajero.email}</span>
+                                                            <span className="text-[9px] font-black text-gray-400 uppercase">Personal de Caja</span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-8 py-4">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{cajero.rol}</span>
+                                                </td>
+                                                <td className="px-8 py-4">
+                                                    <span className="text-gray-300 text-xs">-</span>
+                                                </td>
+                                                <td className="px-8 py-4 text-right">
+                                                    <div className="flex items-center justify-end gap-3">
+                                                        <button
+                                                            onClick={() => toggleActivo(cajero.id, cajero.esta_activo, false)}
+                                                            className={`p-1.5 rounded-lg transition-all ${
+                                                                cajero.esta_activo 
+                                                                    ? 'text-red-400 hover:bg-red-50 hover:text-red-600' 
+                                                                    : 'text-emerald-400 hover:bg-emerald-50 hover:text-emerald-600'
+                                                            }`}
+                                                        >
+                                                            <Power size={14} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </AnimatedHoverRow>
+                                        ))}
+                                    </React.Fragment>
+                                );
+                            })}
+                        </AnimatedTableBody>
+                    </table>
+                </div>
+                {usuarios.length === 0 && (
+                    <div className="text-center py-24">
+                        <Users size={48} className="mx-auto text-gray-200 mb-4" />
+                        <p className="text-gray-400 font-black uppercase tracking-widest">Sin Usuarios</p>
+                    </div>
+                )}
+            </AnimatedCard>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg w-96">
-                        <h2 className="text-xl font-bold mb-4">Crear Manager</h2>
-                        <form onSubmit={crearManager}>
-                            <div className="mb-4">
-                                <label htmlFor="email" className="block mb-1">Email</label>
+                <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+                    <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] w-full max-w-md shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-5">
+                            <UserPlus size={100} className="text-blue-600" />
+                        </div>
+
+                        <div className="flex justify-between items-center mb-8 relative z-10">
+                            <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-2">
+                                <UserPlus className="text-blue-600" />
+                                Nuevo Manager
+                            </h2>
+                            <button onClick={() => setShowModal(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={crearManager} className="space-y-6 relative z-10">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Mail size={10} /> Email de acceso
+                                </label>
                                 <input
-                                    id="email"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    placeholder="ejemplo@correo.com"
                                     required
                                 />
                             </div>
-                            <div className="mb-4">
-                                <label htmlFor="password" className="block mb-1">Contraseña</label>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Lock size={10} /> Contraseña
+                                </label>
                                 <input
-                                    id="password"
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    placeholder="••••••••"
                                     minLength={4}
                                     required
                                 />
                             </div>
-                            <div className="mb-4">
-                                <label htmlFor="plan" className="block mb-1">Plan Inicial (Opcional)</label>
-                                <select
-                                    id="plan"
+
+                            <div className="space-y-2">
+                                <PremiumSelect
+                                    label="Plan Inicial"
                                     value={newPlanId}
-                                    onChange={(e) => setNewPlanId(e.target.value)}
-                                    className="w-full border rounded px-3 py-2"
-                                >
-                                    <option value="">Sin plan</option>
-                                    {planes.map(plan => (
-                                        <option key={plan.id} value={plan.id}>
-                                            {plan.nombre} ({plan.max_cajeros} cajeros)
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setNewPlanId}
+                                    options={[
+                                        { value: '', label: 'Sin plan (Gratis)' },
+                                        ...planes.map(plan => ({ value: plan.id, label: `${plan.nombre} (${plan.max_cajeros} cajeros)` }))
+                                    ]}
+                                    icon={Layers}
+                                    placeholder="Seleccionar plan..."
+                                />
                             </div>
-                            <div className="flex justify-end gap-2">
+
+                            <div className="pt-4 flex gap-3">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-lg shadow-blue-100 dark:shadow-none hover:bg-blue-700 transition-all active:scale-[0.98]"
+                                >
+                                    CREAR MANAGER
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 border rounded"
+                                    className="px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 transition-all"
                                 >
-                                    Cancelar
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                                >
-                                    Crear
+                                    SALIR
                                 </button>
                             </div>
                         </form>
-                    </div>
+                    </AnimatedCard>
                 </div>
             )}
+
+            <AlertModal
+                isOpen={!!error}
+                onClose={() => setError(null)}
+                title="Error de Gestión"
+                message={error}
+                type="error"
+            />
         </div>
     );
 }

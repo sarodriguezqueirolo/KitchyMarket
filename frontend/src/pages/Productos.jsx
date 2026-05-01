@@ -4,8 +4,29 @@ import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
 import useNumpad from '../hooks/useNumpad'
+import { 
+    Package, 
+    Plus, 
+    Trash2, 
+    Edit3, 
+    RotateCcw, 
+    AlertTriangle, 
+    Filter,
+    ArrowUpDown,
+    CheckCircle2,
+    XCircle,
+    Users
+} from 'lucide-react'
 import { formatear } from '../utils/conversiones'
-import { AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
+import { 
+    AnimatedList, 
+    AnimatedCard, 
+    AnimatedTableBody, 
+    AnimatedHoverRow,
+    AnimatedHoverWrapper 
+} from '../components/AnimatedWrapper'
+import AlertModal from '../components/AlertModal'
+import PremiumSelect from '../components/PremiumSelect'
 function Productos() {
     const {
         productos,
@@ -29,6 +50,7 @@ function Productos() {
         showForm,
         setShowForm,
         editingId,
+        error,
         handleSubmit,
         handleEditar,
         resetForm
@@ -54,238 +76,301 @@ function Productos() {
     if (loading) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando...</p>
 
     return (
-        <div>
-            {/* Cabecera y Botón de Apertura de Formulario */}
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Inventario de Productos</h2>
+        <div className="max-w-7xl mx-auto space-y-8">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+                        <Package className="text-blue-600" size={36} />
+                        Inventario
+                    </h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Gestiona tu stock de materia prima y suministros</p>
+                </div>
                 <button
                     onClick={() => {
                         if (showForm) resetForm()
                         else setShowForm(true)
                     }}
-                    className={`${showForm ? 'bg-gray-500' : 'bg-blue-600'} text-white px-4 py-2 rounded-lg hover:opacity-90 transition-colors`}
+                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${
+                        showForm 
+                            ? 'bg-gray-500 text-white hover:bg-gray-600' 
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
+                    }`}
                 >
-                    {showForm ? 'Cancelar' : '+ Nuevo Producto'}
+                    {showForm ? <XCircle size={20} /> : <Plus size={20} />}
+                    {showForm ? 'Cancelar' : 'Nuevo Producto'}
                 </button>
             </div>
 
-            {/* Selector de Grupo de Stock */}
-            <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Grupo de Stock
-                </label>
-                <select
-                    value={selectedStockGroup}
-                    onChange={(e) => setSelectedStockGroup(e.target.value)}
-                    className="w-full md:w-64 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                >
-                    <option value="">Todos los grupos</option>
-                    {stockGroups.map((g) => (
-                        <option key={g} value={g}>
-                            Grupo {g}
-                        </option>
-                    ))}
-                </select>
-                {managers && managers.length > 0 && (
-                    <select
-                        value={selectedManager}
-                        onChange={(e) => setSelectedManager(e.target.value)}
-                        className="w-full md:w-64 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    >
-                        <option value="">Todos los managers</option>
-                        {managers.map(m => (
-                            <option key={m.id} value={m.id}>
-                                {m.email}
-                            </option>
-                        ))}
-                    </select>
-                )}
-            </div>
+            {/* Filters Bar */}
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-6 relative z-[60]">
+                <div className="flex items-center gap-2">
+                    <Filter size={18} className="text-gray-400" />
+                    <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtrar por:</span>
+                </div>
 
-            {/* Formulario de Producto */}
+                <div className="flex-1 min-w-[200px]">
+                    <PremiumSelect
+                        value={selectedStockGroup}
+                        onChange={setSelectedStockGroup}
+                        options={[
+                            { value: '', label: 'Todos los grupos' },
+                            ...stockGroups.map(g => ({ value: g, label: `Grupo ${g}` }))
+                        ]}
+                        icon={ArrowUpDown}
+                        placeholder="Grupo de Stock"
+                    />
+                </div>
+
+                {managers && managers.length > 0 && (
+                    <div className="flex-1 min-w-[200px]">
+                        <PremiumSelect
+                            value={selectedManager}
+                            onChange={setSelectedManager}
+                            options={[
+                                { value: '', label: 'Todos los managers' },
+                                ...managers.map(m => ({ value: m.id, label: m.email }))
+                            ]}
+                            icon={Users}
+                            placeholder="Manager"
+                        />
+                    </div>
+                )}
+            </AnimatedCard>
+
+            {/* Product Form */}
             {showForm && (
-                <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6 animate-in fade-in duration-300 border border-gray-100 dark:border-gray-700">
-                    <h3 className="text-lg font-semibold mb-4 border-b pb-2 dark:border-gray-700 dark:text-gray-100">
-                        {editingId ? '✏️ Editar Producto' : '📦 Nuevo Producto'}
+                <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-5">
+                        <Package size={120} />
+                    </div>
+                    
+                    <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 mb-8 flex items-center gap-3">
+                        {editingId ? <Edit3 className="text-blue-600" /> : <Plus className="text-blue-600" />}
+                        {editingId ? 'Editar Producto' : 'Crear Nuevo Producto'}
                     </h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        <div>
-                            <label htmlFor="nombre_producto" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre</label>
-                            <input
-                                id="nombre_producto"
-                                type="text"
-                                value={form.nombre}
-                                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                                className="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                                required
-                            />
+
+                    <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Material</label>
+                                <input
+                                    type="text"
+                                    value={form.nombre}
+                                    onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:bg-white dark:focus:bg-gray-700 focus:border-blue-500 outline-none transition-all"
+                                    placeholder="Ej. Harina de Trigo"
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <PremiumSelect
+                                    label="Unidad de Almacén"
+                                    value={form.unidad}
+                                    onChange={(val) => setForm({ ...form, unidad: val })}
+                                    options={[
+                                        { value: 'kg', label: 'kg — Kilogramos' },
+                                        { value: 'g', label: 'g — Gramos' },
+                                        { value: 'l', label: 'l — Litros' },
+                                        { value: 'ml', label: 'ml — Mililitros' },
+                                        { value: 'oz', label: 'oz — Onzas' },
+                                        { value: 'und', label: 'und — Unidades' },
+                                    ]}
+                                    placeholder="Seleccionar..."
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <PremiumSelect
+                                    label="Unidad en Recetas"
+                                    value={form.unidad_preferida}
+                                    onChange={(val) => setForm({ ...form, unidad_preferida: val })}
+                                    options={[
+                                        { value: '', label: 'Igual que almacén' },
+                                        { value: 'kg', label: 'kg — Kilogramos' },
+                                        { value: 'g', label: 'g — Gramos' },
+                                        { value: 'l', label: 'l — Litros' },
+                                        { value: 'ml', label: 'ml — Mililitros' },
+                                        { value: 'oz', label: 'oz — Onzas' },
+                                        { value: 'und', label: 'und — Unidades' },
+                                    ]}
+                                    placeholder="Seleccionar..."
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Actual</label>
+                                <button
+                                    type="button"
+                                    onClick={() => abrirNumpad('cantidad', 'Stock Disponible', form.cantidad)}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-600 text-left hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
+                                >
+                                    <span className="text-2xl font-black text-gray-900 dark:text-gray-100 group-hover:text-blue-600">{form.cantidad}</span>
+                                    <span className="ml-2 text-xs font-bold text-gray-400 uppercase">{form.unidad || 'und'}</span>
+                                </button>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Mínimo</label>
+                                <button
+                                    type="button"
+                                    onClick={() => abrirNumpad('reposicion', 'Punto de Reposición', form.reposicion)}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-600 text-left hover:border-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-all group"
+                                >
+                                    <span className="text-2xl font-black text-gray-900 dark:text-gray-100 group-hover:text-orange-600">{form.reposicion}</span>
+                                    <span className="ml-2 text-xs font-bold text-gray-400 uppercase">{form.unidad || 'und'}</span>
+                                </button>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Costo Unitario</label>
+                                <button
+                                    type="button"
+                                    onClick={() => abrirNumpad('costo_unitario', 'Costo Unitario Base', form.costo_unitario)}
+                                    className="w-full px-5 py-4 rounded-2xl border-2 border-dashed border-indigo-100 dark:border-indigo-900 bg-indigo-50/30 dark:bg-indigo-900/10 text-left hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-all group"
+                                >
+                                    <span className="text-2xl font-black text-indigo-700 dark:text-indigo-400">
+                                        {form.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                    </span>
+                                </button>
+                            </div>
                         </div>
-                        <div>
-                            <label htmlFor="unidad_base" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Unidad Base (almacén)</label>
-                            <select
-                                id="unidad_base"
-                                value={form.unidad}
-                                onChange={(e) => setForm({ ...form, unidad: e.target.value })}
-                                className="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                                required
-                            >
-                                <option value="">Seleccionar unidad</option>
-                                <option value="kg">kg — Kilogramos</option>
-                                <option value="g">g — Gramos</option>
-                                <option value="l">l — Litros</option>
-                                <option value="ml">ml — Mililitros</option>
-                                <option value="oz">oz — Onzas</option>
-                                <option value="und">und — Unidades</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="unidad_preferida" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                Unidad preferida en recetas <span className="ml-1 text-xs text-gray-400 font-normal">(opcional)</span>
-                            </label>
-                            <select
-                                id="unidad_preferida"
-                                value={form.unidad_preferida}
-                                onChange={(e) => setForm({ ...form, unidad_preferida: e.target.value })}
-                                className="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                            >
-                                <option value="">Igual que unidad base</option>
-                                <option value="kg">kg — Kilogramos</option>
-                                <option value="g">g — Gramos</option>
-                                <option value="l">l — Litros</option>
-                                <option value="ml">ml — Mililitros</option>
-                                <option value="oz">oz — Onzas</option>
-                                <option value="und">und — Unidades</option>
-                            </select>
-                            {form.unidad && form.unidad_preferida && form.unidad_preferida !== form.unidad && (
-                                <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                    🔄 Las recetas usarán <b>{form.unidad_preferida}</b>, el stock se guardará en <b>{form.unidad}</b>
-                                </p>
-                            )}
-                        </div>
-                        <div>
-                            <label htmlFor="stock_disponible" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stock Disponible</label>
+
+                        <div className="flex gap-4">
                             <button
-                                id="stock_disponible"
-                                type="button"
-                                onClick={() => abrirNumpad('cantidad', 'Stock Disponible', form.cantidad)}
-                                className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-gray-700 dark:text-gray-300"
+                                type="submit"
+                                className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-xl shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all active:scale-[0.98]"
                             >
-                                {form.cantidad} <span className="text-[10px] text-gray-400 uppercase ml-1">{form.unidad}</span>
+                                {editingId ? 'ACTUALIZAR PRODUCTO' : 'GUARDAR EN INVENTARIO'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={resetForm}
+                                className="px-8 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all"
+                            >
+                                DESCARTAR
                             </button>
                         </div>
-                        <div>
-                            <label htmlFor="punto_reposicion" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Punto Reposición</label>
-                            <button
-                                id="punto_reposicion"
-                                type="button"
-                                onClick={() => abrirNumpad('reposicion', 'Punto de Reposición', form.reposicion)}
-                                className="w-full border-2 border-gray-100 dark:border-gray-600 rounded-xl px-4 py-2.5 bg-white dark:bg-gray-700 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-gray-700 dark:text-gray-300"
-                            >
-                                {form.reposicion} <span className="text-[10px] text-gray-400 uppercase ml-1">{form.unidad}</span>
-                            </button>
-                        </div>
-                        <div>
-                            <label htmlFor="costo_unitario" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Costo por {form.unidad || "unidad"}</label>
-                            <button
-                                id="costo_unitario"
-                                type="button"
-                                onClick={() => abrirNumpad('costo_unitario', 'Costo Unitario Base', form.costo_unitario)}
-                                className="w-full border-2 border-indigo-50 dark:border-indigo-900 rounded-xl px-4 py-2.5 bg-indigo-50/30 dark:bg-indigo-900/30 cursor-pointer hover:border-indigo-500 transition-all font-mono font-bold text-indigo-700 dark:text-indigo-400"
-                            >
-                                {form.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                            </button>
-                        </div>
-                    </div>
-                    <div className="mt-4 flex gap-2">
-                        <button type="submit" className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 font-medium">
-                            {editingId ? 'Actualizar Producto' : 'Guardar Producto'}
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                </AnimatedCard>
             )}
 
-            {/* Tabla de Inventario */}
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden border border-gray-100 dark:border-gray-700">
-                <table className="w-full">
-                    <thead className="bg-gray-50 dark:bg-gray-700 border-b dark:border-gray-600">
-                        <tr>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nombre</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Stock</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Precio</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mínimo</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Estado</th>
-                            <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones</th>
-                        </tr>
-                    </thead>
-                    <AnimatedTableBody className="divide-y divide-gray-200 dark:divide-gray-700">
-                        {productos.map((producto) => (
-                            <AnimatedHoverRow key={producto.id} className={`hover:bg-yellow-100 dark:hover:bg-yellow-800/50 transition-colors ${producto.esta_activo ? '' : 'bg-gray-100 dark:bg-gray-700 opacity-60'}`}>
-                                <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
-                                    {producto.nombre}
-                                    {!producto.esta_activo && <span className="ml-2 text-xs font-bold text-red-500 uppercase">(Eliminado)</span>}
-                                </td>
-                                <td className="px-6 py-4 text-gray-600 dark:text-gray-300 font-mono font-bold">
-                                    {formatear(producto.cantidad, producto.unidad)} <span className="text-[10px] text-gray-400 font-normal uppercase">{producto.unidad}</span>
-                                </td>
-                                <td className="px-6 py-4 text-indigo-600 dark:text-indigo-400 font-mono font-bold">
-                                    {producto.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                                </td>
-                                <td className="px-6 py-4 text-gray-400 dark:text-gray-500 text-sm font-mono">
-                                    {formatear(producto.reposicion, producto.unidad)} <span className="text-[10px] uppercase">{producto.unidad}</span>
-                                </td>
-                                <td className="px-6 py-4">
-                                    {(() => {
-                                        const status = getProductoStatus(producto)
-                                        return <span className={status.className}>{status.text}</span>
-                                    })()}
-                                </td>
-                                <td className="px-6 py-4 flex gap-2">
-                                    <button
-                                        onClick={() => handleEditar(producto)}
-                                        className="bg-yellow-400 dark:bg-yellow-600/80 text-white hover:bg-yellow-500 dark:hover:bg-yellow-500/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
+            {/* Products Table */}
+            <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                        <thead>
+                            <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
+                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Producto</th>
+                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Stock Disponible</th>
+                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Costo Unitario</th>
+                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Estado</th>
+                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700">
+                            {productos.map((producto) => {
+                                const status = getProductoStatus(producto)
+                                return (
+                                    <AnimatedHoverRow 
+                                        key={producto.id} 
+                                        className={`group transition-colors ${producto.esta_activo ? 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10' : 'bg-gray-50/50 dark:bg-gray-800/50 opacity-60'}`}
                                     >
-                                        ✏️ Editar
-                                    </button>
-                                    {producto.esta_activo ? (
-                                        <button
-                                            onClick={() => handleEliminar(producto.id)}
-                                            className="bg-red-500 dark:bg-red-600/80 text-white hover:bg-red-600 dark:hover:bg-red-500/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
-                                        >
-                                            🗑️ Desactivar
-                                        </button>
-                                    ) : (
-                                        <div className="flex gap-2">
-                                            <button
-                                                onClick={() => handleReactivar(producto)}
-                                                className="bg-green-600 dark:bg-green-700/80 text-white hover:bg-green-700 dark:hover:bg-green-600/70 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
-                                            >
-                                                ♻️ Reponer
-                                            </button>
-                                            <button
-                                                onClick={() => handleBorradoCompleto(producto.id)}
-                                                className="bg-gray-800 dark:bg-gray-600/80 text-white hover:bg-black dark:hover:bg-gray-700 px-3 py-1 rounded-lg transition-colors duration-200 text-sm font-medium flex items-center gap-1"
-                                            >
-                                                💀 Borrado Completo
-                                            </button>
-                                        </div>
-                                    )}
-                                </td>
-                            </AnimatedHoverRow>
-                        ))}
-                    </AnimatedTableBody>
-                </table>
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`p-2 rounded-xl ${producto.esta_activo ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600' : 'bg-gray-100 text-gray-400'}`}>
+                                                    <Package size={20} />
+                                                </div>
+                                                <div>
+                                                    <p className="font-bold text-gray-900 dark:text-gray-100">{producto.nombre}</p>
+                                                    {!producto.esta_activo && <p className="text-[10px] font-black text-red-500 uppercase tracking-tighter">Eliminado del sistema</p>}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-baseline gap-1">
+                                                <span className={`text-lg font-black ${producto.cantidad <= producto.reposicion ? 'text-red-600' : 'text-gray-900 dark:text-gray-100'}`}>
+                                                    {formatear(producto.cantidad, producto.unidad)}
+                                                </span>
+                                                <span className="text-xs font-bold text-gray-400 uppercase">{producto.unidad}</span>
+                                            </div>
+                                            <p className="text-[10px] text-gray-400 font-bold uppercase mt-1">Mín: {producto.reposicion} {producto.unidad}</p>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                                                {producto.costo_unitario?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                            </span>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border ${
+                                                status.text.includes('OK') 
+                                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800' 
+                                                    : status.text.includes('REPOSICIÓN')
+                                                    ? 'bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800'
+                                                    : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
+                                            }`}>
+                                                {status.text.includes('OK') ? <CheckCircle2 size={12} /> : status.text.includes('REPOSICIÓN') ? <AlertTriangle size={12} /> : <XCircle size={12} />}
+                                                {status.text.replace('✅ ', '').replace('⚠️ ', '').replace('🚫 ', '')}
+                                            </span>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                                                <button
+                                                    onClick={() => handleEditar(producto)}
+                                                    className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
+                                                    title="Editar"
+                                                >
+                                                    <Edit3 size={18} />
+                                                </button>
+                                                
+                                                {producto.esta_activo ? (
+                                                    <button
+                                                        onClick={() => handleEliminar(producto.id)}
+                                                        className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                        title="Desactivar"
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                ) : (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleReactivar(producto)}
+                                                            className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                            title="Reactivar"
+                                                        >
+                                                            <RotateCcw size={18} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleBorradoCompleto(producto.id)}
+                                                            className="p-2.5 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-sm"
+                                                            title="Borrar Permanentemente"
+                                                        >
+                                                            <Trash2 size={18} />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </AnimatedHoverRow>
+                                )
+                            })}
+                        </AnimatedTableBody>
+                    </table>
+                </div>
                 {productos.length === 0 && (
-                    <div className="text-center py-12">
-                        <p className="text-gray-400 dark:text-gray-500 text-lg">No hay productos registrados en el inventario</p>
+                    <div className="text-center py-24">
+                        <div className="w-24 h-24 bg-gray-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6 text-gray-200 dark:text-gray-600">
+                            <Package size={48} />
+                        </div>
+                        <p className="text-gray-400 dark:text-gray-500 font-bold text-xl">Tu inventario está vacío</p>
+                        <p className="text-gray-400 dark:text-gray-500 mt-2">Comienza agregando tu primer producto</p>
                     </div>
                 )}
-            </div>
+            </AnimatedCard>
 
-            {/* Modal de Teclado Numérico */}
-            <NumpadModal
-                isOpen={numpad.isOpen}
-                onClose={cerrarNumpad}
-            >
+            {/* Modals */}
+            <NumpadModal isOpen={numpad.isOpen} onClose={cerrarNumpad}>
                 <NumericNumpad
                     initialValue={numpad.value}
                     label={numpad.label}
@@ -293,6 +378,14 @@ function Productos() {
                     onCancel={cerrarNumpad}
                 />
             </NumpadModal>
+
+            <AlertModal
+                isOpen={!!error}
+                onClose={resetForm}
+                title="Error en Producto"
+                message={error}
+                type="error"
+            />
         </div>
     )
 }

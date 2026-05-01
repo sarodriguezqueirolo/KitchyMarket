@@ -25,16 +25,20 @@ import { useAuth } from '../context/AuthContext';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
 
-const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-    <div className="flex items-center gap-4">
-        <div className={`p-4 rounded-2xl ${colorClass}`}>
-            <Icon size={24} />
+const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
+    <AnimatedCard className="p-8 flex items-center gap-6 relative overflow-hidden group">
+        <div className={`p-5 rounded-[2rem] transition-transform group-hover:scale-110 duration-500 ${colorClass}`}>
+            <Icon size={28} />
         </div>
-        <div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
-            <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{value}</p>
+        <div className="space-y-1">
+            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{title}</p>
+            <p className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">{value}</p>
+            {subtitle && <p className="text-[10px] text-gray-400 font-bold">{subtitle}</p>}
         </div>
-    </div>
+        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity">
+            <Icon size={80} />
+        </div>
+    </AnimatedCard>
 );
 
 const Dashboard = () => {
@@ -105,22 +109,25 @@ const Dashboard = () => {
     ];
 
     return (
-        <div className="p-6 max-w-7xl mx-auto space-y-8">
+        <div className="max-w-7xl mx-auto space-y-10">
             {/* Header & Filters */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                 <div>
-                    <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight">Dashboard</h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Visualiza el rendimiento de tus ventas</p>
+                    <h1 className="text-5xl font-black text-gray-900 dark:text-gray-100 tracking-tighter flex items-center gap-4">
+                        <TrendingUp className="text-blue-600" size={48} />
+                        Resumen
+                    </h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium text-lg">Análisis de rendimiento y ventas en tiempo real</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4">
                     {user?.rol === 'admin' && (
-                        <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1.5 px-3 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
-                            <Users size={16} className="text-gray-400" />
+                        <div className="flex items-center gap-3 bg-white dark:bg-gray-800 p-2 px-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                            <Users size={20} className="text-gray-400" />
                             <select
                                 value={selectedManager}
                                 onChange={(e) => setSelectedManager(e.target.value)}
-                                className="bg-transparent border-none text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer min-w-[150px]"
+                                className="bg-transparent border-none text-sm font-bold text-gray-700 dark:text-gray-300 outline-none cursor-pointer min-w-[150px]"
                             >
                                 <option value="">Todos los managers</option>
                                 {managers.map(m => (
@@ -141,81 +148,87 @@ const Dashboard = () => {
             </div>
 
             {/* Stats Grid */}
-            <AnimatedList className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
-                    <StatCard
-                        title="Ingresos Totales"
-                        value={`$${totalIngresos.toLocaleString()}`}
-                        icon={DollarSign}
-                        colorClass="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
-                    />
-                </AnimatedHoverWrapper>
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
-                    <StatCard
-                        title="Unidades Vendidas"
-                        value={totalUnidades}
-                        icon={Package}
-                        colorClass="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
-                    />
-                </AnimatedHoverWrapper>
-                <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 transition-all hover:shadow-md">
-                    <StatCard
-                        title="Mejor Plato"
-                        value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
-                        icon={TrendingUp}
-                        colorClass="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400"
-                    />
-                </AnimatedHoverWrapper>
+            <AnimatedList className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <StatCard
+                    title="Ingresos Brutos"
+                    value={totalIngresos.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                    icon={DollarSign}
+                    colorClass="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
+                    subtitle="Recaudación total del periodo"
+                />
+                <StatCard
+                    title="Ventas Realizadas"
+                    value={totalUnidades}
+                    icon={Package}
+                    colorClass="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+                    subtitle="Unidades despachadas"
+                />
+                <StatCard
+                    title="Producto Estrella"
+                    value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
+                    icon={TrendingUp}
+                    colorClass="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+                    subtitle="Mayor volumen de ingresos"
+                />
             </AnimatedList>
-
             {/* Chart Section */}
-            <AnimatedHoverWrapper className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700">
-                <div className="flex items-center justify-between mb-8">
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-10 rounded-[3rem] shadow-xl border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-10 opacity-5">
+                    <TrendingUp size={200} className="text-blue-600" />
+                </div>
+                
+                <div className="flex items-center justify-between mb-10 relative z-10">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Tendencia de Ventas</h2>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Ingresos diarios agrupados por plato</p>
+                        <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight">Tendencia de Ventas</h2>
+                        <p className="text-gray-500 dark:text-gray-400 font-medium">Ingresos diarios proyectados por plato</p>
                     </div>
-                    <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 rounded-full text-indigo-600 dark:text-indigo-400 font-bold text-xs">
+                    <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-xl text-blue-600 dark:text-blue-400 font-black text-[10px] uppercase tracking-widest border border-blue-100 dark:border-blue-800/50">
                         <ArrowUpRight size={14} />
-                        VENTAS REALES
+                        Histórico Real
                     </div>
                 </div>
 
-                <div className="h-[400px] w-full">
+                <div className="h-[450px] w-full relative z-10">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={data.datos_grafico}>
                             <defs>
                                 <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1} />
-                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
+                                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                             <XAxis
                                 dataKey="dia"
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fill: '#9ca3af', fontSize: 12, fontWeight: 500 }}
-                                dy={10}
+                                tick={{ fill: '#64748b', fontSize: 11, fontWeight: 700 }}
+                                dy={15}
+                                textAnchor="end"
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fill: '#9ca3af', fontSize: 12, fontWeight: 500 }}
+                                tick={{ fill: '#64748b', fontSize: 11, fontWeight: 700 }}
+                                tickFormatter={(value) => `${value}€`}
                             />
                             <Tooltip
                                 contentStyle={{
-                                    borderRadius: '16px',
+                                    borderRadius: '24px',
                                     border: 'none',
-                                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                                    padding: '12px'
+                                    boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.15)',
+                                    padding: '20px',
+                                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                    backdropFilter: 'blur(8px)'
                                 }}
+                                itemStyle={{ fontWeight: 800, fontSize: '12px' }}
+                                labelStyle={{ fontWeight: 900, marginBottom: '10px', color: '#1e293b' }}
                             />
                             <Legend
                                 verticalAlign="top"
                                 align="right"
                                 iconType="circle"
-                                wrapperStyle={{ paddingBottom: '20px' }}
+                                wrapperStyle={{ paddingBottom: '30px', fontSize: '11px', fontWeight: 700 }}
                             />
                             {data.platos_disponibles.map((plato, idx) => (
                                 <Bar
@@ -223,8 +236,8 @@ const Dashboard = () => {
                                     dataKey={plato}
                                     stackId="a"
                                     fill={colors[idx % colors.length]}
-                                    radius={idx === data.platos_disponibles.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
-                                    barSize={40}
+                                    radius={idx === data.platos_disponibles.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                                    barSize={32}
                                 />
                             ))}
                             <Area
@@ -237,65 +250,76 @@ const Dashboard = () => {
                             <Line
                                 type="monotone"
                                 dataKey="total"
-                                stroke="#6366f1"
-                                strokeWidth={3}
-                                dot={{ fill: '#6366f1', strokeWidth: 2, r: 4, stroke: '#fff' }}
-                                activeDot={{ r: 6, strokeWidth: 0 }}
-                                name="Ingreso Total"
+                                stroke="#2563eb"
+                                strokeWidth={4}
+                                dot={{ fill: '#2563eb', strokeWidth: 3, r: 5, stroke: '#fff' }}
+                                activeDot={{ r: 8, strokeWidth: 0 }}
+                                name="Recaudación Total"
                             />
                         </ComposedChart>
                     </ResponsiveContainer>
                 </div>
-            </AnimatedHoverWrapper>
+            </AnimatedCard>
 
             {/* Table Section */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-                <div className="p-8 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between">
+            <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[3rem] shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div className="p-10 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Resumen por Plato</h2>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Desglose detallado de ventas</p>
+                        <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight">Rendimiento por Plato</h2>
+                        <p className="text-gray-500 dark:text-gray-400 font-medium">Análisis detallado del volumen de ventas</p>
                     </div>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead>
                             <tr className="bg-gray-50/50 dark:bg-gray-700/50">
-                                <th className="px-8 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Plato</th>
-                                <th className="px-8 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Unidades Vendidas</th>
-                                <th className="px-8 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Ingresos Totales</th>
-                                <th className="px-8 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest text-right">Rendimiento</th>
+                                <th className="px-10 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Plato</th>
+                                <th className="px-10 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Unidades</th>
+                                <th className="px-10 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest">Ingresos Brutos</th>
+                                <th className="px-10 py-6 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Cuota de Mercado</th>
                             </tr>
                         </thead>
-                        <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700">
-                            {data.resumen_platos.map((plato, idx) => (
-                                <AnimatedTableRow key={plato.plato} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors group">
-                                    <td className="px-8 py-5">
-                                        <div className="flex items-center gap-3">
-                                            <div
-                                                className="w-2 h-2 rounded-full"
-                                                style={{ backgroundColor: colors[idx % colors.length] }}
-                                            />
-                                            <span className="font-bold text-gray-700 dark:text-gray-300">{plato.plato}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-8 py-5">
-                                        <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-3 py-1 rounded-lg text-sm font-bold">
-                                            {plato.unidades} uds
-                                        </span>
-                                    </td>
-                                    <td className="px-8 py-5">
-                                        <span className="text-gray-900 dark:text-gray-100 font-bold">
-                                            ${plato.ingresos.toLocaleString()}
-                                        </span>
-                                    </td>
-                                    <td className="px-8 py-5 text-right">
-                                        <div className="flex items-center justify-end gap-1 text-emerald-500 font-bold text-sm">
-                                            {((plato.ingresos / totalIngresos) * 100).toFixed(1)}%
-                                            <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                                        </div>
-                                    </td>
-                                </AnimatedTableRow>
-                            ))}
+                        <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700/50">
+                            {data.resumen_platos.map((plato, idx) => {
+                                const cuota = (plato.ingresos / totalIngresos) * 100;
+                                return (
+                                    <AnimatedTableRow key={plato.plato} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-all group">
+                                        <td className="px-10 py-6">
+                                            <div className="flex items-center gap-4">
+                                                <div
+                                                    className="w-3 h-3 rounded-full shadow-sm"
+                                                    style={{ backgroundColor: colors[idx % colors.length] }}
+                                                />
+                                                <span className="font-black text-gray-900 dark:text-gray-100">{plato.plato}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-10 py-6">
+                                            <span className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 px-4 py-1.5 rounded-xl text-xs font-black border border-blue-100 dark:border-blue-800/30">
+                                                {plato.unidades} <span className="opacity-60 text-[10px]">UDS</span>
+                                            </span>
+                                        </td>
+                                        <td className="px-10 py-6">
+                                            <span className="text-gray-900 dark:text-gray-100 font-black text-lg">
+                                                {plato.ingresos.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                            </span>
+                                        </td>
+                                        <td className="px-10 py-6 text-right">
+                                            <div className="flex items-center justify-end gap-3">
+                                                <div className="w-24 bg-gray-100 dark:bg-gray-700 rounded-full h-2 overflow-hidden hidden md:block">
+                                                    <div 
+                                                        className="h-full bg-emerald-500 rounded-full transition-all duration-1000"
+                                                        style={{ width: `${cuota}%` }}
+                                                    />
+                                                </div>
+                                                <span className="text-emerald-500 font-black text-sm min-w-[45px]">
+                                                    {cuota.toFixed(1)}%
+                                                </span>
+                                                <ChevronRight size={18} className="text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />
+                                            </div>
+                                        </td>
+                                    </AnimatedTableRow>
+                                );
+                            })}
                         </AnimatedTableBody>
                     </table>
                 </div>

@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import Navbar from './components/Navbar'
 import Productos from './pages/Productos'
 import Platos from './pages/Platos'
@@ -12,12 +13,22 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 
 function App() {
+  const location = useLocation()
+
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+      <div className="min-h-screen bg-gray-100 dark:bg-gray-900 overflow-x-hidden">
         <Navbar />
         <div className="container mx-auto px-4 py-8">
-          <Routes>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
+            >
+              <Routes location={location} key={location.pathname}>
             <Route path="/login" element={<Login />} />
             <Route 
               path="/" 
@@ -76,6 +87,8 @@ function App() {
               } 
             />
           </Routes>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </AuthProvider>

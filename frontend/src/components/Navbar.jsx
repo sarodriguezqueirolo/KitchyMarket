@@ -1,6 +1,9 @@
 import { Link, useLocation } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
+import logoLight from '../assets/logo_light.png'
+import logoDark from '../assets/logo_dark.png'
 
 function Navbar() {
     const location = useLocation()
@@ -34,11 +37,28 @@ function Navbar() {
     }
 
     return (
-        <nav className="bg-white dark:bg-gray-900 shadow-md dark:shadow-gray-900">
+        <motion.nav 
+            key={user ? 'logged-in' : 'logged-out'}
+            initial={user ? { x: -50, opacity: 0 } : { opacity: 1 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="bg-white dark:bg-gray-900 shadow-md dark:shadow-gray-900"
+        >
             <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-                <Link to="/" className="flex items-center gap-2">
-                    <span className="text-2xl">🍽️</span>
-                    <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 hidden sm:block">
+                <Link to="/" className="flex items-center gap-3">
+                    <div className="relative h-12 w-16 flex items-center justify-center overflow-hidden">
+                        <img 
+                            src={logoLight} 
+                            alt="Logo" 
+                            className="h-full w-full object-contain block dark:hidden transition-transform hover:scale-110" 
+                        />
+                        <img 
+                            src={logoDark} 
+                            alt="Logo" 
+                            className="h-full w-full object-contain hidden dark:block transition-transform hover:scale-110" 
+                        />
+                    </div>
+                    <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 hidden lg:block tracking-tight">
                         Inventario Gastronómico
                     </h1>
                 </Link>
@@ -103,7 +123,7 @@ function Navbar() {
                     )}
                 </div>
             </div>
-        </nav>
+        </motion.nav>
     )
 }
 

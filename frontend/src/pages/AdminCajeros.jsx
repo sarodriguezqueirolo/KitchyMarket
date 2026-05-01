@@ -1,7 +1,24 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { 
+    Users, 
+    UserPlus, 
+    Shield, 
+    User, 
+    ChevronRight, 
+    ChevronDown, 
+    Mail, 
+    Lock, 
+    X, 
+    Info, 
+    CheckCircle2,
+    Monitor,
+    Layers
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { adminCajerosService } from '../services/api';
+import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
+import AlertModal from '../components/AlertModal';
 
 export default function AdminCajeros() {
     const { token } = useAuth();
@@ -13,6 +30,7 @@ export default function AdminCajeros() {
     const [selectedManager, setSelectedManager] = useState(null);
     const [newEmail, setNewEmail] = useState('');
     const [newPassword, setNewPassword] = useState('');
+    const [error, setError] = useState(null);
 
     useEffect(() => {
         if (!token) {
@@ -47,11 +65,11 @@ export default function AdminCajeros() {
     };
 
     const getIndicadorColor = (activos, max) => {
-        if (max === 0) return 'bg-gray-300';
+        if (max === 0) return 'bg-gray-100 text-gray-400';
         const porcentaje = activos / max;
-        if (porcentaje >= 1) return 'bg-red-500';
-        if (porcentaje >= 0.75) return 'bg-orange-500';
-        return 'bg-green-500';
+        if (porcentaje >= 1) return 'bg-red-50 text-red-600 border-red-100';
+        if (porcentaje >= 0.75) return 'bg-orange-50 text-orange-600 border-orange-100';
+        return 'bg-emerald-50 text-emerald-600 border-emerald-100';
     };
 
     const getIndicadorTexto = (activos, max) => {
@@ -82,157 +100,205 @@ export default function AdminCajeros() {
             setShowModal(false);
             fetchManagers();
         } catch (err) {
-            alert(err.response?.data?.detail || 'Error al crear cajero');
+            setError(err.response?.data?.detail || 'Error al crear cajero');
         }
     };
 
-    if (loading) return <div className="p-4">Cargando...</div>;
+    if (loading) return <div className="p-8 text-center text-gray-500 font-medium italic">Cargando gestión de cajeros...</div>;
 
     return (
-        <div className="p-4">
-            <div className="flex justify-between items-center mb-4">
-                <h1 className="text-2xl font-bold">Gestión de Cajeros</h1>
+        <div className="max-w-7xl mx-auto space-y-8">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+                        <Monitor className="text-emerald-600" size={36} />
+                        Cajeros (Global)
+                    </h1>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Control administrativo de terminales por manager</p>
+                </div>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="min-w-full bg-white dark:bg-gray-800 rounded-lg">
-                    <thead>
-                        <tr className="bg-gray-100 dark:bg-gray-700">
-                            <th className="px-4 py-2 text-left">Manager</th>
-                            <th className="px-4 py-2 text-left">Plan</th>
-                            <th className="px-4 py-2 text-left">Cajeros</th>
-                            <th className="px-4 py-2 text-left">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {managers.map((manager) => (
-                            <>
-                                <tr key={manager.manager_id} className="border-t dark:border-gray-700">
-                                    <td className="px-4 py-3">{manager.manager_email}</td>
-                                    <td className="px-4 py-3">
-                                        <span className="px-2 py-1 rounded text-sm bg-gray-100 dark:bg-gray-700">
-                                            {manager.plan_nombre || 'Sin plan'}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex items-center gap-2">
-                                            <span className={`px-2 py-1 rounded text-sm text-white ${getIndicadorColor(manager.cajeros_activos, manager.max_cajeros)}`}>
-                                                {getIndicadorTexto(manager.cajeros_activos, manager.max_cajeros)}
+            {/* Managers Table */}
+            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-[2rem]">
+                <div className="overflow-x-auto">
+                    <table className="w-full">
+                        <thead>
+                            <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><User size={12}/> Manager / Propietario</div>
+                                </th>
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><Layers size={12}/> Plan</div>
+                                </th>
+                                <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    <div className="flex items-center gap-2"><Monitor size={12}/> Capacidad</div>
+                                </th>
+                                <th className="px-8 py-5 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <AnimatedTableBody>
+                            {[...managers].sort((a, b) => a.manager_id - b.manager_id).map((manager) => (
+                                <React.Fragment key={manager.manager_id}>
+                                    <AnimatedHoverRow className="group border-b border-gray-50 dark:border-gray-700/50 last:border-none">
+                                        <td className="px-8 py-6">
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    onClick={() => fetchCajeros(manager.manager_id)}
+                                                    className="p-1 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-400 hover:text-emerald-600 transition-colors"
+                                                >
+                                                    {cajerosExpanded[manager.manager_id] ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                </button>
+                                                <span className="font-black text-gray-900 dark:text-gray-100">{manager.manager_email}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-600 border border-indigo-100">
+                                                {manager.plan_nombre || 'Sin plan'}
                                             </span>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <button
-                                            onClick={() => fetchCajeros(manager.manager_id)}
-                                            className="text-blue-600 hover:text-blue-800 text-sm mr-3"
-                                        >
-                                            Ver cajeros
-                                        </button>
-                                        <button
-                                            onClick={() => abrirModal(manager)}
-                                            disabled={!puedeCrear(manager)}
-                                            className={`text-sm ${puedeCrear(manager) ? 'text-green-600 hover:text-green-800' : 'text-gray-400 cursor-not-allowed'}`}
-                                        >
-                                            Añadir cajero
-                                        </button>
-                                    </td>
-                                </tr>
-                                {cajerosExpanded[manager.manager_id] && (
-                                    <tr key={`${manager.manager_id}-expand`} className="bg-gray-50 dark:bg-gray-900">
-                                        <td colSpan={4} className="px-4 py-3">
-                                            <table className="min-w-full">
-                                                <thead>
-                                                    <tr className="text-left text-sm text-gray-500">
-                                                        <th className="pb-2">Email del cajero</th>
-                                                        <th className="pb-2">Estado</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
+                                        </td>
+                                        <td className="px-8 py-6">
+                                            <div className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black border ${getIndicadorColor(manager.cajeros_activos, manager.max_cajeros)}`}>
+                                                {getIndicadorTexto(manager.cajeros_activos, manager.max_cajeros)}
+                                            </div>
+                                        </td>
+                                        <td className="px-8 py-6 text-right">
+                                            <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button
+                                                    onClick={() => abrirModal(manager)}
+                                                    disabled={!puedeCrear(manager)}
+                                                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                                                        puedeCrear(manager) 
+                                                            ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white' 
+                                                            : 'bg-gray-50 text-gray-300 cursor-not-allowed'
+                                                    }`}
+                                                >
+                                                    <UserPlus size={14} />
+                                                    NUEVO CAJERO
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </AnimatedHoverRow>
+                                    
+                                    {cajerosExpanded[manager.manager_id] && (
+                                        <AnimatedHoverRow className="bg-gray-50/30 dark:bg-gray-800/20 border-b border-gray-50 dark:border-gray-700/30">
+                                            <td colSpan={4} className="px-8 py-4">
+                                                <div className="pl-12 space-y-3">
                                                     {cajerosExpanded[manager.manager_id].length === 0 ? (
-                                                        <tr>
-                                                            <td colSpan={2} className="py-2 text-gray-500">
-                                                                No hay cajeros asignados
-                                                            </td>
-                                                        </tr>
+                                                        <div className="flex items-center gap-2 text-gray-400 text-xs italic py-2">
+                                                            <Info size={14} />
+                                                            No hay cajeros asignados a este manager
+                                                        </div>
                                                     ) : (
-                                                        cajerosExpanded[manager.manager_id].map((cajero) => (
-                                                            <tr key={cajero.id}>
-                                                                <td className="py-2">{cajero.email}</td>
-                                                                <td className="py-2">
-                                                                    <span className={`px-2 py-1 rounded text-xs ${cajero.esta_activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                            {cajerosExpanded[manager.manager_id].map((cajero) => (
+                                                                <div key={cajero.id} className="flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                                                                    <div className="flex items-center gap-3">
+                                                                        <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600">
+                                                                            <Monitor size={16} />
+                                                                        </div>
+                                                                        <div>
+                                                                            <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{cajero.email}</p>
+                                                                            <p className="text-[9px] font-black text-gray-400 uppercase">Terminal Activo</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${cajero.esta_activo ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                                                                         {cajero.esta_activo ? 'Activo' : 'Inactivo'}
                                                                     </span>
-                                                                </td>
-                                                            </tr>
-                                                        ))
+                                                                </div>
+                                                            ))}
+                                                        </div>
                                                     )}
-                                                </tbody>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                )}
-                            </>
-                        ))}
-                        {managers.length === 0 && (
-                            <tr>
-                                <td colSpan={4} className="px-4 py-4 text-center text-gray-500">
-                                    No hay managers registrados
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+                                                </div>
+                                            </td>
+                                        </AnimatedHoverRow>
+                                    )}
+                                </React.Fragment>
+                            ))}
+                        </AnimatedTableBody>
+                    </table>
+                </div>
+            </AnimatedCard>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg w-96">
-                        <h2 className="text-xl font-bold mb-4">
-                            Crear Cajero para {selectedManager?.manager_email}
-                        </h2>
-                        <form onSubmit={crearCajero}>
-                            <div className="mb-4">
-                                <label htmlFor="email" className="block mb-1">Email</label>
+                <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+                    <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] w-full max-w-md shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-5">
+                            <Monitor size={100} className="text-emerald-600" />
+                        </div>
+
+                        <div className="flex justify-between items-center mb-8 relative z-10">
+                            <div>
+                                <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-2">
+                                    <UserPlus className="text-emerald-600" />
+                                    Nuevo Cajero
+                                </h2>
+                                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">Asignado a: {selectedManager?.manager_email}</p>
+                            </div>
+                            <button onClick={() => setShowModal(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={crearCajero} className="space-y-6 relative z-10">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Mail size={10} /> Email del Terminal
+                                </label>
                                 <input
-                                    id="email"
                                     type="email"
                                     value={newEmail}
                                     onChange={(e) => setNewEmail(e.target.value)}
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-emerald-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    placeholder="cajero@negocio.com"
                                     required
                                 />
                             </div>
-                            <div className="mb-4">
-                                <label htmlFor="password" className="block mb-1">Contraseña</label>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Lock size={10} /> Contraseña
+                                </label>
                                 <input
-                                    id="password"
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full border rounded px-3 py-2"
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-emerald-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    placeholder="••••••••"
                                     minLength={4}
                                     required
                                 />
                             </div>
-                            <div className="flex justify-end gap-2">
+
+                            <div className="pt-4 flex gap-3">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black shadow-lg shadow-emerald-100 dark:shadow-none hover:bg-emerald-700 transition-all active:scale-[0.98]"
+                                >
+                                    CREAR TERMINAL
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 border rounded"
+                                    className="px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 transition-all"
                                 >
-                                    Cancelar
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-                                >
-                                    Crear
+                                    SALIR
                                 </button>
                             </div>
                         </form>
-                    </div>
+                    </AnimatedCard>
                 </div>
             )}
+
+            <AlertModal
+                isOpen={!!error}
+                onClose={() => setError(null)}
+                title="Error en Cajeros"
+                message={error}
+                type="error"
+            />
         </div>
     );
 }
