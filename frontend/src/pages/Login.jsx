@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
-import { Box } from 'lucide-react';
+import { Box, AlertTriangle } from 'lucide-react';
 
 function Login() {
     const [email, setEmail] = useState('');
@@ -31,14 +31,22 @@ function Login() {
         <div className="min-h-[80vh] flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
-                animate={loading ? {
+                animate={error ? {
+                    x: [0, -10, 10, -10, 10, 0],
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    transition: { duration: 0.4 }
+                } : (loading ? {
                     y: -100,
                     scale: 1.02,
+                    opacity: 1,
                     transition: { type: "spring", stiffness: 300, damping: 15 }
                 } : {
                     opacity: 1,
-                    y: 0
-                }}
+                    y: 0,
+                    scale: 1
+                })}
                 transition={{ duration: 0.6, ease: "easeOut" }}
                 className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
             >
@@ -81,7 +89,8 @@ function Login() {
                                 exit={{ opacity: 0, x: 10 }}
                                 className="text-red-500 mt-2 font-bold flex items-center justify-center gap-2"
                             >
-                                <span className="text-xl">⚠️</span> Ingrese su contraseña o usuario correctamente
+                                <AlertTriangle size={18} className="text-red-500 animate-pulse" />
+                                Ingrese su contraseña o usuario correctamente
                             </motion.p>
                         ) : (
                             <motion.p
