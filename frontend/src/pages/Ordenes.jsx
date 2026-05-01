@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { adminService } from '../services/api'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import { Filter, X, RefreshCw, FileSpreadsheet } from 'lucide-react'
@@ -18,6 +20,17 @@ function Ordenes() {
         handleDateChange,
         resetFiltros
     } = useOrdenesFilters()
+    const { user } = useAuth()
+    const [managers, setManagers] = useState([])
+    const [selectedManager, setSelectedManager] = useState('')
+
+    useEffect(() => {
+        if (user?.rol === 'admin') {
+            adminService.listarArbol().then(res => {
+                setManagers(res.data.filter(m => m.id !== null))
+            })
+        }
+    }, [user])
 
     const {
         ordenes,
@@ -26,7 +39,7 @@ function Ordenes() {
         cargarDatos,
         handlePagarOrden,
         handleCancelarOrden
-    } = useOrdenes(filterStatus, filterDates)
+    } = useOrdenes(filterStatus, filterDates, selectedManager)
 
     const {
         showForm,
@@ -192,6 +205,22 @@ function Ordenes() {
                     <Filter size={18} className="text-gray-400" />
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtros:</span>
                 </div>
+
+                {/* Filtro de Manager (Solo para Admin) */}
+                {user?.rol === 'admin' && (
+                    <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/30 p-1.5 px-3 rounded-xl border border-indigo-100 dark:border-indigo-800">
+                        <select
+                            value={selectedManager}
+                            onChange={(e) => setSelectedManager(e.target.value)}
+                            className="bg-transparent border-none text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer min-w-[150px]"
+                        >
+                            <option value="">Todos los managers</option>
+                            {managers.map(m => (
+                                <option key={m.id} value={m.id}>{m.email}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
 
                 {/* Filtro de Estado */}
                 <div className="flex items-center gap-2">

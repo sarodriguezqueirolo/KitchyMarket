@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ordenesService, platosService } from '../services/api';
 
-const useOrdenes = (filterStatus, filterDates) => {
+const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
     const [ordenes, setOrdenes] = useState([]);
     const [platos, setPlatos] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -13,9 +13,10 @@ const useOrdenes = (filterStatus, filterDates) => {
                 ordenesService.listar(
                     filterStatus || undefined,
                     filterDates.inicio || undefined,
-                    filterDates.fin || undefined
+                    filterDates.fin || undefined,
+                    selectedManager === '' ? null : selectedManager
                 ),
-                platosService.listar()
+                platosService.listar(selectedManager === '' ? null : selectedManager)
             ]);
             setOrdenes(ordenesRes.data);
             setPlatos(platosRes.data);

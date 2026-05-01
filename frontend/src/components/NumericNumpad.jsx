@@ -41,7 +41,10 @@ const NumericNumpad = ({ initialValue, onConfirm, onCancel, label = "Ingresar Va
             if (e.key >= '0' && e.key <= '9') addDigit(e.key);
             if (e.key === '.' || e.key === ',') addDigit('.');
             if (e.key === 'Backspace') handleBackspace();
-            if (e.key === 'Enter') handleConfirm();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleConfirm();
+            }
             if (e.key === 'Escape') onCancel();
         };
         globalThis.window.addEventListener('keydown', handleKeyDown);

@@ -17,8 +17,11 @@ import {
     Package,
     DollarSign,
     ChevronRight,
-    ArrowUpRight
+    ArrowUpRight,
+    Users
 } from 'lucide-react';
+import { adminService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
 
@@ -48,23 +51,36 @@ const Dashboard = () => {
         platos_disponibles: []
     });
 
+    const { user } = useAuth();
+    const [managers, setManagers] = useState([]);
+    const [selectedManager, setSelectedManager] = useState('');
+
+    useEffect(() => {
+        if (user?.rol === 'admin') {
+            adminService.listarArbol().then(res => {
+                setManagers(res.data.filter(m => m.id !== null));
+            });
+        }
+    }, [user]);
+
     const fetchData = useCallback(async (overrideDates) => {
         const targetDates = overrideDates || dates;
 
         try {
             const response = await ordenesService.reportes(
                 targetDates.inicio,
-                targetDates.fin
+                targetDates.fin,
+                selectedManager === '' ? null : selectedManager
             );
             setData(response.data);
         } catch (err) {
             console.error(err);
         }
-    }, [dates]);
+    }, [dates, selectedManager]);
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [fetchData]);
 
     const handleDateChange = (campo, valor) => {
         setDates(prev => ({ ...prev, [campo]: valor }));
@@ -97,14 +113,31 @@ const Dashboard = () => {
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Visualiza el rendimiento de tus ventas</p>
                 </div>
 
-                <DateRangeFilter
-                    inicio={dates.inicio}
-                    fin={dates.fin}
-                    onChange={handleDateChange}
-                    onGenerar={handleGenerarReporte}
-                    variant="white"
-                    showButton={true}
-                />
+                <div className="flex flex-wrap items-center gap-4">
+                    {user?.rol === 'admin' && (
+                        <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1.5 px-3 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                            <Users size={16} className="text-gray-400" />
+                            <select
+                                value={selectedManager}
+                                onChange={(e) => setSelectedManager(e.target.value)}
+                                className="bg-transparent border-none text-sm font-bold text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer min-w-[150px]"
+                            >
+                                <option value="">Todos los managers</option>
+                                {managers.map(m => (
+                                    <option key={m.id} value={m.id}>{m.email}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    <DateRangeFilter
+                        inicio={dates.inicio}
+                        fin={dates.fin}
+                        onChange={handleDateChange}
+                        onGenerar={handleGenerarReporte}
+                        variant="white"
+                        showButton={true}
+                    />
+                </div>
             </div>
 
             {/* Stats Grid */}

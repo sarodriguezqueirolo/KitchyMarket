@@ -26,7 +26,8 @@ router = APIRouter(
 async def listar_productos(
     db: SessionDep, 
     user: Annotated[Usuario, Depends(get_current_user)],
-    stock_group_id: Optional[int] = Query(None)
+    stock_group_id: Optional[int] = Query(None),
+    manager_id: Optional[int] = Query(None)
 ):
     """Retorna todos los productos del inventario."""
     query = select(Producto)
@@ -34,6 +35,9 @@ async def listar_productos(
     # 🔒 Managers only see their own products
     if user.rol == "manager":
         query = query.where(Producto.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id is not None:
+        # Admins can filter by manager
+        query = query.where(Producto.created_by_id == manager_id)
 
     if stock_group_id is not None:
         query = query.where(Producto.stock_group_id == stock_group_id)

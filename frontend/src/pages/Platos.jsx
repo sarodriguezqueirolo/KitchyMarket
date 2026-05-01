@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import usePlatos from '../hooks/usePlatos'
@@ -14,8 +15,13 @@ function Platos() {
         cargarDatos,
         handleEliminar,
         handleReactivar,
-        handleRemoverDeVista
+        handleRemoverDeVista,
+        handleEliminarFisico,
+        managers,
+        selectedManager,
+        setSelectedManager
     } = usePlatos()
+    const { user } = useAuth()
 
     const {
         form,
@@ -32,7 +38,7 @@ function Platos() {
         handleEditar,
         ejecutarGuardado,
         resetForm
-    } = usePlatoForm(productos, cargarDatos)
+    } = usePlatoForm(productos, cargarDatos, selectedManager)
 
     // Estado para el acordeón
     const [expandedId, setExpandedId] = useState(null)
@@ -41,6 +47,7 @@ function Platos() {
     const [numpad, setNumpad] = useState({
         isOpen: false,
         index: null,
+        field: null,
         label: '',
         value: 0
     })
@@ -49,13 +56,13 @@ function Platos() {
     const getConversionHint = (ing) => _getConversionHint(ing, productos)
 
     // Funciones del NumPad
-    const abrirNumpad = (index, label, value) => {
-        setNumpad({ isOpen: true, index, label, value })
+    const abrirNumpad = (index, label, value, field = null) => {
+        setNumpad({ isOpen: true, index, label, value, field })
     }
 
     const confirmarNumpad = (nuevoValor) => {
-        if (numpad.field === 'precio_venta' || numpad.field === 'nombre') {
-            setForm(prev => ({ ...prev, [numpad.field]: nuevoValor }))
+        if (numpad.field === 'precio_venta') {
+            setForm(prev => ({ ...prev, precio_venta: nuevoValor }))
         } else {
             actualizarIngrediente(numpad.index, 'cantidad', nuevoValor)
         }
@@ -71,20 +78,46 @@ function Platos() {
     return (
         <div className="max-w-6xl mx-auto">
             {/* Cabecera */}
-            <div className="flex justify-between items-center mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                 <div>
                     <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100">Recetario de Platos</h2>
                     <p className="text-gray-500 dark:text-gray-400 text-sm">Gestiona tus platos y la composición de sus recetas.</p>
                 </div>
-                <button
-                    onClick={() => {
-                        if (showForm) resetForm()
-                        else setShowForm(true)
-                    }}
-                    className={`${showForm ? 'bg-gray-500' : 'bg-blue-600'} text-white px-5 py-2.5 rounded-xl font-semibold shadow-sm hover:opacity-90 transition-all`}
-                >
-                    {showForm ? 'Cancelar' : '+ Crear Nuevo Plato'}
-                </button>
+                
+                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    {user?.rol === 'admin' && (
+                        <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1.5 px-3 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                            <span className="text-xs font-bold text-gray-400 uppercase">Filtrar por:</span>
+                            <select
+                                value={selectedManager}
+                                onChange={(e) => setSelectedManager(e.target.value)}
+                                className="bg-transparent border-none text-sm font-bold text-blue-600 dark:text-blue-400 outline-none cursor-pointer min-w-[150px]"
+                            >
+                                <option value="">Todos los managers</option>
+                                {managers.map(m => (
+                                    <option key={m.id} value={m.id}>{m.email}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    <button
+                        onClick={() => {
+                            if (showForm) resetForm()
+                            else setShowForm(true)
+                        }}
+                        className={`${showForm ? 'bg-gray-500' : 'bg-blue-600'} text-white px-5 py-2.5 rounded-xl font-semibold shadow-sm hover:opacity-90 transition-all flex items-center gap-2`}
+                    >
+                        {showForm ? 'Cancelar' : (
+                            <>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                                </svg>
+                                Crear Nuevo Plato
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
 
             {/* Formulario */}
@@ -112,8 +145,8 @@ function Platos() {
                             <button
                                 id="plato_precio_venta"
                                 type="button"
-                                onClick={() => abrirNumpad(0, 'precio_venta', form.precio_venta)}
-                                className="w-full border-2 border-green-100 dark:border-green-900 rounded-xl px-4 py-3 bg-green-50/20 dark:bg-green-900/20 cursor-pointer hover:border-green-500 transition-all font-mono font-bold text-green-700 dark:text-green-400 text-lg"
+                                onClick={() => abrirNumpad(0, 'Precio de Venta', form.precio_venta, 'precio_venta')}
+                                className="w-full border-2 border-green-100 dark:border-green-900 rounded-xl px-4 py-3 bg-green-50/20 dark:bg-green-900/20 cursor-pointer hover:border-green-500 transition-all font-mono font-bold text-green-700 dark:text-green-400 text-lg text-left"
                             >
                                 {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                             </button>
@@ -132,12 +165,12 @@ function Platos() {
                             </button>
                         </div>
 
-                        {form.ingredientes.map((ing) => (
-                            <div key={ing.producto_id} className="flex flex-col gap-1 mb-3">
+                        {form.ingredientes.map((ing, index) => (
+                            <div key={index} className="flex flex-col gap-1 mb-3">
                                 <div className="flex gap-3 items-center">
                                     <select
                                         value={ing.producto_id}
-                                        onChange={(e) => actualizarIngrediente(idx, 'producto_id', e.target.value)}
+                                        onChange={(e) => actualizarIngrediente(index, 'producto_id', e.target.value)}
                                         className="flex-1 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 focus:border-blue-500 outline-none text-gray-900 dark:text-gray-100"
                                         required
                                     >
@@ -152,7 +185,7 @@ function Platos() {
                                         type="button"
                                         onClick={() => {
                                             const p = productos.find(x => x.id === ing.producto_id)
-                                            abrirNumpad(index, p ? p.nombre : 'Ingrediente', ing.cantidad)
+                                            abrirNumpad(index, p ? p.nombre : 'Cantidad', ing.cantidad)
                                         }}
                                         className="w-28 bg-white dark:bg-gray-700 border-2 border-gray-100 dark:border-gray-600 rounded-lg px-3 py-2.5 cursor-pointer hover:border-blue-500 font-mono font-bold text-gray-700 dark:text-gray-300 text-center"
                                     >
@@ -211,7 +244,7 @@ function Platos() {
             {/* Listado de Platos */}
             <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
                 {platos.map((plato) => {
-                    const tieneIngredientesInactivos = plato.ingredientes.some(i => !i.producto.esta_activo);
+                    const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
                     const estaInactivo = !plato.esta_activo;
                     // Extracted class computation using if/else to avoid nested ternaries
                     let cardClass;
@@ -255,6 +288,15 @@ function Platos() {
                                                 >
                                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                    </svg>
+                                                </button>
+                                                <button
+                                                    onClick={() => handleEliminarFisico(plato.id)}
+                                                    className="p-2 text-red-700 hover:bg-red-100/50 dark:hover:bg-red-900/30 rounded-lg transition-colors duration-200"
+                                                    title="Eliminar permanentemente"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                     </svg>
                                                 </button>
                                                 <button
@@ -303,13 +345,13 @@ function Platos() {
                                         <div className="border-t border-gray-100 dark:border-gray-700 pt-4">
                                             <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Ingredientes</h4>
                                             <ul className="space-y-2">
-                                                {plato.ingredientes.map((i, idx) => (
-                                                    <li key={i.producto.id} className="flex justify-between text-sm">
+                                                {(plato.ingredientes || []).map((i, idx) => (
+                                                    <li key={i.id || idx} className="flex justify-between text-sm">
                                                         <span className="text-gray-600 dark:text-gray-400">
-                                                            {i.producto.esta_activo ? '•' : '🚨'} {i.producto.nombre}
+                                                            {(i.producto && i.producto.esta_activo) ? '•' : '🚨'} {i.producto ? i.producto.nombre : 'Producto eliminado'}
                                                         </span>
                                                         <span className="font-bold text-gray-800 dark:text-gray-200">
-                                                            {i.cantidad} {i.unidad_receta || i.producto.unidad}
+                                                            {i.cantidad} {i.unidad_receta || (i.producto ? i.producto.unidad : '')}
                                                         </span>
                                                     </li>
                                                 ))}
@@ -352,7 +394,18 @@ function Platos() {
                 })}
                 {platos.length === 0 && (
                     <div className="col-span-full bg-white dark:bg-gray-800 p-12 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 text-center">
-                        <p className="text-gray-400">Aún no has registrado ningún plato en tu menú.</p>
+                        <p className="text-gray-400 mb-4">Aún no hay platos que mostrar con los filtros actuales.</p>
+                        {localStorage.getItem('platos_removidos') && (
+                            <button 
+                                onClick={() => {
+                                    localStorage.removeItem('platos_removidos');
+                                    window.location.reload();
+                                }}
+                                className="text-blue-500 hover:underline font-bold"
+                            >
+                                Reestablecer todos los platos ocultos
+                            </button>
+                        )}
                     </div>
                 )}
             </AnimatedList>

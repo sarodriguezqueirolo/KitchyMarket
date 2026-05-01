@@ -68,6 +68,7 @@ class PlatoCreate(BaseModel):
     nombre: str
     precio_venta: float = Field(gt=0, description="El precio de venta debe ser mayor a 0")
     ingredientes: List[IngredienteReceta]
+    created_by_id: Optional[int] = None
 
 class PlatoUpdate(BaseModel):
     """Esquema para actualizar un plato y su receta. Los campos son opcionales."""
@@ -82,6 +83,7 @@ class PlatoOut(BaseModel):
     nombre: str
     precio_venta: float
     esta_activo: bool
+    created_by_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
 
@@ -172,6 +174,7 @@ class UsuarioCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=4, description="Contraseña mínima 4 caracteres")
     rol: str = Field(default="cajero", description="Rol del usuario")
+    plan_id: Optional[int] = None
 
 
 class UsuarioUpdatePlan(BaseModel):

@@ -3,6 +3,7 @@ import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
+import useNumpad from '../hooks/useNumpad'
 import { formatear } from '../utils/conversiones'
 import { AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
 function Productos() {
@@ -15,7 +16,11 @@ function Productos() {
         handleReactivar,
         stockGroups,
         selectedStockGroup,
-        setSelectedStockGroup
+        setSelectedStockGroup,
+        selectedManager,
+        setSelectedManager,
+        managers,
+        loadingManagers
     } = useProductos()
 
     const {
@@ -29,22 +34,11 @@ function Productos() {
         resetForm
     } = useProductoForm(cargarProductos)
 
-    // Estados para el NumPad
-    const [numpad, setNumpad] = useState({
-        isOpen: false,
-        field: null,
-        label: '',
-        value: 0
-    })
-
-    // Funciones del NumPad
-    const abrirNumpad = (field, label, value) => {
-        setNumpad({ isOpen: true, field, label, value })
-    }
+    const { numpad, abrirNumpad, cerrarNumpad } = useNumpad();
 
     const confirmarNumpad = (nuevoValor) => {
         setForm(prev => ({ ...prev, [numpad.field]: nuevoValor }))
-        setNumpad({ ...numpad, isOpen: false })
+        cerrarNumpad()
     }
 
     const getProductoStatus = (producto) => {
@@ -92,6 +86,20 @@ function Productos() {
                         </option>
                     ))}
                 </select>
+                {managers && managers.length > 0 && (
+                    <select
+                        value={selectedManager}
+                        onChange={(e) => setSelectedManager(e.target.value)}
+                        className="w-full md:w-64 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    >
+                        <option value="">Todos los managers</option>
+                        {managers.map(m => (
+                            <option key={m.id} value={m.id}>
+                                {m.email}
+                            </option>
+                        ))}
+                    </select>
+                )}
             </div>
 
             {/* Formulario de Producto */}
@@ -276,13 +284,13 @@ function Productos() {
             {/* Modal de Teclado Numérico */}
             <NumpadModal
                 isOpen={numpad.isOpen}
-                onClose={() => setNumpad({ ...numpad, isOpen: false })}
+                onClose={cerrarNumpad}
             >
                 <NumericNumpad
                     initialValue={numpad.value}
                     label={numpad.label}
                     onConfirm={confirmarNumpad}
-                    onCancel={() => setNumpad({ ...numpad, isOpen: false })}
+                    onCancel={cerrarNumpad}
                 />
             </NumpadModal>
         </div>

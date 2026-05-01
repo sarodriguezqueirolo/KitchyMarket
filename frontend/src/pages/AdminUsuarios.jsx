@@ -11,6 +11,7 @@ export default function AdminUsuarios() {
     const [showModal, setShowModal] = useState(false);
     const [newEmail, setNewEmail] = useState('');
     const [newPassword, setNewPassword] = useState('');
+    const [newPlanId, setNewPlanId] = useState('');
     const [loading, setLoading] = useState(true);
     const [expandedManagers, setExpandedManagers] = useState({});
 
@@ -42,11 +43,13 @@ export default function AdminUsuarios() {
         try {
             await adminService.crearManager({
                 email: newEmail,
-                password: newPassword
+                password: newPassword,
+                plan_id: newPlanId ? Number.parseInt(newPlanId) : null
             });
             setShowModal(false);
             setNewEmail('');
             setNewPassword('');
+            setNewPlanId('');
             fetchData();
         } catch (err) {
             alert(err.response?.data?.detail || 'Error al crear manager');
@@ -237,6 +240,22 @@ export default function AdminUsuarios() {
                                     minLength={4}
                                     required
                                 />
+                            </div>
+                            <div className="mb-4">
+                                <label htmlFor="plan" className="block mb-1">Plan Inicial (Opcional)</label>
+                                <select
+                                    id="plan"
+                                    value={newPlanId}
+                                    onChange={(e) => setNewPlanId(e.target.value)}
+                                    className="w-full border rounded px-3 py-2"
+                                >
+                                    <option value="">Sin plan</option>
+                                    {planes.map(plan => (
+                                        <option key={plan.id} value={plan.id}>
+                                            {plan.nombre} ({plan.max_cajeros} cajeros)
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                             <div className="flex justify-end gap-2">
                                 <button

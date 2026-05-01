@@ -49,6 +49,15 @@ api.interceptors.response.use(
 
 // SERVICIOS ESPECÍFICOS
 
+const createCrudService = (endpoint) => ({
+    listar: (params) => api.get(`/${endpoint}/`, { params }),
+    obtener: (id) => api.get(`/${endpoint}/${id}`),
+    crear: (data) => api.post(`/${endpoint}/`, data),
+    actualizar: (id, data) => api.patch(`/${endpoint}/${id}`, data),
+    eliminar: (id) => api.delete(`/${endpoint}/${id}`),
+    eliminarFisico: (id) => api.delete(`/${endpoint}/${id}/hard`)
+});
+
 export const authService = {
     login: async (email, password) => {
         // OAuth2 espera los datos en formato FormData (no JSON directo)
@@ -60,42 +69,46 @@ export const authService = {
 }
 
 export const productosService = {
-    listar: (stockGroupId = null) => {
+    ...createCrudService('productos'),
+    listar: (stockGroupId = null, managerId = null) => {
         const params = {};
         if (stockGroupId !== null && stockGroupId !== '' && stockGroupId !== undefined) {
             params.stock_group_id = stockGroupId;
         }
+        if (managerId !== null && managerId !== '' && managerId !== undefined) {
+            params.manager_id = managerId;
+        }
         return api.get('/productos/', { params });
     },
-    obtener: (id) => api.get(`/productos/${id}`),
-    crear: (data) => api.post('/productos/', data),
-    actualizar: (id, data) => api.patch(`/productos/${id}`, data),
-    eliminar: (id) => api.delete(`/productos/${id}`),
-    eliminarFisico: (id) => api.delete(`/productos/${id}/hard`),
     obtenerStockGroups: () => api.get('/productos/stock-groups')
 }
 
 export const platosService = {
-    listar: () => api.get('/platos/'),
-    obtener: (id) => api.get(`/platos/${id}`),
-    crear: (data) => api.post('/platos/', data),
-    actualizar: (id, data) => api.patch(`/platos/${id}`, data),
-    eliminar: (id) => api.delete(`/platos/${id}`)
+    ...createCrudService('platos'),
+    listar: (managerId = null) => {
+        const params = {};
+        if (managerId !== null && managerId !== '' && managerId !== undefined) {
+            params.manager_id = managerId;
+        }
+        return api.get('/platos/', { params });
+    }
 }
 
 export const ordenesService = {
-    listar: (status, fechaInicio, fechaFin) => api.get('/ordenes/', {
-        params: { status, fecha_inicio: fechaInicio, fecha_fin: fechaFin }
-    }),
-    crear: (data) => api.post('/ordenes/', data),
-    actualizar: (id, data) => api.patch(`/ordenes/${id}`, data),
-    eliminar: (id) => api.delete(`/ordenes/${id}`),
+    ...createCrudService('ordenes'),
+    listar: (status, fechaInicio, fechaFin, managerId = null) => {
+        const params = { status, fecha_inicio: fechaInicio, fecha_fin: fechaFin };
+        if (managerId) params.manager_id = managerId;
+        return api.get('/ordenes/', { params });
+    },
     pagar: (id) => api.patch(`/ordenes/${id}/pagar`),
     cancelar: (id) => api.patch(`/ordenes/${id}/cancelar`),
     // Use params object instead of string interpolation to prevent request-forgery (S8476)
-    reportes: (fechaInicio, fechaFin) => api.get('/ordenes/reportes', {
-        params: { fecha_inicio: fechaInicio, fecha_fin: fechaFin }
-    })
+    reportes: (fechaInicio, fechaFin, managerId = null) => {
+        const params = { fecha_inicio: fechaInicio, fecha_fin: fechaFin };
+        if (managerId) params.manager_id = managerId;
+        return api.get('/ordenes/reportes', { params });
+    }
 }
 
 export const adminService = {

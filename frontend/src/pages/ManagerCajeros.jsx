@@ -54,10 +54,12 @@ export default function ManagerCajeros() {
 
     const toggleActivo = async (id, estaActivo) => {
         try {
-            await managerService.toggleActivo(id, !estaActivo);
+            await managerService.toggleActivo(id, estaActivo);
             fetchData();
+            alert(`Cajero ${estaActivo ? 'activado' : 'desactivado'} correctamente`);
         } catch (err) {
             console.error('Error toggling status:', err);
+            alert(`Error: ${err.response?.data?.detail || err.message}`);
         }
     };
 

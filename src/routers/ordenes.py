@@ -112,10 +112,28 @@ async def listar_ordenes(
     user: Annotated[Usuario, Depends(get_current_user)],
     status: Optional[str] = None,
     fecha_inicio: Optional[date] = None,
-    fecha_fin: Optional[date] = None
+    fecha_fin: Optional[date] = None,
+    manager_id: Optional[int] = None
 ):
     query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
     query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
+
+    # Filtrado Multi-tenant
+    if user.rol == "manager":
+        # Ver sus propias órdenes y las de sus cajeros
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [user.id] + [r for r in cajeros_res.scalars().all()]
+        query = query.where(Orden.created_by_id.in_(ids_permitidos))
+    elif user.rol == "cajero":
+        # Ver solo sus propias órdenes (o las de su manager si se prefiere, pero por ahora solo propias)
+        query = query.where(Orden.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id is not None:
+        # Admin filtrando por un manager específico
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [manager_id] + [r for r in cajeros_res.scalars().all()]
+        query = query.where(Orden.created_by_id.in_(ids_permitidos))
 
     result = await db.execute(query.order_by(Orden.creado_en.desc()))
     return result.scalars().all()
@@ -146,8 +164,12 @@ async def crear_orden(
     await _aplicar_stock(db, acumulador)
 
     total = sum(d.cantidad * d.precio_unitario for d in detalles)
-
-    orden = Orden(status="pending", total=total)
+    
+    orden = Orden(
+        status="pending", 
+        total=total,
+        created_by_id=user.id
+    )
     orden.items = detalles
 
     db.add(orden)
@@ -170,12 +192,13 @@ async def obtener_reportes(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)],
     fecha_inicio: Optional[date] = None,
-    fecha_fin: Optional[date] = None
+    fecha_fin: Optional[date] = None,
+    manager_id: Optional[int] = None
 ):
     desde = fecha_inicio or date.today()
     hasta = fecha_fin or date.today()
 
-    resultado = await db.execute(
+    base_query = (
         select(
             func.date(Orden.creado_en).label("dia"),
             Plato.nombre.label("plato"),
@@ -188,6 +211,24 @@ async def obtener_reportes(
         .where(Orden.status == "paid")
         .where(func.date(Orden.creado_en) >= desde)
         .where(func.date(Orden.creado_en) <= hasta)
+    )
+    
+    # Filtrado Multi-tenant para Reportes
+    if user.rol == "manager":
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [user.id] + [r for r in cajeros_res.scalars().all()]
+        base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
+    elif user.rol == "cajero":
+        base_query = base_query.where(Orden.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id is not None:
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [manager_id] + [r for r in cajeros_res.scalars().all()]
+        base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
+
+    resultado = await db.execute(
+        base_query
         .group_by(func.date(Orden.creado_en), Plato.nombre)
         .order_by(func.date(Orden.creado_en), Plato.nombre)
     )
@@ -238,3 +279,66 @@ async def obtener_reportes(
         resumen_platos=resumen_platos,
         platos_disponibles=platos_ordenados
     )
+
+
+@router.patch("/{orden_id}/pagar", response_model=OrdenOut)
+async def pagar_orden(
+    orden_id: int,
+    db: SessionDep,
+    user: Annotated[Usuario, Depends(get_current_user)]
+):
+    """Marca una orden como pagada."""
+    orden = await _cargar_orden_completa(orden_id, db)
+    if orden.status != "pending":
+        raise HTTPException(
+            status_code=http_status.HTTP_400_BAD_REQUEST,
+            detail=f"No se puede pagar una orden en estado {orden.status}"
+        )
+    
+    orden.status = "paid"
+    await db.commit()
+    await db.refresh(orden)
+    
+    logger.info("order_paid", order_id=orden.id, user=user.email)
+    return orden
+
+
+@router.patch("/{orden_id}/cancelar", response_model=OrdenOut)
+async def cancelar_orden(
+    orden_id: int,
+    db: SessionDep,
+    user: Annotated[Usuario, Depends(get_current_user)]
+):
+    """Cancela una orden y devuelve el stock al inventario."""
+    orden = await _cargar_orden_completa(orden_id, db)
+    if orden.status == "cancelled":
+        raise HTTPException(
+            status_code=http_status.HTTP_400_BAD_REQUEST,
+            detail="La orden ya está cancelada"
+        )
+
+    # Devolver stock
+    for item in orden.items:
+        plato = await _obtener_plato(db, item.plato_id)
+        for receta in plato.ingredientes:
+            producto = receta.producto
+            cantidad_base = convertir_a_base(
+                cantidad=receta.cantidad,
+                unidad_origen=receta.unidad_receta,
+                unidad_base=producto.unidad
+            )
+            total_devolver = cantidad_base * Decimal(str(item.cantidad))
+            
+            await StockService.actualizar_stock(
+                db, 
+                producto, 
+                total_devolver, 
+                razon=f"Cancelación Orden {orden.id}"
+            )
+
+    orden.status = "cancelled"
+    await db.commit()
+    await db.refresh(orden)
+    
+    logger.info("order_cancelled", order_id=orden.id, user=user.email)
+    return orden

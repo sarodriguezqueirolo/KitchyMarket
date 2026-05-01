@@ -1,12 +1,35 @@
 import { useState, useEffect, useCallback } from 'react';
-import { productosService } from '../services/api';
+import { productosService, adminService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const useProductos = () => {
+    const { user } = useAuth();
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [stockGroups, setStockGroups] = useState([]);
     const [selectedStockGroup, setSelectedStockGroup] = useState('');
+
+    const [managers, setManagers] = useState([]);
+    const [selectedManager, setSelectedManager] = useState('');
+    const [loadingManagers, setLoadingManagers] = useState(false);
+
+    const cargarManagers = useCallback(async () => {
+        if (user?.rol === 'admin') {
+            setLoadingManagers(true);
+            try {
+                // adminService.listarArbol() returns a list of managers
+                const res = await adminService.listarArbol();
+                // Filter out the orphan item if it exists (it doesn't have an ID)
+                const managersList = res.data.filter(m => m.id !== null);
+                setManagers(managersList);
+            } catch (error) {
+                console.error("Error fetching managers:", error);
+            } finally {
+                setLoadingManagers(false);
+            }
+        }
+    }, [user]);
 
     const cargarStockGroups = useCallback(async () => {
         try {
@@ -21,13 +44,14 @@ const useProductos = () => {
         setLoading(true);
         try {
             const res = await productosService.listar(
-                selectedStockGroup === '' ? null : selectedStockGroup
+                selectedStockGroup === '' ? null : selectedStockGroup,
+                selectedManager === '' ? null : selectedManager
             );
             setProductos(res.data);
         } finally {
             setLoading(false);
         }
-    }, [selectedStockGroup]);
+    }, [selectedStockGroup, selectedManager]);
 
     useEffect(() => {
         cargarProductos();
@@ -36,6 +60,10 @@ const useProductos = () => {
     useEffect(() => {
         cargarStockGroups();
     }, [cargarStockGroups]);
+
+    useEffect(() => {
+        cargarManagers();
+    }, [cargarManagers]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este producto?')) return;
@@ -54,6 +82,7 @@ const useProductos = () => {
             await cargarProductos();
         } catch (error) {
             console.error('Error en borrado completo:', error);
+            alert(error.response?.data?.detail || 'Ocurrió un error al intentar borrar el producto físicamente.');
         }
     };
 
@@ -75,7 +104,11 @@ const useProductos = () => {
         handleReactivar,
         stockGroups,
         selectedStockGroup,
-        setSelectedStockGroup
+        setSelectedStockGroup,
+        managers,
+        selectedManager,
+        setSelectedManager,
+        loadingManagers
     };
 };
 

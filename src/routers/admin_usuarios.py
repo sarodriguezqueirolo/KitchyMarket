@@ -37,7 +37,8 @@ async def crear_manager(
     user = Usuario(
         email=data.email,
         hashed_pwd=hash_password(data.password),
-        rol="manager"
+        rol="manager",
+        plan_id=data.plan_id
     )
     db.add(user)
     await db.commit()

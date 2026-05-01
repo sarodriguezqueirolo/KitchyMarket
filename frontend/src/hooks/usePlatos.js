@@ -1,11 +1,32 @@
 import { useState, useEffect, useCallback } from 'react';
-import { platosService, productosService } from '../services/api';
+import { platosService, productosService, adminService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const usePlatos = () => {
+    const { user } = useAuth();
     const [platos, setPlatos] = useState([]);
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [initialLoadDone, setInitialLoadDone] = useState(false);
+
+    const [managers, setManagers] = useState([]);
+    const [selectedManager, setSelectedManager] = useState('');
+    const [loadingManagers, setLoadingManagers] = useState(false);
+
+    const cargarManagers = useCallback(async () => {
+        if (user?.rol === 'admin') {
+            setLoadingManagers(true);
+            try {
+                const res = await adminService.listarArbol();
+                const managersList = res.data.filter(m => m.id !== null);
+                setManagers(managersList);
+            } catch (error) {
+                console.error("Error fetching managers:", error);
+            } finally {
+                setLoadingManagers(false);
+            }
+        }
+    }, [user]);
 
     const cargarDatos = useCallback(async (forceRefresh = false) => {
         if (forceRefresh) {
@@ -13,8 +34,8 @@ const usePlatos = () => {
         }
         try {
             const [platosRes, productosRes] = await Promise.all([
-                platosService.listar(),
-                productosService.listar()
+                platosService.listar(selectedManager === '' ? null : selectedManager),
+                productosService.listar(null, selectedManager === '' ? null : selectedManager)
             ]);
 
             const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
@@ -28,13 +49,24 @@ const usePlatos = () => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [selectedManager]);
 
     useEffect(() => {
         if (!initialLoadDone) {
             cargarDatos();
         }
     }, [initialLoadDone, cargarDatos]);
+
+    useEffect(() => {
+        // Al cambiar de manager, recargamos
+        if (initialLoadDone) {
+            cargarDatos(true);
+        }
+    }, [selectedManager, cargarDatos, initialLoadDone]);
+
+    useEffect(() => {
+        cargarManagers();
+    }, [cargarManagers]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este plato?')) return;
@@ -43,9 +75,28 @@ const usePlatos = () => {
             setPlatos(prev => prev.map(p =>
                 p.id === id ? { ...p, esta_activo: false } : p
             ));
+            alert('Plato desactivado correctamente');
         } catch (error) {
             console.error('Error eliminando plato:', error);
+            alert(`Error: ${error.response?.data?.detail || error.message}`);
             await cargarDatos(true);
+        }
+    };
+
+    const handleEliminarFisico = async (id) => {
+        if (!confirm('¿Estás seguro de ELIMINAR PERMANENTEMENTE este plato? Esta acción no se puede deshacer.')) return;
+        try {
+            await platosService.eliminarFisico(id);
+            setPlatos(prev => prev.filter(p => p.id !== id));
+            const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
+            if (!removidos.includes(id)) {
+                removidos.push(id);
+                localStorage.setItem('platos_removidos', JSON.stringify(removidos));
+            }
+            alert('Plato eliminado permanentemente');
+        } catch (error) {
+            console.error('Error eliminando plato físicamente:', error);
+            alert(`Error: ${error.response?.data?.detail || error.message}`);
         }
     };
 
@@ -92,7 +143,12 @@ const usePlatos = () => {
         handleReactivar,
         handleRemoverDeVista,
         actualizarPlatoLocal,
-        agregarPlatoLocal
+        agregarPlatoLocal,
+        managers,
+        selectedManager,
+        setSelectedManager,
+        loadingManagers,
+        handleEliminarFisico
     };
 };
 

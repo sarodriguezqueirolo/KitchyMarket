@@ -3,12 +3,13 @@ Este módulo define los endpoints para la gestión de platos y sus recetas.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, delete
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload, joinedload
 from src.db.connection import SessionDep, get_current_user
 from src.db.models import Plato, PlatoIngrediente, Producto, Usuario
 from src.schemas.schemas import PlatoCreate, PlatoOut, PlatoRelacionesOut, PlatoUpdate
 from src.utils.conversiones import unidades_compatibles
-from typing import List, Annotated
+from typing import List, Annotated, Optional
 
 PLATO_NO_ENCONTRADO = "Plato no encontrado"
 
@@ -21,15 +22,21 @@ router = APIRouter(
 @router.get("/", response_model=List[PlatoRelacionesOut])
 async def listar_platos(
     db: SessionDep,
-    user: Annotated[Usuario, Depends(get_current_user)]
+    user: Annotated[Usuario, Depends(get_current_user)],
+    manager_id: Optional[int] = None
 ):
     """Retorna todos los platos con su receta completa."""
-    resultado = await db.execute(
-        select(Plato).options(
-            selectinload(Plato.ingredientes)
-            .selectinload(PlatoIngrediente.producto)
-        )
+    query = select(Plato).options(
+        selectinload(Plato.ingredientes)
+        .selectinload(PlatoIngrediente.producto)
     )
+
+    if user.rol == "manager":
+        query = query.where(Plato.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id is not None:
+        query = query.where(Plato.created_by_id == manager_id)
+
+    resultado = await db.execute(query)
     return resultado.scalars().all()
 
 
@@ -61,11 +68,31 @@ async def crear_plato(
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Crea un nuevo plato y registra su receta."""
-    existente = await db.execute(select(Plato).where(Plato.nombre == data.nombre))
-    if existente.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Ya existe un plato llamado '{data.nombre}'")
+    # Determinar el dueño del plato
+    owner_id = user.id
+    if user.rol == "admin" and data.created_by_id is not None:
+        owner_id = data.created_by_id
+    elif user.rol == "admin" and data.created_by_id is None:
+        owner_id = None # Plato global/admin
 
-    nuevo_plato = Plato(nombre=data.nombre, precio_venta=data.precio_venta)
+    # Verificar unicidad por dueño
+    existente = await db.execute(
+        select(Plato).where(
+            Plato.nombre == data.nombre,
+            Plato.created_by_id == owner_id
+        )
+    )
+    if existente.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, 
+            detail=f"Ya existe un plato llamado '{data.nombre}' para este usuario."
+        )
+
+    nuevo_plato = Plato(
+        nombre=data.nombre,
+        precio_venta=data.precio_venta,
+        created_by_id=owner_id
+    )
     db.add(nuevo_plato)
     await db.flush()
 
@@ -149,3 +176,28 @@ async def eliminar_plato(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
     plato.esta_activo = False
     await db.commit()
+
+
+@router.delete("/{plato_id}/hard", status_code=status.HTTP_204_NO_CONTENT)
+async def eliminar_plato_fisico(
+    plato_id: int,
+    db: SessionDep,
+    user: Annotated[Usuario, Depends(get_current_user)]
+):
+    """Elimina físicamente un plato y su receta."""
+    try:
+        resultado = await db.execute(select(Plato).where(Plato.id == plato_id))
+        plato = resultado.scalar_one_or_none()
+        if not plato:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
+        await db.delete(plato)
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar: el plato tiene referencias en órdenes"
+        )
+    except Exception:
+        await db.rollback()
+        raise

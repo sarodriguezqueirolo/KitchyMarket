@@ -36,7 +36,10 @@ class Producto(Base):
     created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
     created_by: Mapped[Optional["Usuario"]] = relationship(back_populates="productos")
 
-    en_platos: Mapped[List["PlatoIngrediente"]] = relationship(back_populates="producto")
+    en_platos: Mapped[List["PlatoIngrediente"]] = relationship(
+        back_populates="producto",
+        cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
         return (
@@ -54,6 +57,10 @@ class Plato(Base):
     nombre: Mapped[str] = mapped_column(String(100), unique=False, nullable=False)
     precio_venta: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Quién creó este plato (para visibilidad por manager)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship(back_populates="platos")
 
     ingredientes: Mapped[List["PlatoIngrediente"]] = relationship(
         back_populates="plato",
@@ -108,7 +115,7 @@ class PlatoIngrediente(Base):
 class Orden(Base):
     __tablename__ = "ordenes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
 
     # Ciclo de vida: pending → paid | cancelled
@@ -117,6 +124,10 @@ class Orden(Base):
     # cancelled → cancelada, stock devuelto
     status: Mapped[str] = mapped_column(String(21), default="pending", nullable=False)
     total: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+    # Quién creó esta orden (para visibilidad por manager)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship()
 
     items: Mapped[List["OrdenDetalle"]] = relationship(
         back_populates="orden",
@@ -133,7 +144,7 @@ class OrdenDetalle(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     orden_id: Mapped[int] = mapped_column(ForeignKey("ordenes.id", ondelete="CASCADE"))
-    plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id"))
+    plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id", ondelete="CASCADE"))
     cantidad: Mapped[int] = mapped_column(Integer, nullable=False)
     precio_unitario: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
@@ -175,6 +186,7 @@ class Usuario(Base):
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
     cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
     productos: Mapped[List["Producto"]] = relationship(back_populates="created_by")
+    platos: Mapped[List["Plato"]] = relationship(back_populates="created_by")
 
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"

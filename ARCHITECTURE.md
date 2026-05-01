@@ -94,7 +94,7 @@ Se ha implementado una capa de exportación para facilitar la auditoría externa
 El backend se organiza en una arquitectura modular por componentes de dominio dentro de `src/`:
 
 *   **`main.py`**: Entry point. Registra CORS y vincula los routers (`productos`, `platos`, `ordenes`, `auth`).
-*   **`src/db/connection.py`**: Gestión de sesiones de DB y dependencias de seguridad (`get_current_user`).
+*   **`src/db/connection.py`**: Gestión de sesiones de DB con rollback en errores y dependencias de seguridad (`get_current_user`).
 *   **`src/services/auth.py`**: Lógica centralizada de seguridad: hashing de contraseñas con `bcrypt` y generación/validación de tokens JWT.
 *   **`src/db/models.py`**: Estructuras ORM. Incluye el nuevo modelo `Usuario`.
 *   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos.
@@ -203,12 +203,12 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 *   **`src/components/AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas.
 
 ### 2. Capa de Lógica de UI (`src/hooks/`)
-*   **Custom Hooks (ej., `usePlatos`, `useProductoForm`, `useOrdenesFilters`)**: Encapsulan la gestión del estado de React, la interacción con la API, validaciones de formularios y reglas de interfaz. Inyectan los datos y funciones listos para usar en la capa de vista.
+*   **Custom Hooks (ej., `usePlatos`, `useProductoForm`, `useOrdenesFilters`)**: Encapsulan la gestión del estado de React, la interacción con la API, validaciones de formularios y reglas de interfaz. Inyectan los datos y funciones listos para usar en la capa de vista. `usePlatos` incluye `handleEliminar` (soft delete) y `handleEliminarFisico` (hard delete) con feedback visual.
 
 ### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
-*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, etc.) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes.
+*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, etc.) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes. `platosService` incluye `eliminarFisico` para borrado físico.
 *   **Accesibilidad (A11y)**: Todos los componentes de formulario siguen el estándar W3C, asegurando que los elementos `label` estén vinculados a sus respectivos `input` mediante `htmlFor` e `id`.
 
 ---
@@ -599,6 +599,97 @@ GET /manager/usuarios/resumen
                               [Barra de progreso + colores]
 
 [Manager] ──POST /manager/usuarios──> [puede_crear_cajero()] ──> [Crea cajero]
+```
+
+---
+
+## Gestión de Platos - Soft y Hard Delete
+
+### Introducción
+El sistema implementa dos niveles de eliminación para platos:
+- **Soft Delete**: Desactiva el plato (`esta_activo = False`) preservando la integridad referencial
+- **Hard Delete**: Eliminación física del plato y su receta (ingredientes)
+
+### Implementación en Backend
+
+**Endpoints en `src/routers/platos.py`:**
+
+| Método | Endpoint | Descripción |
+|--------|---------|--------------|
+| DELETE | `/platos/{id}` | Soft delete (204 No Content) |
+| DELETE | `/platos/{id}/hard` | Hard delete con manejo de errores (204 No Content) |
+
+**Manejo de Errores:**
+```python
+from sqlalchemy.exc import IntegrityError
+
+except IntegrityError:
+    await db.rollback()
+    raise HTTPException(409, "No se puede eliminar: el plato tiene referencias")
+```
+
+### Corrección de Integridad Referencial
+
+**Issue**: `OrdenDetalle.plato_id` no tenía `ON DELETE CASCADE`
+
+**Fix en `src/db/models.py`:**
+```python
+# Antes:
+plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id"))
+
+# Después:
+plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id", ondelete="CASCADE"))
+```
+
+**Migración Alembic**: `migrations/versions/add_cascade_plato_orden_detalle.py`
+
+### Gestión de Sesiones de BD
+
+**Fix en `src/db/connection.py`:**
+```python
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionLocal() as db:
+        try:
+            yield db
+        except Exception:
+            await db.rollback()  # Fix: rollback en errores
+            raise
+        finally:
+            await db.close()
+```
+
+Esto evita que errores de base de datos corrompan el pool de conexiones, permitiendo múltiples operaciones DELETE secuenciales.
+
+### Implementación en Frontend
+
+**Hook `frontend/src/hooks/usePlatos.js`:**
+- `handleEliminar`: Soft delete con alertas de éxito/error
+- `handleEliminarFisico`: Hard delete para platos inactivos
+
+**Servicio `frontend/src/services/api.js`:**
+```javascript
+eliminarFisico: (id) => api.delete(`/platos/${id}/hard`)
+```
+
+**UI `frontend/src/pages/Platos.jsx`:**
+- Para platos inactivos: botón de basura roja para eliminación permanente
+- Feedback visual mediante `alert()` para éxito y errores (evita errores silenciados)
+
+### Flujo de Eliminación
+
+```
+[Usuario] ──Click botón basura──> [Soft Delete: DELETE /platos/{id}]
+                                         │
+                                         ▼
+                              [Plato: esta_activo = False]
+                                         │
+                        [Botón "Eliminar Permanentemente"]
+                                         │
+                                         ▼
+                              [Hard Delete: DELETE /platos/{id}/hard]
+                                         │
+                                         ▼
+                              [Plato + Ingredientes eliminados]
 ```
 
 ---

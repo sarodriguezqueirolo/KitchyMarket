@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { platosService } from '../services/api';
 
-const usePlatoForm = (productos, cargarDatos) => {
+const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState({ nombre: '', precio_venta: 0, ingredientes: [] });
@@ -49,7 +49,11 @@ const usePlatoForm = (productos, cargarDatos) => {
             if (editingId) {
                 await platosService.actualizar(editingId, form);
             } else {
-                await platosService.crear(form);
+                const payload = { ...form };
+                if (selectedManager && selectedManager !== '') {
+                    payload.created_by_id = Number.parseInt(selectedManager);
+                }
+                await platosService.crear(payload);
             }
             await cargarDatos(true);
             resetForm();

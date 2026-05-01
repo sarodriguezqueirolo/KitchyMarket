@@ -7,7 +7,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 ## ✨ Funcionalidades
 
 - **Gestión de productos** — control de stock con unidades personalizadas, soft-delete y borrado total.
-- **Recetas y platos** — composición de platos a partir de ingredientes con conversión de unidades (kg ↔ g) y validaciones preventivas (alerta de precio 0).
+- **Recetas y platos** — composición de platos a partir de ingredientes con conversión de unidades (kg ↔ g) y validaciones preventivas (alerta de precio 0). Soporte para soft-delete y borrado físico (hard delete).
 - **Órdenes y ventas** — ciclo completo de venta con estados (pendiente → pagado | cancelado) y reversión automática de stock.
 - **Filtrado y Exportación** — buscador avanzado de ventas por estado y rango de fechas (lógica centralizada) con exportación nativa a **Excel (.xlsx)**.
 - **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
@@ -102,7 +102,7 @@ inventario-restaurante/
 ├── src/               # FastAPI backend
 │   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios
 │   ├── services/    # stock, alerts, auth, usuarios (puede_crear_cajero, get_cajero_resumen)
-│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan) y conexión
+│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan) y conexión (con rollback en errores)
 │   └── schemas/    # Validaciones Pydantic
 ├── migrations/       # Alembic (seed_planes.py incluido)
 └── tests/          # unit, integration (test_usuarios.py) y conftest
@@ -143,9 +143,19 @@ inventario-restaurante/
 | PATCH | `/admin/usuarios/{id}/plan` | Asignar plan a manager |
 | GET | `/admin/usuarios` | Listar todos los usuarios |
 | GET | `/admin/usuarios/planes` | Listar todos los planos disponibles |
-| PATCH | `/admin/usuarios/{id}/desactivar` | Desactivar usuario (+ cajeros si es manager) |
+| PATCH | `/admin/usuarios/{id}/desactivar` | Desactivar usuario |
 | PATCH | `/admin/usuarios/{id}/activar` | Activar usuario |
 | GET | `/admin/usuarios/arbol` | Listado jerárquico (manager → cajeros) |
+
+### Platos
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/platos/` | Listar todos los platos |
+| GET | `/platos/{id}` | Obtener plato por ID |
+| POST | `/platos/` | Crear nuevo plato |
+| PATCH | `/platos/{id}` | Actualizar plato |
+| DELETE | `/platos/{id}` | Soft delete (desactivar) |
+| DELETE | `/platos/{id}/hard` | Hard delete (eliminación física) |
 
 ---
 
