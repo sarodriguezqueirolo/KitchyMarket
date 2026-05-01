@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     UtensilsCrossed as ChefHat,
     Plus,
@@ -13,17 +13,15 @@ import {
     Coins,
     TrendingUp,
     XCircle,
-    Eye,
     EyeOff
 } from 'lucide-react'
-import { UNIDADES, formatear, getConversionHint as _getConversionHint } from '../utils/conversiones'
+import { UNIDADES, getConversionHint as _getConversionHint } from '../utils/conversiones'
 import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedCard, AnimatedHoverWrapper } from '../components/AnimatedWrapper'
+import { AnimatedList, AnimatedCard } from '../components/AnimatedWrapper'
 import AlertModal from '../components/AlertModal'
 import { useAuth } from '../context/AuthContext'
 import usePlatos from '../hooks/usePlatos'
 import usePlatoForm from '../hooks/usePlatoForm'
-import useNumpad from '../hooks/useNumpad'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import PremiumSelect from '../components/PremiumSelect'
@@ -37,7 +35,6 @@ function Platos() {
         handleEliminar,
         handleReactivar,
         handleRemoverDeVista,
-        handleEliminarFisico,
         managers,
         selectedManager,
         setSelectedManager
@@ -103,9 +100,9 @@ function Platos() {
                 <div>
                     <h1 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
                         <ChefHat className="text-blue-600" size={36} />
-                        Recetario
+                        Menú
                     </h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Gestiona tus platos y el costo de sus recetas</p>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Consulta nuestra oferta gastronómica y detalles de platos</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 relative z-[60]">
@@ -123,19 +120,21 @@ function Platos() {
                         />
                     )}
 
-                    <button
-                        onClick={() => {
-                            if (showForm) resetForm()
-                            else setShowForm(true)
-                        }}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
-                            ? 'bg-gray-500 text-white hover:bg-gray-600'
-                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
-                            }`}
-                    >
-                        {showForm ? <XCircle size={20} /> : <Plus size={20} />}
-                        {showForm ? 'Cancelar' : 'Nuevo Plato'}
-                    </button>
+                    {user?.rol !== 'cajero' && (
+                        <button
+                            onClick={() => {
+                                if (showForm) resetForm()
+                                else setShowForm(true)
+                            }}
+                            className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
+                                ? 'bg-gray-500 text-white hover:bg-gray-600'
+                                : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
+                                }`}
+                        >
+                            {showForm ? <XCircle size={20} /> : <Plus size={20} />}
+                            {showForm ? 'Cancelar' : 'Nuevo Plato'}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -154,8 +153,9 @@ function Platos() {
                     <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Plato</label>
+                                <label htmlFor="nombrePlato" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Plato</label>
                                 <input
+                                    id="nombrePlato"
                                     type="text"
                                     value={form.nombre}
                                     onChange={(e) => setForm({ ...form, nombre: e.target.value })}
@@ -196,7 +196,7 @@ function Platos() {
 
                             <div className="space-y-4">
                                 {form.ingredientes.map((ing, index) => (
-                                    <div key={index} className="space-y-2">
+                                    <div key={ing.producto_id || index} className="space-y-2">
                                         <div className="flex flex-col md:flex-row gap-4 items-center">
                                             <PremiumSelect
                                                 value={ing.producto_id}
@@ -279,15 +279,17 @@ function Platos() {
                     const margen = plato.precio_venta - costo;
                     const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
 
+                    let cardBgClass = 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm';
+                    if (estaInactivo) {
+                        cardBgClass = 'bg-gray-50 dark:bg-gray-800 opacity-60';
+                    } else if (tieneIngredientesInactivos) {
+                        cardBgClass = 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0';
+                    }
+
                     return (
                         <AnimatedCard
                             key={plato.id}
-                            className={`relative overflow-hidden group transition-all duration-300 ${estaInactivo
-                                ? 'bg-gray-50 dark:bg-gray-800 opacity-60'
-                                : tieneIngredientesInactivos
-                                    ? 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0'
-                                    : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm'
-                                }`}
+                            className={`relative overflow-hidden group transition-all duration-300 ${cardBgClass}`}
                         >
                             <div className="p-8">
                                 <div className="flex justify-between items-start mb-6">
@@ -304,39 +306,41 @@ function Platos() {
                                             )}
                                         </div>
                                     </div>
-                                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                        <button
-                                            onClick={() => handleEditar(plato.id)}
-                                            className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
-                                        >
-                                            <Edit3 size={18} />
-                                        </button>
-                                        {estaInactivo ? (
-                                            <>
-                                                <button
-                                                    onClick={() => handleReactivar(plato.id)}
-                                                    className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
-                                                    title="Reactivar"
-                                                >
-                                                    <RotateCcw size={18} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleRemoverDeVista(plato.id)}
-                                                    className="p-2.5 bg-gray-100 text-gray-400 rounded-xl hover:bg-gray-900 hover:text-white transition-all shadow-sm"
-                                                    title="Ocultar"
-                                                >
-                                                    <EyeOff size={18} />
-                                                </button>
-                                            </>
-                                        ) : (
+                                    {user?.rol !== 'cajero' && (
+                                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                             <button
-                                                onClick={() => handleEliminar(plato.id)}
-                                                className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                onClick={() => handleEditar(plato.id)}
+                                                className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
                                             >
-                                                <Trash2 size={18} />
+                                                <Edit3 size={18} />
                                             </button>
-                                        )}
-                                    </div>
+                                            {estaInactivo ? (
+                                                <>
+                                                    <button
+                                                        onClick={() => handleReactivar(plato.id)}
+                                                        className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                        title="Reactivar"
+                                                    >
+                                                        <RotateCcw size={18} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleRemoverDeVista(plato.id)}
+                                                        className="p-2.5 bg-gray-100 text-gray-400 rounded-xl hover:bg-gray-900 hover:text-white transition-all shadow-sm"
+                                                        title="Ocultar"
+                                                    >
+                                                        <EyeOff size={18} />
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button
+                                                    onClick={() => handleEliminar(plato.id)}
+                                                    className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 {tieneIngredientesInactivos && !estaInactivo && (
@@ -400,13 +404,17 @@ function Platos() {
                                         <div className="space-y-2">
                                             <div className="flex justify-between items-center px-1">
                                                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Rendimiento</span>
-                                                <span className={`text-xs font-black ${porcMargen > 30 ? 'text-emerald-600' : porcMargen > 15 ? 'text-blue-600' : 'text-orange-600'}`}>
+                                                <span className={`text-xs font-black ${
+                                                    porcMargen > 30 ? 'text-emerald-600' : (porcMargen > 15 ? 'text-blue-600' : 'text-orange-600')
+                                                }`}>
                                                     {porcMargen}% Bruto
                                                 </span>
                                             </div>
                                             <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                                                 <div
-                                                    className={`h-full transition-all duration-1000 ${porcMargen > 30 ? 'bg-emerald-500' : porcMargen > 15 ? 'bg-blue-500' : 'bg-orange-500'}`}
+                                                    className={`h-full transition-all duration-1000 ${
+                                                        porcMargen > 30 ? 'bg-emerald-500' : (porcMargen > 15 ? 'bg-blue-500' : 'bg-orange-500')
+                                                    }`}
                                                     style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
                                                 ></div>
                                             </div>

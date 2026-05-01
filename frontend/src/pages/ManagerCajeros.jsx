@@ -1,24 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-    Users, 
-    UserPlus, 
     Shield, 
     User, 
     Power, 
-    Settings, 
-    ChevronRight, 
     Mail, 
     Lock, 
     X, 
     Monitor, 
     Info, 
     AlertTriangle,
-    CheckCircle2
+    CheckCircle2,
+    UserPlus
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { managerService } from '../services/api';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
+import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
 
 export default function ManagerCajeros() {
@@ -215,7 +212,7 @@ export default function ManagerCajeros() {
                                 </tr>
                             ) : (
                                 [...cajeros].sort((a, b) => a.id - b.id).map((cajero) => (
-                                    <AnimatedHoverRow key={cajero.id} className={`group border-b border-gray-50 dark:border-gray-700/50 last:border-none ${!cajero.esta_activo ? 'opacity-50' : ''}`}>
+                                    <AnimatedHoverRow key={cajero.id} className={`group border-b border-gray-50 dark:border-gray-700/50 last:border-none ${cajero.esta_activo ? '' : 'opacity-50'}`}>
                                         <td className="px-10 py-8">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 group-hover:bg-blue-600 group-hover:text-white transition-all">

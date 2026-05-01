@@ -33,7 +33,7 @@ function App() {
             <Route 
               path="/" 
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['admin', 'manager']}>
                   <Productos />
                 </ProtectedRoute>
               } 

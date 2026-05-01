@@ -10,8 +10,8 @@ function Navbar() {
     const { user, logout } = useAuth()
 
     const allLinks = [
-        { path: '/', label: 'Productos' },
-        { path: '/platos', label: 'Platos' },
+        { path: '/', label: 'Productos', roles: ['admin', 'manager'] },
+        { path: '/platos', label: 'Menú' },
         { path: '/ordenes', label: 'Órdenes' },
         { path: '/dashboard', label: 'Dashboard', roles: ['admin', 'manager'] },
         { path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },

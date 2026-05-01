@@ -11,7 +11,7 @@ import {
     ResponsiveContainer,
     Area
 } from 'recharts';
-import { ordenesService } from '../services/api';
+import { ordenesService, adminService } from '../services/api';
 import {
     TrendingUp,
     Package,
@@ -20,10 +20,9 @@ import {
     ArrowUpRight,
     Users
 } from 'lucide-react';
-import { adminService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import DateRangeFilter from '../components/DateRangeFilter';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow, AnimatedHoverWrapper } from '../components/AnimatedWrapper';
+import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
     <AnimatedCard className="p-8 flex items-center gap-6 relative overflow-hidden group">
@@ -165,7 +164,7 @@ const Dashboard = () => {
                 />
                 <StatCard
                     title="Producto Estrella"
-                    value={data.resumen_platos.length > 0 ? data.resumen_platos.sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
+                    value={data.resumen_platos.length > 0 ? [...data.resumen_platos].sort((a, b) => b.ingresos - a.ingresos)[0].plato : "N/A"}
                     icon={TrendingUp}
                     colorClass="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
                     subtitle="Mayor volumen de ingresos"

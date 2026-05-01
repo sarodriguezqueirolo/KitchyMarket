@@ -6,11 +6,8 @@ import {
     XCircle,
     Filter,
     Users,
-    Calendar,
-    X,
     FileSpreadsheet,
     RefreshCw,
-    CheckCircle2,
     Clock,
     Ban,
     CreditCard,
@@ -23,7 +20,7 @@ import { adminService } from '../services/api'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import DateRangeFilter from '../components/DateRangeFilter'
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
+import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
 import AlertModal from '../components/AlertModal'
 import PremiumSelect from '../components/PremiumSelect'
 import useOrdenesFilters from '../hooks/useOrdenesFilters'
@@ -33,7 +30,6 @@ import { exportarOrdenesExcel } from '../utils/exportacion'
 
 function Ordenes() {
     const {
-        today,
         filterStatus,
         setFilterStatus,
         filterDates,
@@ -143,8 +139,9 @@ function Ordenes() {
                             {form.items.map((item, index) => (
                                 <div key={index} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
                                     <div className="flex-1 w-full space-y-2">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
+                                        <label htmlFor={`plato-${index}`} className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
                                         <PremiumSelect
+                                            id={`plato-${index}`}
                                             value={item.plato_id}
                                             onChange={(val) => actualizarItem(index, 'plato_id', val)}
                                             options={platos.filter(p => p.esta_activo).map(p => ({ value: p.id, label: p.nombre }))}

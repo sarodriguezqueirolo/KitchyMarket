@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React from 'react'
 import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
@@ -19,11 +19,9 @@ import {
 } from 'lucide-react'
 import { formatear } from '../utils/conversiones'
 import { 
-    AnimatedList, 
     AnimatedCard, 
     AnimatedTableBody, 
-    AnimatedHoverRow,
-    AnimatedHoverWrapper 
+    AnimatedHoverRow
 } from '../components/AnimatedWrapper'
 import AlertModal from '../components/AlertModal'
 import PremiumSelect from '../components/PremiumSelect'
@@ -40,8 +38,7 @@ function Productos() {
         setSelectedStockGroup,
         selectedManager,
         setSelectedManager,
-        managers,
-        loadingManagers
+        managers
     } = useProductos()
 
     const {
@@ -153,8 +150,9 @@ function Productos() {
                     <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Material</label>
+                                <label htmlFor="nombreMaterial" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Material</label>
                                 <input
+                                    id="nombreMaterial"
                                     type="text"
                                     value={form.nombre}
                                     onChange={(e) => setForm({ ...form, nombre: e.target.value })}
@@ -306,11 +304,11 @@ function Productos() {
                                             <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border ${
                                                 status.text.includes('OK') 
                                                     ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800' 
-                                                    : status.text.includes('REPOSICIÓN')
-                                                    ? 'bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800'
-                                                    : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
+                                                    : (status.text.includes('REPOSICIÓN')
+                                                        ? 'bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800'
+                                                        : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600')
                                             }`}>
-                                                {status.text.includes('OK') ? <CheckCircle2 size={12} /> : status.text.includes('REPOSICIÓN') ? <AlertTriangle size={12} /> : <XCircle size={12} />}
+                                                {status.text.includes('OK') ? <CheckCircle2 size={12} /> : (status.text.includes('REPOSICIÓN') ? <AlertTriangle size={12} /> : <XCircle size={12} />)}
                                                 {status.text.replace('✅ ', '').replace('⚠️ ', '').replace('🚫 ', '')}
                                             </span>
                                         </td>
