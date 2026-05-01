@@ -13,6 +13,7 @@ const useProductos = () => {
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
     const [loadingManagers, setLoadingManagers] = useState(false);
+    const [error, setError] = useState(null);
 
     const cargarManagers = useCallback(async () => {
         if (user?.rol === 'admin') {
@@ -82,7 +83,7 @@ const useProductos = () => {
             await cargarProductos();
         } catch (error) {
             console.error('Error en borrado completo:', error);
-            alert(error.response?.data?.detail || 'Ocurrió un error al intentar borrar el producto físicamente.');
+            setError(error.response?.data?.detail || 'Ocurrió un error al intentar borrar el producto físicamente.');
         }
     };
 
@@ -108,7 +109,9 @@ const useProductos = () => {
         managers,
         selectedManager,
         setSelectedManager,
-        loadingManagers
+        loadingManagers,
+        error,
+        setError
     };
 };
 

@@ -12,6 +12,7 @@ const usePlatos = () => {
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
     const [loadingManagers, setLoadingManagers] = useState(false);
+    const [error, setError] = useState(null);
 
     const cargarManagers = useCallback(async () => {
         if (user?.rol === 'admin') {
@@ -52,17 +53,8 @@ const usePlatos = () => {
     }, [selectedManager]);
 
     useEffect(() => {
-        if (!initialLoadDone) {
-            cargarDatos();
-        }
-    }, [initialLoadDone, cargarDatos]);
-
-    useEffect(() => {
-        // Al cambiar de manager, recargamos
-        if (initialLoadDone) {
-            cargarDatos(true);
-        }
-    }, [selectedManager, cargarDatos, initialLoadDone]);
+        cargarDatos();
+    }, [cargarDatos]);
 
     useEffect(() => {
         cargarManagers();
@@ -75,10 +67,9 @@ const usePlatos = () => {
             setPlatos(prev => prev.map(p =>
                 p.id === id ? { ...p, esta_activo: false } : p
             ));
-            alert('Plato desactivado correctamente');
         } catch (error) {
             console.error('Error eliminando plato:', error);
-            alert(`Error: ${error.response?.data?.detail || error.message}`);
+            setError(`Error: ${error.response?.data?.detail || error.message}`);
             await cargarDatos(true);
         }
     };
@@ -93,10 +84,9 @@ const usePlatos = () => {
                 removidos.push(id);
                 localStorage.setItem('platos_removidos', JSON.stringify(removidos));
             }
-            alert('Plato eliminado permanentemente');
         } catch (error) {
             console.error('Error eliminando plato físicamente:', error);
-            alert(`Error: ${error.response?.data?.detail || error.message}`);
+            setError(`Error: ${error.response?.data?.detail || error.message}`);
         }
     };
 
@@ -148,7 +138,9 @@ const usePlatos = () => {
         selectedManager,
         setSelectedManager,
         loadingManagers,
-        handleEliminarFisico
+        handleEliminarFisico,
+        error,
+        setError
     };
 };
 

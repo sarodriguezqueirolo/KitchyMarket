@@ -13,6 +13,8 @@ const useProductoForm = (cargarProductos) => {
         costo_unitario: 0 
     });
     const [error, setError] = useState(null);
+    const [showZeroStockModal, setShowZeroStockModal] = useState(false);
+    const [showZeroCostModal, setShowZeroCostModal] = useState(false);
 
     const resetForm = () => {
         setForm({ 
@@ -26,6 +28,23 @@ const useProductoForm = (cargarProductos) => {
         setEditingId(null);
         setShowForm(false);
         setError(null);
+        setShowZeroStockModal(false);
+        setShowZeroCostModal(false);
+    };
+
+    const ejecutarGuardado = async () => {
+        try {
+            if (editingId) {
+                await productosService.actualizar(editingId, form);
+            } else {
+                await productosService.crear(form);
+            }
+            await cargarProductos();
+            resetForm();
+        } catch (error) {
+            console.error('Error al guardar el producto:', error);
+            setError(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -34,31 +53,16 @@ const useProductoForm = (cargarProductos) => {
         // Validación cliente
         if (!editingId) {
             if (form.cantidad <= 0) {
-                alert('El stock inicial debe ser mayor a 0');
+                setShowZeroStockModal(true);
                 return;
             }
             if (form.costo_unitario <= 0) {
-                alert('El costo unitario debe ser mayor a 0');
+                setShowZeroCostModal(true);
                 return;
             }
         }
 
-        try {
-            if (editingId) {
-                // Modo Edición: Actualizar producto existente
-                await productosService.actualizar(editingId, form);
-            } else {
-                // Modo Creación: Crear nuevo producto
-                await productosService.crear(form);
-            }
-            // Recargar lista y limpiar formulario
-            await cargarProductos();
-            resetForm();
-        } catch (error) {
-            console.error('Error al guardar el producto:', error);
-            alert(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');
-            setError(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');
-        }
+        await ejecutarGuardado();
     };
 
     const handleEditar = (producto) => {
@@ -83,7 +87,12 @@ const useProductoForm = (cargarProductos) => {
         error,
         handleSubmit,
         handleEditar,
-        resetForm
+        resetForm,
+        showZeroStockModal,
+        setShowZeroStockModal,
+        showZeroCostModal,
+        setShowZeroCostModal,
+        ejecutarGuardado
     };
 };
 

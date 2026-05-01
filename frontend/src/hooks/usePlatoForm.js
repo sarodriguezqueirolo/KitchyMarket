@@ -6,6 +6,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState({ nombre: '', precio_venta: 0, ingredientes: [] });
     const [showZeroPriceModal, setShowZeroPriceModal] = useState(false);
+    const [error, setError] = useState(null);
 
     const agregarIngrediente = () => {
         setForm({
@@ -42,6 +43,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
         setEditingId(null);
         setShowForm(false);
         setShowZeroPriceModal(false);
+        setError(null);
     };
 
     const ejecutarGuardado = async () => {
@@ -57,9 +59,9 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
             }
             await cargarDatos(true);
             resetForm();
-        } catch (error) {
-            console.error('Error al guardar plato:', error);
-            alert(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el plato');
+        } catch (err) {
+            console.error('Error al guardar plato:', err);
+            setError(err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato');
         }
     };
 
@@ -68,7 +70,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
 
         // Validación cliente: precio negativo
         if (form.precio_venta < 0) {
-            alert('El precio de venta no puede ser negativo');
+            setError('El precio de venta no puede ser negativo');
             return;
         }
 
@@ -116,7 +118,8 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
         handleSubmit,
         handleEditar,
         ejecutarGuardado,
-        resetForm
+        resetForm,
+        error
     };
 };
 

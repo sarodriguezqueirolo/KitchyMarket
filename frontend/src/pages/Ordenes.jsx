@@ -54,7 +54,9 @@ function Ordenes() {
         loading,
         cargarDatos,
         handlePagarOrden,
-        handleCancelarOrden
+        handleCancelarOrden,
+        error: errorOrdenes,
+        setError: setErrorOrdenes
     } = useOrdenes(filterStatus, filterDates, selectedManager)
 
     const {
@@ -258,15 +260,16 @@ function Ordenes() {
                     </div>
                 )}
 
-                <div className="flex-1 min-w-[240px]">
+                <div className="flex-[2] min-w-[300px]">
                     <DateRangeFilter 
-                        dates={filterDates} 
-                        onChange={handleDateChange} 
-                        onReset={resetFiltros}
+                        inicio={filterDates.inicio} 
+                        fin={filterDates.fin} 
+                        onChange={handleDateChange}
+                        variant="white"
                     />
                 </div>
 
-                <div className="flex items-center gap-3 ml-auto pr-2">
+                <div className="flex items-center gap-3 md:ml-auto pr-2">
                     <button
                         onClick={handleExportarExcel}
                         disabled={ordenes.length === 0}
@@ -401,6 +404,13 @@ function Ordenes() {
                 onClose={resetForm}
                 title="Error en la Orden"
                 message={error}
+                type="error"
+            />
+            <AlertModal
+                isOpen={!!errorOrdenes}
+                onClose={() => setErrorOrdenes(null)}
+                title="Atención"
+                message={errorOrdenes}
                 type="error"
             />
         </div>

@@ -26,20 +26,7 @@ import {
 import AlertModal from '../components/AlertModal'
 import PremiumSelect from '../components/PremiumSelect'
 function Productos() {
-    const {
-        productos,
-        loading,
-        cargarProductos,
-        handleEliminar,
-        handleBorradoCompleto,
-        handleReactivar,
-        stockGroups,
-        selectedStockGroup,
-        setSelectedStockGroup,
-        selectedManager,
-        setSelectedManager,
-        managers
-    } = useProductos()
+    const { productos, loading, cargarProductos, handleEliminar, handleBorradoCompleto, handleReactivar, stockGroups, selectedStockGroup, setSelectedStockGroup, selectedManager, setSelectedManager, managers, error: errorGeneral, setError: setErrorGeneral } = useProductos()
 
     const {
         form,
@@ -50,7 +37,12 @@ function Productos() {
         error,
         handleSubmit,
         handleEditar,
-        resetForm
+        resetForm,
+        showZeroStockModal,
+        setShowZeroStockModal,
+        showZeroCostModal,
+        setShowZeroCostModal,
+        ejecutarGuardado
     } = useProductoForm(cargarProductos)
 
     const { numpad, abrirNumpad, cerrarNumpad } = useNumpad();
@@ -382,6 +374,31 @@ function Productos() {
                 onClose={resetForm}
                 title="Error en Producto"
                 message={error}
+                type="error"
+            />
+
+            <AlertModal
+                isOpen={showZeroStockModal}
+                onClose={() => setShowZeroStockModal(false)}
+                title="¿Stock en Cero?"
+                message={<>Parece que has establecido el stock inicial en <span className="font-black text-blue-600 underline">0 {form.unidad}</span>. Esto hará que el producto aparezca sin existencias. ¿Deseas continuar?</>}
+                confirmText="SÍ, PROCEDER"
+                onConfirm={ejecutarGuardado}
+            />
+
+            <AlertModal
+                isOpen={showZeroCostModal}
+                onClose={() => setShowZeroCostModal(false)}
+                title="¿Costo en Cero?"
+                message={<>Parece que has establecido el costo unitario en <span className="font-black text-indigo-600 underline">0,00 €</span>. Esto podría afectar el cálculo de márgenes. ¿Deseas continuar?</>}
+                confirmText="SÍ, PROCEDER"
+                onConfirm={ejecutarGuardado}
+            />
+            <AlertModal
+                isOpen={!!errorGeneral}
+                onClose={() => setErrorGeneral(null)}
+                title="Atención"
+                message={errorGeneral}
                 type="error"
             />
         </div>

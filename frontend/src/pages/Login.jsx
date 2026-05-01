@@ -29,15 +29,15 @@ function Login() {
 
     return (
         <div className="min-h-[80vh] flex items-center justify-center p-4">
-            <motion.div 
+            <motion.div
                 initial={{ opacity: 0, y: 20 }}
-                animate={loading ? { 
-                    y: -100, 
+                animate={loading ? {
+                    y: -100,
                     scale: 1.02,
-                    transition: { type: "spring", stiffness: 300, damping: 15 } 
-                } : { 
-                    opacity: 1, 
-                    y: 0 
+                    transition: { type: "spring", stiffness: 300, damping: 15 }
+                } : {
+                    opacity: 1,
+                    y: 0
                 }}
                 transition={{ duration: 0.6, ease: "easeOut" }}
                 className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
@@ -48,20 +48,20 @@ function Login() {
 
                 <div className="text-center mb-8">
                     <div className="flex items-center justify-center gap-3">
-                        <motion.h2 
+                        <motion.h2
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 0.2 }}
                             className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight"
                         >
-                            Bienvenido
+                            Bienvenido!
                         </motion.h2>
                         <motion.div
                             initial={{ y: -300, opacity: 0, rotate: -20 }}
                             animate={{ y: 0, opacity: 1, rotate: 0 }}
-                            transition={{ 
-                                type: "spring", 
-                                stiffness: 260, 
+                            transition={{
+                                type: "spring",
+                                stiffness: 260,
                                 damping: 20,
                                 delay: 0.5,
                                 duration: 0.8
@@ -74,7 +74,7 @@ function Login() {
 
                     <AnimatePresence mode="wait">
                         {error ? (
-                            <motion.p 
+                            <motion.p
                                 key="error"
                                 initial={{ opacity: 0, x: -10 }}
                                 animate={{ opacity: 1, x: 0 }}
@@ -84,14 +84,14 @@ function Login() {
                                 <span className="text-xl">⚠️</span> Ingrese su contraseña o usuario correctamente
                             </motion.p>
                         ) : (
-                            <motion.p 
+                            <motion.p
                                 key="default"
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 className="text-gray-500 dark:text-gray-400 mt-2 font-medium"
                             >
-                                Ingresa tus credenciales para continuar
+                                Ingresa email y contraseña para continuar
                             </motion.p>
                         )}
                     </AnimatePresence>
@@ -111,9 +111,8 @@ function Login() {
                             id="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${
-                                error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-                            }`}
+                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
+                                }`}
                             placeholder="admin@ejemplo.com"
                         />
                     </motion.div>
@@ -131,9 +130,8 @@ function Login() {
                             id="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${
-                                error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-                            }`}
+                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
+                                }`}
                             placeholder="••••••••"
                         />
                     </motion.div>
@@ -148,11 +146,10 @@ function Login() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${
-                                loading
-                                    ? 'bg-gray-400 cursor-not-allowed'
-                                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
-                            }`}
+                            className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${loading
+                                ? 'bg-gray-400 cursor-not-allowed'
+                                : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
+                                }`}
                         >
                             {loading ? (
                                 <span className="flex items-center justify-center gap-2">
@@ -168,14 +165,14 @@ function Login() {
                 </form>
 
                 {/* Footer hints */}
-                <motion.div 
+                <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.7 }}
                     className="mt-8 text-center"
                 >
                     <p className="text-xs text-gray-400 font-medium">
-                        © 2026 Restaurante Admin System
+                        © 2026 Restaurante AdminSystem by Tatin
                     </p>
                 </motion.div>
             </motion.div>

@@ -5,6 +5,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
     const [ordenes, setOrdenes] = useState([]);
     const [platos, setPlatos] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
     const cargarDatos = useCallback(async () => {
         setLoading(true);
@@ -38,7 +39,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
             await cargarDatos();
         } catch (error) {
             console.error('Error al procesar el pago:', error);
-            alert(error.response?.data?.detail || 'Error al procesar el pago');
+            setError(error.response?.data?.detail || 'Error al procesar el pago');
         }
     };
 
@@ -49,7 +50,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
             await cargarDatos();
         } catch (error) {
             console.error('Error al cancelar:', error);
-            alert(error.response?.data?.detail || 'Error al cancelar la orden');
+            setError(error.response?.data?.detail || 'Error al cancelar la orden');
         }
     };
 
@@ -59,7 +60,9 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
         loading,
         cargarDatos,
         handlePagarOrden,
-        handleCancelarOrden
+        handleCancelarOrden,
+        error,
+        setError
     };
 };
 

@@ -37,7 +37,9 @@ function Platos() {
         handleRemoverDeVista,
         managers,
         selectedManager,
-        setSelectedManager
+        setSelectedManager,
+        error: errorGeneral,
+        setError: setErrorGeneral
     } = usePlatos()
     const { user } = useAuth()
 
@@ -91,7 +93,18 @@ function Platos() {
         setExpandedId(prevId => prevId === id ? null : id)
     }
 
-    if (loading) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8 font-medium">Cargando platos...</p>
+    // Componente Skeleton para carga premium
+    const SkeletonCard = () => (
+        <div className="bg-white dark:bg-gray-800 rounded-[2rem] p-8 shadow-sm border border-gray-100 dark:border-gray-700 animate-pulse">
+            <div className="flex justify-between items-start mb-6">
+                <div className="space-y-3 flex-1">
+                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
+                    <div className="h-8 bg-gray-100 dark:bg-gray-700 rounded-lg w-1/2"></div>
+                </div>
+            </div>
+            <div className="h-12 bg-gray-50 dark:bg-gray-700 rounded-2xl w-full mt-4"></div>
+        </div>
+    )
 
     return (
         <div className="max-w-7xl mx-auto space-y-8">
@@ -271,7 +284,12 @@ function Platos() {
             )}
 
             {/* Listado de Platos */}
-            <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
+            {loading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {[1, 2, 3, 4, 5, 6].map(i => <SkeletonCard key={i} />)}
+                </div>
+            ) : (
+                <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
                 {platos.map((plato) => {
                     const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
                     const estaInactivo = !plato.esta_activo;
@@ -435,6 +453,7 @@ function Platos() {
                     </div>
                 )}
             </AnimatedList>
+            )}
 
             {/* Modal de Teclado Numérico */}
             <NumpadModal
@@ -457,6 +476,13 @@ function Platos() {
                 message={<>Parece que has establecido el precio en <span className="font-black text-blue-600 underline">0,00 €</span>. Esto hará que el plato sea gratuito. ¿Deseas continuar?</>}
                 confirmText="SÍ, PROCEDER"
                 onConfirm={ejecutarGuardado}
+            />
+            <AlertModal
+                isOpen={!!errorGeneral}
+                onClose={() => setErrorGeneral(null)}
+                title="Atención"
+                message={errorGeneral}
+                type="error"
             />
         </div>
     )
