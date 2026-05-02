@@ -123,7 +123,7 @@ async def listar_ordenes(
         # Ver sus propias órdenes y las de sus cajeros
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
         cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [user.id] + [r for r in cajeros_res.scalars().all()]
+        ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
         query = query.where(Orden.created_by_id.in_(ids_permitidos))
     elif user.rol == "cajero":
         # Ver solo sus propias órdenes (o las de su manager si se prefiere, pero por ahora solo propias)
@@ -132,7 +132,7 @@ async def listar_ordenes(
         # Admin filtrando por un manager específico
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
         cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [manager_id] + [r for r in cajeros_res.scalars().all()]
+        ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
         query = query.where(Orden.created_by_id.in_(ids_permitidos))
 
     result = await db.execute(query.order_by(Orden.creado_en.desc()))
@@ -217,14 +217,14 @@ async def obtener_reportes(
     if user.rol == "manager":
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
         cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [user.id] + [r for r in cajeros_res.scalars().all()]
+        ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
         base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
     elif user.rol == "cajero":
         base_query = base_query.where(Orden.created_by_id == user.id)
     elif user.rol == "admin" and manager_id is not None:
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
         cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [manager_id] + [r for r in cajeros_res.scalars().all()]
+        ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
         base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
 
     resultado = await db.execute(

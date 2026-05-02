@@ -4,16 +4,22 @@ Este módulo define los endpoints para la gestión de productos (materias primas
 # Importamos herramientas de FastAPI para rutas, dependencias y manejo de errores
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select
-from src.db.connection import SessionDep, get_current_user
+from src.db.connection import get_current_user, get_db
 from src.db.models import Producto, Usuario
 from src.schemas.schemas import ProductoCreate, ProductoUpdate, ProductoOut
 from typing import List, Annotated, Optional
 from decimal import Decimal
 from src.utils.conversiones import normalizar_cantidad
 from src.services.stock import StockService
-from src.services.scheduler import verificar_stock_todos_productos, forzar_verificacion
+from src.services.scheduler import forzar_verificacion
+from sqlalchemy.ext.asyncio import AsyncSession
 
 PRODUCTO_NO_ENCONTRADO = "Producto no encontrado"
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+CurrentUser = Annotated[Usuario, Depends(get_current_user)]
+StockGroupId = Annotated[Optional[int], Query()]
+ManagerId = Annotated[Optional[int], Query()]
 
 # Creamos el router con el prefijo /productos y una etiqueta para la documentación
 router = APIRouter(
@@ -24,10 +30,10 @@ router = APIRouter(
 
 @router.get("/", response_model=List[ProductoOut])
 async def listar_productos(
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)],
-    stock_group_id: Optional[int] = Query(None),
-    manager_id: Optional[int] = Query(None)
+    db: DbSession, 
+    user: CurrentUser,
+    stock_group_id: StockGroupId = None,
+    manager_id: ManagerId = None
 ):
     """Retorna todos los productos del inventario."""
     query = select(Producto)
@@ -47,7 +53,7 @@ async def listar_productos(
 
 
 @router.get("/stock-groups")
-async def listar_stock_groups(db: SessionDep):
+async def listar_stock_groups(db: DbSession):
     """Retorna los grupos de stock distintos."""
     resultado = await db.execute(
         select(Producto.stock_group_id).distinct().where(Producto.stock_group_id.isnot(None))
@@ -59,8 +65,8 @@ async def listar_stock_groups(db: SessionDep):
 @router.get("/{producto_id}", response_model=ProductoOut)
 async def obtener_producto(
     producto_id: int, 
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)]
+    db: DbSession, 
+    user: CurrentUser
 ):
     """Retorna un producto por su ID."""
     resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
@@ -78,8 +84,8 @@ async def obtener_producto(
 @router.post("/", response_model=ProductoOut, status_code=status.HTTP_201_CREATED)
 async def crear_producto(
     data: ProductoCreate, 
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)]
+    db: DbSession, 
+    user: CurrentUser
 ):
     """Crea un nuevo producto en el inventario."""
     # Verificamos si ya existe un producto con el mismo nombre (debe ser único)
@@ -110,8 +116,8 @@ async def crear_producto(
 async def actualizar_producto(
     producto_id: int, 
     data: ProductoUpdate, 
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)]
+    db: DbSession, 
+    user: CurrentUser
 ):
     """Actualiza los campos de un producto existente."""
     resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
@@ -153,8 +159,8 @@ async def actualizar_producto(
 @router.delete("/{producto_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def eliminar_producto(
     producto_id: int, 
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)]
+    db: DbSession, 
+    user: CurrentUser
 ):
     """Elimina un producto del inventario."""
     resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
@@ -174,8 +180,8 @@ async def eliminar_producto(
 @router.delete("/{producto_id}/hard", status_code=status.HTTP_204_NO_CONTENT)
 async def eliminar_producto_fisico(
     producto_id: int, 
-    db: SessionDep, 
-    user: Annotated[Usuario, Depends(get_current_user)]
+    db: DbSession, 
+    user: CurrentUser
 ):
     """Elimina físicamente un producto del inventario."""
     resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
@@ -194,7 +200,7 @@ async def eliminar_producto_fisico(
 
 
 @router.post("/alertas/probar", status_code=status.HTTP_200_OK)
-async def probar_alertas(user: Annotated[Usuario, Depends(get_current_user)]):
+async def probar_alertas(user: CurrentUser):
     """Fuerza una verificación manual de alertas para pruebas."""
     forzar_verificacion()
     return {"message": "Verificación de alertas iniciada"}

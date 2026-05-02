@@ -1,16 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    Users, 
-    UserPlus, 
-    Shield, 
-    User, 
-    Power, 
-    Settings, 
-    ChevronRight, 
-    ChevronDown, 
-    Mail, 
-    Lock, 
-    CreditCard, 
+import { useState, useEffect, Fragment } from 'react';
+import {
+    Users,
+    UserPlus,
+    Shield,
+    User,
+    Power,
+    ChevronRight,
+    ChevronDown,
+    Mail,
+    Lock,
+    CreditCard,
     X,
     UserCheck,
     UserX,
@@ -19,9 +18,28 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../services/api';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
+import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
 import PremiumSelect from '../components/PremiumSelect';
+
+const getRolBadgeClass = (rol) => {
+    if (rol === 'admin') return 'bg-purple-50 text-purple-600 border border-purple-100';
+    if (rol === 'manager') return 'bg-blue-50 text-blue-600 border border-blue-100';
+    return 'bg-gray-50 text-gray-500 border border-gray-100';
+};
+
+const getActivoBadgeClass = (estaActivo) =>
+    estaActivo ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600';
+
+const getToggleButtonClass = (estaActivo) =>
+    estaActivo
+        ? 'bg-red-50 text-red-500 hover:bg-red-500 hover:text-white'
+        : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white';
+
+const getCajeroToggleClass = (estaActivo) =>
+    estaActivo
+        ? 'text-red-400 hover:bg-red-50 hover:text-red-600'
+        : 'text-emerald-400 hover:bg-emerald-50 hover:text-emerald-600';
 
 export default function AdminUsuarios() {
     const { token, user: currentUser } = useAuth();
@@ -119,7 +137,7 @@ export default function AdminUsuarios() {
                     </h1>
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Control de acceso y jerarquía del sistema</p>
                 </div>
-                
+
                 <button
                     onClick={() => setShowModal(true)}
                     className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all active:scale-95"
@@ -136,13 +154,13 @@ export default function AdminUsuarios() {
                         <thead>
                             <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><User size={12}/> Usuario / Email</div>
+                                    <div className="flex items-center gap-2"><User size={12} /> Usuario / Email</div>
                                 </th>
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Shield size={12}/> Rol</div>
+                                    <div className="flex items-center gap-2"><Shield size={12} /> Rol</div>
                                 </th>
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Layers size={12}/> Plan Asignado</div>
+                                    <div className="flex items-center gap-2"><Layers size={12} /> Plan Asignado</div>
                                 </th>
                                 <th className="px-8 py-5 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                     Estado y Acciones
@@ -155,10 +173,10 @@ export default function AdminUsuarios() {
                                 const isOrphan = manager.orphan;
                                 const isExpanded = expandedManagers[manager.id] || false;
                                 const hasCajeros = manager.cajeros && manager.cajeros.length > 0;
-                                
+
                                 return (
-                                    <React.Fragment key={manager.id || 'orphan'}>
-                                        <AnimatedHoverRow className={`group border-b border-gray-50 dark:border-gray-700/50 last:border-none ${!manager.esta_activo ? 'opacity-50' : ''}`}>
+                                    <Fragment key={manager.id || 'orphan'}>
+                                        <AnimatedHoverRow className={`group border-b border-gray-50 dark:border-gray-700/50 last:border-none ${manager.esta_activo ? 'opacity-100' : ''}`}>
                                             <td className="px-8 py-6">
                                                 <div className="flex items-center gap-3">
                                                     {hasCajeros && (
@@ -179,13 +197,7 @@ export default function AdminUsuarios() {
                                                 </div>
                                             </td>
                                             <td className="px-8 py-6">
-                                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider ${
-                                                    manager.rol === 'admin' 
-                                                        ? 'bg-purple-50 text-purple-600 border border-purple-100' 
-                                                        : manager.rol === 'manager'
-                                                        ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                                        : 'bg-gray-50 text-gray-500 border border-gray-100'
-                                                }`}>
+                                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider ${getRolBadgeClass(manager.rol)}`}>
                                                     {isOrphan ? 'Sin asignar' : manager.rol}
                                                 </span>
                                             </td>
@@ -207,23 +219,15 @@ export default function AdminUsuarios() {
                                             </td>
                                             <td className="px-8 py-6 text-right">
                                                 <div className="flex items-center justify-end gap-3">
-                                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${
-                                                        manager.esta_activo 
-                                                            ? 'bg-emerald-50 text-emerald-600' 
-                                                            : 'bg-red-50 text-red-600'
-                                                    }`}>
-                                                        {manager.esta_activo ? <UserCheck size={10}/> : <UserX size={10}/>}
+                                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${getActivoBadgeClass(manager.esta_activo)}`}>
+                                                        {manager.esta_activo ? <UserCheck size={10} /> : <UserX size={10} />}
                                                         {manager.esta_activo ? 'Activo' : 'Inactivo'}
                                                     </span>
-                                                    
+
                                                     {currentUser && currentUser.id !== manager.id && (
                                                         <button
                                                             onClick={() => toggleActivo(manager.id, manager.esta_activo, true)}
-                                                            className={`p-2 rounded-xl transition-all shadow-sm ${
-                                                                manager.esta_activo 
-                                                                    ? 'bg-red-50 text-red-500 hover:bg-red-500 hover:text-white' 
-                                                                    : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white'
-                                                            }`}
+                                                            className={`p-2 rounded-xl transition-all shadow-sm ${getToggleButtonClass(manager.esta_activo)}`}
                                                             title={manager.esta_activo ? 'Desactivar' : 'Activar'}
                                                         >
                                                             <Power size={16} />
@@ -232,10 +236,10 @@ export default function AdminUsuarios() {
                                                 </div>
                                             </td>
                                         </AnimatedHoverRow>
-                                        
+
                                         {isExpanded && manager.cajeros?.map((cajero) => (
-                                            <AnimatedHoverRow 
-                                                key={cajero.id} 
+                                            <AnimatedHoverRow
+                                                key={cajero.id}
                                                 className={`border-b border-gray-50 dark:border-gray-700/30 bg-gray-50/30 dark:bg-gray-800/20 ${!cajero.esta_activo || !manager.esta_activo ? 'opacity-40' : ''}`}
                                             >
                                                 <td className="px-8 py-4 pl-16">
@@ -259,11 +263,7 @@ export default function AdminUsuarios() {
                                                     <div className="flex items-center justify-end gap-3">
                                                         <button
                                                             onClick={() => toggleActivo(cajero.id, cajero.esta_activo, false)}
-                                                            className={`p-1.5 rounded-lg transition-all ${
-                                                                cajero.esta_activo 
-                                                                    ? 'text-red-400 hover:bg-red-50 hover:text-red-600' 
-                                                                    : 'text-emerald-400 hover:bg-emerald-50 hover:text-emerald-600'
-                                                            }`}
+                                                            className={`p-1.5 rounded-lg transition-all ${getCajeroToggleClass(cajero.esta_activo)}`}
                                                         >
                                                             <Power size={14} />
                                                         </button>
@@ -271,7 +271,7 @@ export default function AdminUsuarios() {
                                                 </td>
                                             </AnimatedHoverRow>
                                         ))}
-                                    </React.Fragment>
+                                    </Fragment>
                                 );
                             })}
                         </AnimatedTableBody>

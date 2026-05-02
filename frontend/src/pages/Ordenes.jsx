@@ -34,7 +34,6 @@ function Ordenes() {
         setFilterStatus,
         filterDates,
         handleDateChange,
-        resetFiltros
     } = useOrdenesFilters()
     const { user } = useAuth()
     const [managers, setManagers] = useState([])
@@ -115,8 +114,8 @@ function Ordenes() {
                         else setShowForm(true)
                     }}
                     className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
-                            ? 'bg-gray-500 text-white hover:bg-gray-600'
-                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200 dark:shadow-none'
+                        ? 'bg-gray-500 text-white hover:bg-gray-600'
+                        : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200 dark:shadow-none'
                         }`}
                 >
                     {showForm ? <XCircle size={20} /> : <Plus size={20} />}
@@ -139,7 +138,7 @@ function Ordenes() {
                     <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
                         <div className="space-y-4">
                             {form.items.map((item, index) => (
-                                <div key={index} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
+                                <div key={`${item.plato_id}-${index}`} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
                                     <div className="flex-1 w-full space-y-2">
                                         <label htmlFor={`plato-${index}`} className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
                                         <PremiumSelect
@@ -151,7 +150,7 @@ function Ordenes() {
                                         />
                                     </div>
                                     <div className="w-full md:w-32 space-y-2">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 text-center block">Cantidad</label>
+                                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 text-center block">Cantidad</span>
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -261,9 +260,9 @@ function Ordenes() {
                 )}
 
                 <div className="flex-[2] min-w-[300px]">
-                    <DateRangeFilter 
-                        inicio={filterDates.inicio} 
-                        fin={filterDates.fin} 
+                    <DateRangeFilter
+                        inicio={filterDates.inicio}
+                        fin={filterDates.fin}
                         onChange={handleDateChange}
                         variant="white"
                     />

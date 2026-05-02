@@ -4,13 +4,13 @@ import NumericNumpad from '../components/NumericNumpad'
 import useProductos from '../hooks/useProductos'
 import useProductoForm from '../hooks/useProductoForm'
 import useNumpad from '../hooks/useNumpad'
-import { 
-    Package, 
-    Plus, 
-    Trash2, 
-    Edit3, 
-    RotateCcw, 
-    AlertTriangle, 
+import {
+    Package,
+    Plus,
+    Trash2,
+    Edit3,
+    RotateCcw,
+    AlertTriangle,
     Filter,
     ArrowUpDown,
     CheckCircle2,
@@ -18,13 +18,26 @@ import {
     Users
 } from 'lucide-react'
 import { formatear } from '../utils/conversiones'
-import { 
-    AnimatedCard, 
-    AnimatedTableBody, 
+import {
+    AnimatedCard,
+    AnimatedTableBody,
     AnimatedHoverRow
 } from '../components/AnimatedWrapper'
 import AlertModal from '../components/AlertModal'
 import PremiumSelect from '../components/PremiumSelect'
+
+const getStockBadgeClass = (statusText) => {
+    if (statusText.includes('OK')) return 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800';
+    if (statusText.includes('REPOSICIÓN')) return 'bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800';
+    return 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600';
+};
+
+const getStockIcon = (statusText) => {
+    if (statusText.includes('OK')) return <CheckCircle2 size={12} />;
+    if (statusText.includes('REPOSICIÓN')) return <AlertTriangle size={12} />;
+    return <XCircle size={12} />;
+};
+
 function Productos() {
     const { productos, loading, cargarProductos, handleEliminar, handleBorradoCompleto, handleReactivar, stockGroups, selectedStockGroup, setSelectedStockGroup, selectedManager, setSelectedManager, managers, error: errorGeneral, setError: setErrorGeneral } = useProductos()
 
@@ -80,11 +93,10 @@ function Productos() {
                         if (showForm) resetForm()
                         else setShowForm(true)
                     }}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${
-                        showForm 
-                            ? 'bg-gray-500 text-white hover:bg-gray-600' 
-                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
-                    }`}
+                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
+                        ? 'bg-gray-500 text-white hover:bg-gray-600'
+                        : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
+                        }`}
                 >
                     {showForm ? <XCircle size={20} /> : <Plus size={20} />}
                     {showForm ? 'Cancelar' : 'Nuevo Producto'}
@@ -133,7 +145,7 @@ function Productos() {
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <Package size={120} />
                     </div>
-                    
+
                     <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 mb-8 flex items-center gap-3">
                         {editingId ? <Edit3 className="text-blue-600" /> : <Plus className="text-blue-600" />}
                         {editingId ? 'Editar Producto' : 'Crear Nuevo Producto'}
@@ -190,7 +202,7 @@ function Productos() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Actual</label>
+                                <span className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Actual</span>
                                 <button
                                     type="button"
                                     onClick={() => abrirNumpad('cantidad', 'Stock Disponible', form.cantidad)}
@@ -202,7 +214,7 @@ function Productos() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Mínimo</label>
+                                <span className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock Mínimo</span>
                                 <button
                                     type="button"
                                     onClick={() => abrirNumpad('reposicion', 'Punto de Reposición', form.reposicion)}
@@ -214,7 +226,7 @@ function Productos() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Costo Unitario</label>
+                                <span className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Costo Unitario</span>
                                 <button
                                     type="button"
                                     onClick={() => abrirNumpad('costo_unitario', 'Costo Unitario Base', form.costo_unitario)}
@@ -263,8 +275,8 @@ function Productos() {
                             {productos.map((producto) => {
                                 const status = getProductoStatus(producto)
                                 return (
-                                    <AnimatedHoverRow 
-                                        key={producto.id} 
+                                    <AnimatedHoverRow
+                                        key={producto.id}
                                         className={`group transition-colors ${producto.esta_activo ? 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10' : 'bg-gray-50/50 dark:bg-gray-800/50 opacity-60'}`}
                                     >
                                         <td className="px-8 py-6">
@@ -293,14 +305,8 @@ function Productos() {
                                             </span>
                                         </td>
                                         <td className="px-8 py-6">
-                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border ${
-                                                status.text.includes('OK') 
-                                                    ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800' 
-                                                    : (status.text.includes('REPOSICIÓN')
-                                                        ? 'bg-orange-50 text-orange-600 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800'
-                                                        : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600')
-                                            }`}>
-                                                {status.text.includes('OK') ? <CheckCircle2 size={12} /> : (status.text.includes('REPOSICIÓN') ? <AlertTriangle size={12} /> : <XCircle size={12} />)}
+                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border ${getStockBadgeClass(status.text)}`}>
+                                                {getStockIcon(status.text)}
                                                 {status.text.replace('✅ ', '').replace('⚠️ ', '').replace('🚫 ', '')}
                                             </span>
                                         </td>
@@ -313,7 +319,7 @@ function Productos() {
                                                 >
                                                     <Edit3 size={18} />
                                                 </button>
-                                                
+
                                                 {producto.esta_activo ? (
                                                     <button
                                                         onClick={() => handleEliminar(producto.id)}

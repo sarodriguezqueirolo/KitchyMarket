@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
 import logoLight from '../assets/logo_light.png'
@@ -37,7 +37,7 @@ function Navbar() {
     }
 
     return (
-        <motion.nav 
+        <motion.nav
             key={user ? 'logged-in' : 'logged-out'}
             initial={user ? { x: -50, opacity: 0 } : { opacity: 1 }}
             animate={{ x: 0, opacity: 1 }}
@@ -47,15 +47,15 @@ function Navbar() {
             <div className="container mx-auto px-4 py-4 flex items-center justify-between">
                 <Link to="/" className="flex items-center gap-3">
                     <div className="relative h-12 w-16 flex items-center justify-center overflow-hidden">
-                        <img 
-                            src={logoLight} 
-                            alt="Logo" 
-                            className="h-full w-full object-contain block dark:hidden transition-transform hover:scale-110" 
+                        <img
+                            src={logoLight}
+                            alt="Logo"
+                            className="h-full w-full object-contain block dark:hidden transition-transform hover:scale-110"
                         />
-                        <img 
-                            src={logoDark} 
-                            alt="Logo" 
-                            className="h-full w-full object-contain hidden dark:block transition-transform hover:scale-110" 
+                        <img
+                            src={logoDark}
+                            alt="Logo"
+                            className="h-full w-full object-contain hidden dark:block transition-transform hover:scale-110"
                         />
                     </div>
                     <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 hidden lg:block tracking-tight">
@@ -71,8 +71,8 @@ function Navbar() {
                                     key={link.path}
                                     to={link.path}
                                     className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${location.pathname === link.path
-                                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-none'
-                                            : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-none'
+                                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                                         }`}
                                 >
                                     {link.label}

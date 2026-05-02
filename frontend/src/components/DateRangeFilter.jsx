@@ -69,6 +69,7 @@ const DateRangeFilter = ({
                     onChange={(e) => onChange('fin', e.target.value)}
                     className={classes.input}
                     placeholder="Fin"
+                    min={inicio}
                 />
             </div>
 

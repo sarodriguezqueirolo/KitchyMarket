@@ -1,23 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    Users, 
-    UserPlus, 
-    Shield, 
-    User, 
-    ChevronRight, 
-    ChevronDown, 
-    Mail, 
-    Lock, 
-    X, 
-    Info, 
-    CheckCircle2,
+import { useState, useEffect, Fragment } from 'react';
+import {
+    UserPlus,
+    User,
+    ChevronRight,
+    ChevronDown,
+    Mail,
+    Lock,
+    X,
+    Info,
     Monitor,
     Layers
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { adminCajerosService } from '../services/api';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
+import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
 
 export default function AdminCajeros() {
@@ -126,13 +123,13 @@ export default function AdminCajeros() {
                         <thead>
                             <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><User size={12}/> Manager / Propietario</div>
+                                    <div className="flex items-center gap-2"><User size={12} /> Manager / Propietario</div>
                                 </th>
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Layers size={12}/> Plan</div>
+                                    <div className="flex items-center gap-2"><Layers size={12} /> Plan</div>
                                 </th>
                                 <th className="px-8 py-5 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Monitor size={12}/> Capacidad</div>
+                                    <div className="flex items-center gap-2"><Monitor size={12} /> Capacidad</div>
                                 </th>
                                 <th className="px-8 py-5 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                     Acciones
@@ -141,7 +138,7 @@ export default function AdminCajeros() {
                         </thead>
                         <AnimatedTableBody>
                             {[...managers].sort((a, b) => a.manager_id - b.manager_id).map((manager) => (
-                                <React.Fragment key={manager.manager_id}>
+                                <Fragment key={manager.manager_id}>
                                     <AnimatedHoverRow className="group border-b border-gray-50 dark:border-gray-700/50 last:border-none">
                                         <td className="px-8 py-6">
                                             <div className="flex items-center gap-3">
@@ -169,11 +166,10 @@ export default function AdminCajeros() {
                                                 <button
                                                     onClick={() => abrirModal(manager)}
                                                     disabled={!puedeCrear(manager)}
-                                                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                                                        puedeCrear(manager) 
-                                                            ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white' 
-                                                            : 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                                                    }`}
+                                                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black transition-all ${puedeCrear(manager)
+                                                        ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white'
+                                                        : 'bg-gray-50 text-gray-300 cursor-not-allowed'
+                                                        }`}
                                                 >
                                                     <UserPlus size={14} />
                                                     NUEVO CAJERO
@@ -181,7 +177,7 @@ export default function AdminCajeros() {
                                             </div>
                                         </td>
                                     </AnimatedHoverRow>
-                                    
+
                                     {cajerosExpanded[manager.manager_id] && (
                                         <AnimatedHoverRow className="bg-gray-50/30 dark:bg-gray-800/20 border-b border-gray-50 dark:border-gray-700/30">
                                             <td colSpan={4} className="px-8 py-4">
@@ -215,7 +211,7 @@ export default function AdminCajeros() {
                                             </td>
                                         </AnimatedHoverRow>
                                     )}
-                                </React.Fragment>
+                                </Fragment>
                             ))}
                         </AnimatedTableBody>
                     </table>

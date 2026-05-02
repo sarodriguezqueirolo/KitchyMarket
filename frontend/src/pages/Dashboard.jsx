@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import {
     ComposedChart,
     Bar,
@@ -40,6 +41,14 @@ const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
     </AnimatedCard>
 );
 
+StatCard.propTypes = {
+    title: PropTypes.string.isRequired,
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    icon: PropTypes.elementType.isRequired,
+    colorClass: PropTypes.string.isRequired,
+    subtitle: PropTypes.string
+};
+
 const Dashboard = () => {
     const today = new Date().toISOString().split('T')[0];
     const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -47,6 +56,10 @@ const Dashboard = () => {
     const [dates, setDates] = useState({
         inicio: lastWeek,
         fin: today
+    });
+
+    const [appliedDates, setAppliedDates] = useState({
+        inicio: lastWeek, fin: today
     });
     const [data, setData] = useState({
         datos_grafico: [],
@@ -66,20 +79,18 @@ const Dashboard = () => {
         }
     }, [user]);
 
-    const fetchData = useCallback(async (overrideDates) => {
-        const targetDates = overrideDates || dates;
-
+    const fetchData = useCallback(async () => {
         try {
             const response = await ordenesService.reportes(
-                targetDates.inicio,
-                targetDates.fin,
+                appliedDates.inicio,
+                appliedDates.fin,
                 selectedManager === '' ? null : selectedManager
             );
             setData(response.data);
         } catch (err) {
             console.error(err);
         }
-    }, [dates, selectedManager]);
+    }, [appliedDates, selectedManager]);
 
     useEffect(() => {
         fetchData();
@@ -90,7 +101,7 @@ const Dashboard = () => {
     };
 
     const handleGenerarReporte = () => {
-        fetchData(dates);
+        setAppliedDates(dates);
     };
 
     // Cálculos derivados (memoizados para optimizar rendimiento)
@@ -175,7 +186,7 @@ const Dashboard = () => {
                 <div className="absolute top-0 right-0 p-10 opacity-5">
                     <TrendingUp size={200} className="text-blue-600" />
                 </div>
-                
+
                 <div className="flex items-center justify-between mb-10 relative z-10">
                     <div>
                         <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight">Tendencia de Ventas</h2>
@@ -187,7 +198,7 @@ const Dashboard = () => {
                     </div>
                 </div>
 
-                <div className="h-[450px] w-full relative z-10">
+                <div className="h-[450px] w-full relative z-10 min-h-[450px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={data.datos_grafico}>
                             <defs>
@@ -305,7 +316,7 @@ const Dashboard = () => {
                                         <td className="px-10 py-6 text-right">
                                             <div className="flex items-center justify-end gap-3">
                                                 <div className="w-24 bg-gray-100 dark:bg-gray-700 rounded-full h-2 overflow-hidden hidden md:block">
-                                                    <div 
+                                                    <div
                                                         className="h-full bg-emerald-500 rounded-full transition-all duration-1000"
                                                         style={{ width: `${cuota}%` }}
                                                     />

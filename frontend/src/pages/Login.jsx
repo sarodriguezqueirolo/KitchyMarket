@@ -1,8 +1,25 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, Box } from 'lucide-react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
-import { Box, AlertTriangle } from 'lucide-react';
+
+const getAnimateProps = (error, loading) => {
+    if (error) return {
+        x: [0, -10, 10, -10, 10, 0],
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        transition: { duration: 0.4 }
+    };
+    if (loading) return {
+        y: -100,
+        scale: 1.02,
+        opacity: 1,
+        transition: { type: "spring", stiffness: 300, damping: 15 }
+    };
+    return { opacity: 1, y: 0, scale: 1 };
+};
 
 function Login() {
     const [email, setEmail] = useState('');
@@ -22,7 +39,6 @@ function Login() {
         } catch (err) {
             // Manejamos el error para mostrar el mensaje solicitado
             setError(err.response?.data?.detail || 'Error al iniciar sesión');
-        } finally {
             setLoading(false);
         }
     };
@@ -31,24 +47,9 @@ function Login() {
         <div className="min-h-[80vh] flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
-                animate={error ? {
-                    x: [0, -10, 10, -10, 10, 0],
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    transition: { duration: 0.4 }
-                } : (loading ? {
-                    y: -100,
-                    scale: 1.02,
-                    opacity: 1,
-                    transition: { type: "spring", stiffness: 300, damping: 15 }
-                } : {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1
-                })}
+                animate={getAnimateProps(error, loading)}
                 transition={{ duration: 0.6, ease: "easeOut" }}
-                className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
+                className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
             >
                 {/* Background Decor */}
                 <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
@@ -157,7 +158,7 @@ function Login() {
                             disabled={loading}
                             className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${loading
                                 ? 'bg-gray-400 cursor-not-allowed'
-                                : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
+                                : 'bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
                                 }`}
                         >
                             {loading ? (

@@ -1,15 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check } from 'lucide-react';
+import PropTypes from 'prop-types';
 
-const PremiumSelect = ({ 
-    options, 
-    value, 
-    onChange, 
-    placeholder = "Seleccionar...", 
+const PremiumSelect = ({
+    options,
+    value,
+    onChange,
+    placeholder = "Seleccionar...",
     label,
     icon: Icon,
-    className = "" 
+    className = ""
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
@@ -39,13 +40,13 @@ const PremiumSelect = ({
                     {label}
                 </label>
             )}
-            
+
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 className={`w-full flex items-center justify-between px-5 py-3.5 rounded-2xl border-2 transition-all duration-300 outline-none
-                    ${isOpen 
-                        ? 'border-blue-500 bg-white dark:bg-gray-800 ring-4 ring-blue-500/10 shadow-lg' 
+                    ${isOpen
+                        ? 'border-blue-500 bg-white dark:bg-gray-800 ring-4 ring-blue-500/10 shadow-lg'
                         : 'border-gray-50 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30 hover:border-blue-300'
                     }`}
             >
@@ -80,8 +81,8 @@ const PremiumSelect = ({
                                         type="button"
                                         onClick={() => handleSelect(option.value)}
                                         className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all group
-                                            ${value === option.value 
-                                                ? 'bg-blue-600 text-white shadow-md shadow-blue-200 dark:shadow-none' 
+                                            ${value === option.value
+                                                ? 'bg-blue-600 text-white shadow-md shadow-blue-200 dark:shadow-none'
                                                 : 'text-gray-600 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600'
                                             }`}
                                     >
@@ -100,6 +101,19 @@ const PremiumSelect = ({
             </AnimatePresence>
         </div>
     );
+};
+
+PremiumSelect.propTypes = {
+    options: PropTypes.arrayOf(PropTypes.shape({
+        value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+        label: PropTypes.string.isRequired,
+    })).isRequired,
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    onChange: PropTypes.func.isRequired,
+    placeholder: PropTypes.string,
+    label: PropTypes.string,
+    icon: PropTypes.elementType,
+    className: PropTypes.string,
 };
 
 export default PremiumSelect;

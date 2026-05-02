@@ -98,7 +98,7 @@ class StockService:
         # Marcar alerta si puede enviar (para que el batch no lo incluya en las próximas 24h)
         if puede_enviar:
             producto.ultima_alerta = ahora
-            await db.commit()
+            await db.flush()
             logger.info("alert_triggering", product=producto.nombre)
         else:
             logger.info("alert_skipped_cooldown", product=producto.nombre, ultima_alerta=producto.ultima_alerta)

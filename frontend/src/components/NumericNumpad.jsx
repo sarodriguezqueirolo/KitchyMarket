@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 const KeyButton = ({ value, onClick, className = "", variant = "number" }) => {
     const baseClass = "h-16 text-xl font-bold rounded-2xl transition-all active:scale-95 flex items-center justify-center select-none shadow-sm";

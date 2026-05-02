@@ -7,7 +7,6 @@ const usePlatos = () => {
     const [platos, setPlatos] = useState([]);
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [initialLoadDone, setInitialLoadDone] = useState(false);
 
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
@@ -44,7 +43,6 @@ const usePlatos = () => {
 
             setPlatos(platosFiltrados);
             setProductos(productosRes.data);
-            setInitialLoadDone(true);
         } catch (error) {
             console.error('Error cargando datos:', error);
         } finally {

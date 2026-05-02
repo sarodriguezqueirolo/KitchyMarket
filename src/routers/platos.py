@@ -145,14 +145,21 @@ async def actualizar_plato(
         for item in data.ingredientes:
             res_prod = await db.execute(select(Producto).where(Producto.id == item.producto_id))
             producto = res_prod.scalar_one()
+            if not producto:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto {item.producto_id} no encontrado")
+            unidad_receta_efectiva = item.unidad_receta or producto.unidad_preferida or producto.unidad
+            if unidad_receta_efectiva != producto.unidad and not unidades_compatibles(unidad_receta_efectiva, producto.unidad):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unidad incompatible")
             db.add(PlatoIngrediente(
                 plato_id=plato_id,
                 producto_id=producto.id,
                 cantidad=item.cantidad,
-                unidad_receta=item.unidad_receta or producto.unidad_preferida or producto.unidad
+                unidad_receta=unidad_receta_efectiva
             ))
 
+    await db.flush()
     await db.commit()
+    await db.refresh(plato)
     res_final = await db.execute(
         select(Plato)
         .options(

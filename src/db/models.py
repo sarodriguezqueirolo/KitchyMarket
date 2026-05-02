@@ -4,8 +4,11 @@ from datetime import datetime
 from typing import List, Optional
 
 
+USUARIOS_ID_FK = "usuarios.id"
+
 class Base(DeclarativeBase):
     pass
+
 
 
 # ─── PRODUCTO (Materia Prima) ────────────────────────────────────────────────
@@ -33,8 +36,8 @@ class Producto(Base):
     stock_group_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=None)
 
     # Quién creó este producto (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
-    created_by: Mapped[Optional["Usuario"]] = relationship(back_populates="productos")
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Producto.created_by_id]", back_populates="productos")
 
     en_platos: Mapped[List["PlatoIngrediente"]] = relationship(
         back_populates="producto",
@@ -59,8 +62,8 @@ class Plato(Base):
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Quién creó este plato (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
-    created_by: Mapped[Optional["Usuario"]] = relationship(back_populates="platos")
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Plato.created_by_id]", back_populates="platos")
 
     ingredientes: Mapped[List["PlatoIngrediente"]] = relationship(
         back_populates="plato",
@@ -126,8 +129,8 @@ class Orden(Base):
     total: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
     # Quién creó esta orden (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
-    created_by: Mapped[Optional["Usuario"]] = relationship()
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Orden.created_by_id]")
 
     items: Mapped[List["OrdenDetalle"]] = relationship(
         back_populates="orden",
@@ -180,7 +183,7 @@ class Usuario(Base):
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
-    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey("usuarios.id"), nullable=True)
+    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
 
     plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")

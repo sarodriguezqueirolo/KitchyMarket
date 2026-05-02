@@ -26,6 +26,32 @@ import NumpadModal from '../components/NumpadModal'
 import NumericNumpad from '../components/NumericNumpad'
 import PremiumSelect from '../components/PremiumSelect'
 
+
+// Componente Skeleton para carga premium
+const SkeletonCard = () => (
+    <div className="bg-white dark:bg-gray-800 rounded-[2rem] p-8 shadow-sm border border-gray-100 dark:border-gray-700 animate-pulse">
+        <div className="flex justify-between items-start mb-6">
+            <div className="space-y-3 flex-1">
+                <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
+                <div className="h-8 bg-gray-100 dark:bg-gray-700 rounded-lg w-1/2"></div>
+            </div>
+        </div>
+        <div className="h-12 bg-gray-50 dark:bg-gray-700 rounded-2xl w-full mt-4"></div>
+    </div>
+)
+
+const getPlatoCardClass = (estaInactivo, tieneIngredientesInactivos) => {
+    if (estaInactivo) return 'bg-gray-50 dark:bg-gray-800 opacity-60';
+    if (tieneIngredientesInactivos) return 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0';
+    return 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm';
+};
+
+const getMargenColor = (porcMargen) => {
+    if (porcMargen > 30) return 'text-emerald-600';
+    if (porcMargen > 15) return 'text-blue-600';
+    return 'text-orange-600';
+};
+
 function Platos() {
     const {
         platos,
@@ -93,18 +119,7 @@ function Platos() {
         setExpandedId(prevId => prevId === id ? null : id)
     }
 
-    // Componente Skeleton para carga premium
-    const SkeletonCard = () => (
-        <div className="bg-white dark:bg-gray-800 rounded-[2rem] p-8 shadow-sm border border-gray-100 dark:border-gray-700 animate-pulse">
-            <div className="flex justify-between items-start mb-6">
-                <div className="space-y-3 flex-1">
-                    <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
-                    <div className="h-8 bg-gray-100 dark:bg-gray-700 rounded-lg w-1/2"></div>
-                </div>
-            </div>
-            <div className="h-12 bg-gray-50 dark:bg-gray-700 rounded-2xl w-full mt-4"></div>
-        </div>
-    )
+
 
     return (
         <div className="max-w-7xl mx-auto space-y-8">
@@ -178,7 +193,7 @@ function Platos() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Precio de Venta</label>
+                                <label htmlFor='precioVenta' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Precio de Venta</label>
                                 <button
                                     type="button"
                                     onClick={() => abrirNumpad(0, 'Precio de Venta', form.precio_venta, 'precio_venta')}
@@ -290,169 +305,161 @@ function Platos() {
                 </div>
             ) : (
                 <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
-                {platos.map((plato) => {
-                    const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
-                    const estaInactivo = !plato.esta_activo;
-                    const costo = calcularCostoPlato(plato);
-                    const margen = plato.precio_venta - costo;
-                    const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
+                    {platos.map((plato) => {
+                        const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
+                        const estaInactivo = !plato.esta_activo;
+                        const costo = calcularCostoPlato(plato);
+                        const margen = plato.precio_venta - costo;
+                        const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
 
-                    let cardBgClass = 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm';
-                    if (estaInactivo) {
-                        cardBgClass = 'bg-gray-50 dark:bg-gray-800 opacity-60';
-                    } else if (tieneIngredientesInactivos) {
-                        cardBgClass = 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0';
-                    }
+                        const cardBgClass = getPlatoCardClass(estaInactivo, tieneIngredientesInactivos);
 
-                    return (
-                        <AnimatedCard
-                            key={plato.id}
-                            className={`relative overflow-hidden group transition-all duration-300 ${cardBgClass}`}
-                        >
-                            <div className="p-8">
-                                <div className="flex justify-between items-start mb-6">
-                                    <div className="space-y-1">
-                                        <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 leading-tight">
-                                            {plato.nombre}
-                                        </h3>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                                                {plato.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                                            </span>
-                                            {estaInactivo && (
-                                                <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 text-[10px] font-black rounded-lg uppercase">Eliminado</span>
-                                            )}
+                        return (
+                            <AnimatedCard
+                                key={plato.id}
+                                className={`relative overflow-hidden group transition-all duration-300 ${cardBgClass}`}
+                            >
+                                <div className="p-8">
+                                    <div className="flex justify-between items-start mb-6">
+                                        <div className="space-y-1">
+                                            <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 leading-tight">
+                                                {plato.nombre}
+                                            </h3>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                                                    {plato.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                                </span>
+                                                {estaInactivo && (
+                                                    <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-400 text-[10px] font-black rounded-lg uppercase">Eliminado</span>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                    {user?.rol !== 'cajero' && (
-                                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                            <button
-                                                onClick={() => handleEditar(plato.id)}
-                                                className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
-                                            >
-                                                <Edit3 size={18} />
-                                            </button>
-                                            {estaInactivo ? (
-                                                <>
-                                                    <button
-                                                        onClick={() => handleReactivar(plato.id)}
-                                                        className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
-                                                        title="Reactivar"
-                                                    >
-                                                        <RotateCcw size={18} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleRemoverDeVista(plato.id)}
-                                                        className="p-2.5 bg-gray-100 text-gray-400 rounded-xl hover:bg-gray-900 hover:text-white transition-all shadow-sm"
-                                                        title="Ocultar"
-                                                    >
-                                                        <EyeOff size={18} />
-                                                    </button>
-                                                </>
-                                            ) : (
+                                        {user?.rol !== 'cajero' && (
+                                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                 <button
-                                                    onClick={() => handleEliminar(plato.id)}
-                                                    className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                    onClick={() => handleEditar(plato.id)}
+                                                    className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
                                                 >
-                                                    <Trash2 size={18} />
+                                                    <Edit3 size={18} />
                                                 </button>
-                                            )}
+                                                {estaInactivo ? (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleReactivar(plato.id)}
+                                                            className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                            title="Reactivar"
+                                                        >
+                                                            <RotateCcw size={18} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleRemoverDeVista(plato.id)}
+                                                            className="p-2.5 bg-gray-100 text-gray-400 rounded-xl hover:bg-gray-900 hover:text-white transition-all shadow-sm"
+                                                            title="Ocultar"
+                                                        >
+                                                            <EyeOff size={18} />
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <button
+                                                        onClick={() => handleEliminar(plato.id)}
+                                                        className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                    >
+                                                        <Trash2 size={18} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {tieneIngredientesInactivos && !estaInactivo && (
+                                        <div className="mb-6 flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-100 dark:border-red-800/30">
+                                            <AlertTriangle size={16} />
+                                            <span className="text-[10px] font-black uppercase">Ingredientes Faltantes en Stock</span>
                                         </div>
                                     )}
-                                </div>
 
-                                {tieneIngredientesInactivos && !estaInactivo && (
-                                    <div className="mb-6 flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-100 dark:border-red-800/30">
-                                        <AlertTriangle size={16} />
-                                        <span className="text-[10px] font-black uppercase">Ingredientes Faltantes en Stock</span>
-                                    </div>
-                                )}
+                                    <button
+                                        onClick={() => manejarExpansion(plato.id)}
+                                        className={`w-full py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${expandedId === plato.id
+                                            ? 'bg-gray-900 border-gray-900 text-white shadow-lg'
+                                            : 'bg-white dark:bg-gray-700 border-gray-50 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:border-blue-500 hover:text-blue-600'
+                                            }`}
+                                    >
+                                        {expandedId === plato.id ? 'Ocultar Receta' : 'Ver Detalle Receta'}
+                                        {expandedId === plato.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                    </button>
 
-                                <button
-                                    onClick={() => manejarExpansion(plato.id)}
-                                    className={`w-full py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-2 ${expandedId === plato.id
-                                        ? 'bg-gray-900 border-gray-900 text-white shadow-lg'
-                                        : 'bg-white dark:bg-gray-700 border-gray-50 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:border-blue-500 hover:text-blue-600'
-                                        }`}
-                                >
-                                    {expandedId === plato.id ? 'Ocultar Receta' : 'Ver Detalle Receta'}
-                                    {expandedId === plato.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                </button>
+                                    {/* Detalle Expandido */}
+                                    <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expandedId === plato.id ? 'max-h-[1000px] opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
+                                        <div className="space-y-6">
+                                            <div className="space-y-3">
+                                                <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                                    <Info size={12} /> Ingredientes
+                                                </h4>
+                                                <div className="space-y-2">
+                                                    {(plato.ingredientes || []).map((i, idx) => (
+                                                        <div key={i.id || idx} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                            <span className={`font-medium ${i.producto.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
+                                                                {i.producto ? i.producto.nombre : 'Material eliminado'}
+                                                            </span>
+                                                            <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
+                                                                {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
 
-                                {/* Detalle Expandido */}
-                                <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expandedId === plato.id ? 'max-h-[1000px] opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
-                                    <div className="space-y-6">
-                                        <div className="space-y-3">
-                                            <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                                                <Info size={12} /> Ingredientes
-                                            </h4>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl border border-gray-100 dark:border-gray-600">
+                                                    <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                                        <Coins size={10} /> Coste
+                                                    </p>
+                                                    <p className="text-lg font-black text-gray-900 dark:text-gray-100">
+                                                        {costo.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                                    </p>
+                                                </div>
+                                                <div className={`p-4 rounded-2xl border ${margen > 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800/30' : 'bg-red-50 dark:bg-red-900/20 border-red-100'}`}>
+                                                    <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
+                                                        <TrendingUp size={10} /> Margen
+                                                    </p>
+                                                    <p className={`text-lg font-black ${margen > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600'}`}>
+                                                        {margen.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                                    </p>
+                                                </div>
+                                            </div>
+
                                             <div className="space-y-2">
-                                                {(plato.ingredientes || []).map((i, idx) => (
-                                                    <div key={i.id || idx} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                                        <span className={`font-medium ${i.producto && i.producto.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
-                                                            {i.producto ? i.producto.nombre : 'Material eliminado'}
-                                                        </span>
-                                                        <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
-                                                            {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl border border-gray-100 dark:border-gray-600">
-                                                <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
-                                                    <Coins size={10} /> Coste
-                                                </p>
-                                                <p className="text-lg font-black text-gray-900 dark:text-gray-100">
-                                                    {costo.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                                                </p>
-                                            </div>
-                                            <div className={`p-4 rounded-2xl border ${margen > 0 ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800/30' : 'bg-red-50 dark:bg-red-900/20 border-red-100'}`}>
-                                                <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter mb-1 flex items-center gap-1">
-                                                    <TrendingUp size={10} /> Margen
-                                                </p>
-                                                <p className={`text-lg font-black ${margen > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600'}`}>
-                                                    {margen.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <div className="flex justify-between items-center px-1">
-                                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Rendimiento</span>
-                                                <span className={`text-xs font-black ${
-                                                    porcMargen > 30 ? 'text-emerald-600' : (porcMargen > 15 ? 'text-blue-600' : 'text-orange-600')
-                                                }`}>
-                                                    {porcMargen}% Bruto
-                                                </span>
-                                            </div>
-                                            <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                                                <div
-                                                    className={`h-full transition-all duration-1000 ${
-                                                        porcMargen > 30 ? 'bg-emerald-500' : (porcMargen > 15 ? 'bg-blue-500' : 'bg-orange-500')
-                                                    }`}
-                                                    style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
-                                                ></div>
+                                                <div className="flex justify-between items-center px-1">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Rendimiento</span>
+                                                    <span className={`text-xs font-black ${getMargenColor(porcMargen)}`}>
+                                                        {porcMargen}% Bruto
+                                                    </span>
+                                                </div>
+                                                <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full transition-all duration-1000 ${getMargenColor(porcMargen)}
+                                                            }`}
+                                                        style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
+                                                    ></div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
+                            </AnimatedCard>
+                        );
+                    })}
+                    {platos.length === 0 && (
+                        <div className="col-span-full py-24 text-center bg-gray-50 dark:bg-gray-800/50 rounded-[3rem] border-4 border-dashed border-gray-100 dark:border-gray-700">
+                            <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+                                <ChefHat size={48} className="text-gray-200" />
                             </div>
-                        </AnimatedCard>
-                    );
-                })}
-                {platos.length === 0 && (
-                    <div className="col-span-full py-24 text-center bg-gray-50 dark:bg-gray-800/50 rounded-[3rem] border-4 border-dashed border-gray-100 dark:border-gray-700">
-                        <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-                            <ChefHat size={48} className="text-gray-200" />
+                            <p className="text-gray-400 dark:text-gray-500 font-bold text-xl">No hay platos registrados</p>
+                            <p className="text-gray-400 dark:text-gray-500 mt-2">Prueba ajustando los filtros o crea uno nuevo</p>
                         </div>
-                        <p className="text-gray-400 dark:text-gray-500 font-bold text-xl">No hay platos registrados</p>
-                        <p className="text-gray-400 dark:text-gray-500 mt-2">Prueba ajustando los filtros o crea uno nuevo</p>
-                    </div>
-                )}
-            </AnimatedList>
+                    )}
+                </AnimatedList>
             )}
 
             {/* Modal de Teclado Numérico */}
