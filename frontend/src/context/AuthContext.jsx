@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 // Creamos el contexto para que cualquier componente pueda acceder al estado de autenticación
@@ -14,10 +14,25 @@ export const AuthProvider = ({ children }) => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        // Al cargar la app, verificamos si hay sesión guardada en el navegador
         const storedUser = localStorage.getItem('user');
-        if (storedUser && token) {
-            setUser(JSON.parse(storedUser));
+        const storedToken = localStorage.getItem('token');
+
+        if (storedUser && storedToken && typeof storedToken === 'string') {
+            try {
+                const parsedUser = JSON.parse(storedUser);
+                // Validamos que tenga la forma esperada
+                if (parsedUser && typeof parsedUser === 'object' && parsedUser.email) {
+                    setUser(parsedUser);
+                } else {
+                    // Si el dato es raro, limpiamos 
+                    localStorage.removeItem('user');
+                    localStorage.removeItem('token');
+                }
+            } catch {
+                // Si el JSON está corrupto, limpiamos
+                localStorage.removeItem('user');
+                localStorage.removeItem('token');
+            }
         }
         setLoading(false);
     }, [token]);
@@ -27,6 +42,18 @@ export const AuthProvider = ({ children }) => {
      * Guarda el token y los datos del usuario en el estado y en localStorage.
      */
     const login = (newToken, userData) => {
+
+        // Validamos que el token sea un string no vacío
+        if (!newToken || typeof newToken !== 'string') {
+            console.error('Token inválido');
+            return;
+        }
+
+        // Validamos que userData sea un objeto con al menos un email
+        if (!userData || typeof userData !== 'object' || !userData.email) {
+            console.error('Usuario inválido');
+            return;
+        }
         localStorage.setItem('token', newToken);
         localStorage.setItem('user', JSON.stringify(userData));
         setToken(newToken);

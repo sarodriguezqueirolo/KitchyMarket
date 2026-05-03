@@ -35,9 +35,21 @@ function Login() {
 
         try {
             const response = await authService.login(email, password);
-            login(response.data.access_token, response.data.user);
+            const accessToken = response?.data?.access_token;
+            const userData = response?.data?.user;
+
+            if (!accessToken || typeof accessToken !== 'string') {
+                setError('Token de acceso inválido');
+                setLoading(false);
+                return;
+            }
+            if (!userData || typeof userData !== 'object' || !userData.email) {
+                setError('Datos de usuario inválidos');
+                setLoading(false);
+                return;
+            }
+            login(accessToken, userData);
         } catch (err) {
-            // Manejamos el error para mostrar el mensaje solicitado
             setError(err.response?.data?.detail || 'Error al iniciar sesión');
             setLoading(false);
         }
