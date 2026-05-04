@@ -13,6 +13,7 @@ from src.utils.conversiones import normalizar_cantidad
 from src.services.stock import StockService
 from src.services.scheduler import forzar_verificacion
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 PRODUCTO_NO_ENCONTRADO = "Producto no encontrado"
 
@@ -32,34 +33,22 @@ router = APIRouter(
 async def listar_productos(
     db: DbSession, 
     user: CurrentUser,
-    stock_group_id: StockGroupId = None,
-    manager_id: ManagerId = None
+    grupo_id: Optional[int] = Query(default=None),
+    manager_id: Optional[int] = Query(default=None)
 ):
     """Retorna todos los productos del inventario."""
-    query = select(Producto)
+    query = select(Producto).options(selectinload(Producto.grupo))
 
-    # 🔒 Managers only see their own products
     if user.rol == "manager":
         query = query.where(Producto.created_by_id == user.id)
     elif user.rol == "admin" and manager_id is not None:
-        # Admins can filter by manager
         query = query.where(Producto.created_by_id == manager_id)
 
-    if stock_group_id is not None:
-        query = query.where(Producto.stock_group_id == stock_group_id)
+    if grupo_id is not None:
+        query = query.where(Producto.grupo_id == grupo_id)
 
     resultado = await db.execute(query)
     return resultado.scalars().all()
-
-
-@router.get("/stock-groups")
-async def listar_stock_groups(db: DbSession):
-    """Retorna los grupos de stock distintos."""
-    resultado = await db.execute(
-        select(Producto.stock_group_id).distinct().where(Producto.stock_group_id.isnot(None))
-    )
-    groups = [row[0] for row in resultado.all()]
-    return {"stock_groups": sorted(groups)}
 
 
 @router.get("/{producto_id}", response_model=ProductoOut)
@@ -69,7 +58,11 @@ async def obtener_producto(
     user: CurrentUser
 ):
     """Retorna un producto por su ID."""
-    resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
+    resultado = await db.execute(
+        select(Producto)
+        .options(selectinload(Producto.grupo))
+        .where(Producto.id == producto_id)
+    )
     producto = resultado.scalar_one_or_none()
     if not producto:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
@@ -100,17 +93,23 @@ async def crear_producto(
     data_dict["reposicion"] = float(normalizar_cantidad(data_dict["reposicion"], data_dict["unidad"]))
     
     producto = Producto(**data_dict, created_by_id=user.id)
-    # Si se crea con stock bajo, verificar alerta inmediatamente
-    await StockService.verificar_alerta_stock(db, producto)
+
     # Agregamos el nuevo objeto a la sesión de base de datos
     db.add(producto)
     # Confirmamos los cambios de forma permanente
     await db.commit()
     # Refrescamos el objeto para obtener datos generados por el servidor (como el ID)
-    await db.refresh(producto)
-    # Retornamos el nuevo producto creado
-    return producto
+    resultado = await db.execute(
+        select(Producto)
+        .options(selectinload(Producto.grupo))
+        .where(Producto.id == producto.id)
+    )
+    producto = resultado.scalar_one()
 
+    # Si se crea con stock bajo, verificar alerta inmediatamente
+    await StockService.verificar_alerta_stock(db, producto)
+
+    return producto
 
 @router.patch("/{producto_id}", response_model=ProductoOut)
 async def actualizar_producto(
@@ -120,7 +119,11 @@ async def actualizar_producto(
     user: CurrentUser
 ):
     """Actualiza los campos de un producto existente."""
-    resultado = await db.execute(select(Producto).where(Producto.id == producto_id))
+    resultado = await db.execute(
+        select(Producto)
+        .options(selectinload(Producto.grupo))
+        .where(Producto.id == producto_id)
+    )
     producto = resultado.scalar_one_or_none()
     if not producto:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCTO_NO_ENCONTRADO)
@@ -151,8 +154,12 @@ async def actualizar_producto(
     # Guardamos los cambios
     await db.commit()
     # Refrescamos los datos
-    await db.refresh(producto)
-    # Retornamos el producto actualizado
+    resultado = await db.execute(
+        select(Producto)
+        .options(selectinload(Producto.grupo))
+        .where(Producto.id == producto.id)
+    )
+    producto = resultado.scalar_one()
     return producto
 
 

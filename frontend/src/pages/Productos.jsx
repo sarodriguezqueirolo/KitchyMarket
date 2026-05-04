@@ -1,30 +1,34 @@
-import React from 'react'
-import NumpadModal from '../components/NumpadModal'
-import NumericNumpad from '../components/NumericNumpad'
-import useProductos from '../hooks/useProductos'
-import useProductoForm from '../hooks/useProductoForm'
-import useNumpad from '../hooks/useNumpad'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
-    Package,
-    Plus,
-    Trash2,
-    Edit3,
-    RotateCcw,
     AlertTriangle,
-    Filter,
     ArrowUpDown,
     CheckCircle2,
-    XCircle,
-    Users
+    Edit3,
+    Filter,
+    Layers,
+    Package,
+    Plus,
+    RotateCcw,
+    Trash2,
+    Users,
+    XCircle
 } from 'lucide-react'
-import { formatear } from '../utils/conversiones'
+import { useState } from 'react'
+import AlertModal from '../components/AlertModal'
 import {
     AnimatedCard,
-    AnimatedTableBody,
-    AnimatedHoverRow
+    AnimatedHoverRow,
+    AnimatedTableBody
 } from '../components/AnimatedWrapper'
-import AlertModal from '../components/AlertModal'
+import GruposModal from '../components/GruposModal'
+import NumericNumpad from '../components/NumericNumpad'
+import NumpadModal from '../components/NumpadModal'
 import PremiumSelect from '../components/PremiumSelect'
+import { useAuth } from '../context/AuthContext'
+import useNumpad from '../hooks/useNumpad'
+import useProductoForm from '../hooks/useProductoForm'
+import useProductos from '../hooks/useProductos'
+import { formatear } from '../utils/conversiones'
 
 const getStockBadgeClass = (statusText) => {
     if (statusText.includes('OK')) return 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800';
@@ -39,7 +43,9 @@ const getStockIcon = (statusText) => {
 };
 
 function Productos() {
-    const { productos, loading, cargarProductos, handleEliminar, handleBorradoCompleto, handleReactivar, stockGroups, selectedStockGroup, setSelectedStockGroup, selectedManager, setSelectedManager, managers, error: errorGeneral, setError: setErrorGeneral } = useProductos()
+    const { productos, loading, cargarProductos, handleEliminar, handleBorradoCompleto, handleReactivar, stockGroups, selectedStockGroup, setSelectedStockGroup, selectedManager, setSelectedManager, managers, loadingManagers, error: errorGeneral, setError: setErrorGeneral, cargarStockGroups } = useProductos()
+    const { user } = useAuth();
+    const [showGruposModal, setShowGruposModal] = useState(false)
 
     const {
         form,
@@ -75,7 +81,7 @@ function Productos() {
         return { className: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-bold border border-green-200 dark:border-green-800', text: '✅ OK' }
     }
 
-    if (loading) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando...</p>
+    if (loading || loadingManagers) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando...</p>
 
     return (
         <div className="max-w-7xl mx-auto space-y-8">
@@ -104,38 +110,64 @@ function Productos() {
             </div>
 
             {/* Filters Bar */}
+
             <AnimatedCard className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-6 relative z-[60]">
                 <div className="flex items-center gap-2">
                     <Filter size={18} className="text-gray-400" />
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtrar por:</span>
                 </div>
-
-                <div className="flex-1 min-w-[200px]">
-                    <PremiumSelect
-                        value={selectedStockGroup}
-                        onChange={setSelectedStockGroup}
-                        options={[
-                            { value: '', label: 'Todos los grupos' },
-                            ...stockGroups.map(g => ({ value: g, label: `Grupo ${g}` }))
-                        ]}
-                        icon={ArrowUpDown}
-                        placeholder="Grupo de Stock"
-                    />
+                <div className="flex flex-1 gap-4 items-center">
+                    <AnimatePresence>
+                        {(user?.rol === 'manager' || (user?.rol === 'admin' && selectedManager !== '')) && (
+                            <motion.div
+                                layout
+                                initial={{ opacity: 0, x: -30 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -30 }}
+                                transition={{ duration: 0.4, ease: 'easeInOut' }}
+                                className="flex-1 min-w-[200px]"
+                            >
+                                <PremiumSelect
+                                    value={selectedStockGroup}
+                                    onChange={setSelectedStockGroup}
+                                    options={[
+                                        { value: '', label: 'Todos los grupos' },
+                                        ...stockGroups.map(g => ({ value: g.id, label: g.nombre }))
+                                    ]}
+                                    icon={ArrowUpDown}
+                                    placeholder="Grupo de Stock"
+                                />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                    {managers && managers.length > 0 && (
+                        <motion.div
+                            layout
+                            transition={{ duration: 0.4, ease: 'easeInOut' }}
+                            className="flex-1 min-w-[200px]"
+                            animate={{ flex: selectedManager !== '' ? 0.6 : 1 }}
+                        >
+                            <PremiumSelect
+                                value={selectedManager}
+                                onChange={setSelectedManager}
+                                options={[
+                                    { value: '', label: 'Todos los managers' },
+                                    ...managers.map(m => ({ value: m.id, label: m.email }))
+                                ]}
+                                icon={Users}
+                                placeholder="Manager"
+                            />
+                        </motion.div>
+                    )}
                 </div>
-
-                {managers && managers.length > 0 && (
-                    <div className="flex-1 min-w-[200px]">
-                        <PremiumSelect
-                            value={selectedManager}
-                            onChange={setSelectedManager}
-                            options={[
-                                { value: '', label: 'Todos los managers' },
-                                ...managers.map(m => ({ value: m.id, label: m.email }))
-                            ]}
-                            icon={Users}
-                            placeholder="Manager"
-                        />
-                    </div>
+                {user?.rol == 'manager' && (
+                    <button
+                        onClick={() => setShowGruposModal(true)}
+                        className="flex items-center gap-2 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-2xl font-bold hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all text-sm"
+                    >
+                        <Layers size={16} />
+                        Gestionar
+                    </button>
                 )}
             </AnimatedCard>
 
@@ -198,6 +230,19 @@ function Productos() {
                                         { value: 'und', label: 'und — Unidades' },
                                     ]}
                                     placeholder="Seleccionar..."
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <PremiumSelect
+                                    label="Grupo de Stock"
+                                    value={form.grupo_id ?? ''}
+                                    onChange={(val) => setForm({ ...form, grupo_id: val === '' ? null : Number(val) })}
+                                    options={[
+                                        { value: '', label: 'Sin grupo' },
+                                        ...stockGroups.map(g => ({ value: g.id, label: g.nombre }))
+                                    ]}
+                                    placeholder="Seleccionar grupo..."
                                 />
                             </div>
 
@@ -407,7 +452,14 @@ function Productos() {
                 message={errorGeneral}
                 type="error"
             />
+            <GruposModal
+                isOpen={showGruposModal}
+                onClose={() => setShowGruposModal(false)}
+                onGruposChange={cargarStockGroups}
+                planInfo={user?.plan}
+            />
         </div>
+
     )
 }
 

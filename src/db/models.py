@@ -9,6 +9,25 @@ USUARIOS_ID_FK = "usuarios.id"
 class Base(DeclarativeBase):
     pass
 
+class StockGrupo(Base):
+    __tablename__ = "stock_grupos"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    nombre: Mapped[str] = mapped_column(String(100), nullable=False)
+    descripcion: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    # Relaciones
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[StockGrupo.created_by_id]")
+    productos: Mapped[List["Producto"]] = relationship(back_populates="grupo")
+    usuarios: Mapped[List["Usuario"]] = relationship(back_populates="alerta_grupo", foreign_keys="[Usuario.alerta_grupo_id]")
+
+    def __repr__(self):
+        return f"<StockGrupo(id={self.id}, nombre={self.nombre})>"
+
 
 
 # ─── PRODUCTO (Materia Prima) ────────────────────────────────────────────────
@@ -33,7 +52,8 @@ class Producto(Base):
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Identificador lógico de grupo de stock (opcional)
-    stock_group_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=None)
+    grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None)
+    grupo: Mapped[Optional["StockGrupo"]] = relationship(back_populates="productos")
 
     # Quién creó este producto (para visibilidad por manager)
     created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
@@ -45,11 +65,7 @@ class Producto(Base):
     )
 
     def __repr__(self):
-        return (
-            f"<Producto(id={self.id}, nombre={self.nombre}, "
-            f"unidad={self.unidad}, preferida={self.unidad_preferida}, "
-            f"cantidad={self.cantidad}, activo={self.esta_activo})>"
-        )
+        return f"<Producto(id={self.id}, nombre={self.nombre}, activo={self.esta_activo})>"
 
 
 # ─── PLATO (Producto de Venta) ───────────────────────────────────────────────
@@ -165,11 +181,12 @@ class Plan(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     nombre: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     max_cajeros: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_grupos: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     managers: Mapped[List["Usuario"]] = relationship(back_populates="plan")
 
     def __repr__(self):
-        return f"<Plan(id={self.id}, nombre={self.nombre}, max_cajeros={self.max_cajeros})>"
+        return f"<Plan(id={self.id}, nombre={self.nombre}, max_cajeros={self.max_cajeros}, max_grupos={self.max_grupos})>"
 
 
 # ─── USUARIO (Autenticación) ─────────────────────────────────────────────────
@@ -191,5 +208,19 @@ class Usuario(Base):
     productos: Mapped[List["Producto"]] = relationship(back_populates="created_by")
     platos: Mapped[List["Plato"]] = relationship(back_populates="created_by")
 
+    # Configuración de alertas (opcional por usuario)
+    alerta_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    alerta_email_activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    alerta_whatsapp: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    alerta_whatsapp_key: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    alerta_whatsapp_activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    alerta_grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True)
+    alerta_grupo: Mapped[Optional["StockGrupo"]] = relationship(
+        "StockGrupo",
+        foreign_keys="[Usuario.alerta_grupo_id]",
+        back_populates="usuarios"
+    )
+
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"
+

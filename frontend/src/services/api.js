@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from 'axios';
 
 // Base URL comes from the Vite build-time env variable.
 // Define VITE_API_URL in .env (e.g. VITE_API_URL=http://localhost:8000).
@@ -70,17 +70,17 @@ export const authService = {
 
 export const productosService = {
     ...createCrudService('productos'),
-    listar: (stockGroupId = null, managerId = null) => {
+    listar: (grupoId = null, managerId = null) => {
         const params = {};
-        if (stockGroupId !== null && stockGroupId !== '' && stockGroupId !== undefined) {
-            params.stock_group_id = stockGroupId;
+        if (grupoId !== null && grupoId !== '' && grupoId !== undefined) {
+            params.grupo_id = grupoId;
         }
         if (managerId !== null && managerId !== '' && managerId !== undefined) {
             params.manager_id = managerId;
         }
         return api.get('/productos/', { params });
     },
-    obtenerStockGroups: () => api.get('/productos/stock-groups')
+    obtenerStockGroups: () => api.get('/stock-grupos/')
 }
 
 export const platosService = {
@@ -132,6 +132,22 @@ export const managerService = {
     getResumen: () => api.get('/manager/usuarios/resumen'),
     crearCajero: (data) => api.post('/manager/usuarios', data),
     toggleActivo: (id, estaActivo) => api.patch(`/manager/usuarios/${id}`, { esta_activo: estaActivo })
+}
+
+export const stockGruposService = {
+    listar: (managerId = null) => {
+        const params = {};
+        if (managerId) params.manager_id = managerId;
+        return api.get('/stock-grupos/', { params });
+    },
+    crear: (data) => api.post('/stock-grupos/', data),
+    actualizar: (id, data) => api.patch(`/stock-grupos/${id}`, data),
+    eliminar: (id) => api.delete(`/stock-grupos/${id}`)
+}
+
+export const managerAlertasService = {
+    obtener: () => api.get('/manager/alertas/'),
+    actualizar: (data) => api.patch('/manager/alertas/', data)
 }
 
 export default api

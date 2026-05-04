@@ -1,30 +1,30 @@
-import React, { useState } from 'react';
 import {
-    UtensilsCrossed as ChefHat,
-    Plus,
-    Trash2,
-    Edit3,
-    RotateCcw,
     AlertTriangle,
-    Users,
+    UtensilsCrossed as ChefHat,
     ChevronDown,
     ChevronUp,
-    Info,
     Coins,
+    Edit3,
+    EyeOff,
+    Info,
+    Plus,
+    RotateCcw,
+    Trash2,
     TrendingUp,
-    XCircle,
-    EyeOff
-} from 'lucide-react'
-import { UNIDADES, getConversionHint as _getConversionHint } from '../utils/conversiones'
-import { calcularCostoPlato } from '../utils/calculos'
-import { AnimatedList, AnimatedCard } from '../components/AnimatedWrapper'
-import AlertModal from '../components/AlertModal'
-import { useAuth } from '../context/AuthContext'
-import usePlatos from '../hooks/usePlatos'
-import usePlatoForm from '../hooks/usePlatoForm'
-import NumpadModal from '../components/NumpadModal'
-import NumericNumpad from '../components/NumericNumpad'
-import PremiumSelect from '../components/PremiumSelect'
+    Users,
+    XCircle
+} from 'lucide-react';
+import { useState } from 'react';
+import AlertModal from '../components/AlertModal';
+import { AnimatedCard, AnimatedList } from '../components/AnimatedWrapper';
+import NumericNumpad from '../components/NumericNumpad';
+import NumpadModal from '../components/NumpadModal';
+import PremiumSelect from '../components/PremiumSelect';
+import { useAuth } from '../context/AuthContext';
+import usePlatoForm from '../hooks/usePlatoForm';
+import usePlatos from '../hooks/usePlatos';
+import { calcularCostoPlato } from '../utils/calculos';
+import { UNIDADES, getConversionHint as _getConversionHint } from '../utils/conversiones';
 
 
 // Componente Skeleton para carga premium
@@ -438,7 +438,9 @@ function Platos() {
                                                 </div>
                                                 <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                                                     <div
-                                                        className={`h-full transition-all duration-1000 ${getMargenColor(porcMargen)}
+                                                        className={`h-full transition-all duration-1000 ${porcMargen >= 60 ? 'bg-emerald-500' :
+                                                            porcMargen >= 30 ? 'bg-orange-500' :
+                                                                'bg-red-500'
                                                             }`}
                                                         style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
                                                     ></div>

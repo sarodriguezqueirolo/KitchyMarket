@@ -6,6 +6,27 @@ from datetime import datetime
 from typing import List, Optional
 
 
+# ─── Stock Grupo ───────────────────────────────────────────────────────────────
+class StockGrupoCreate(BaseModel):
+    nombre: str
+    descripcion: Optional[str] = None
+    created_by_id: Optional[int] = None
+
+
+class StockGrupoUpdate(BaseModel):
+    nombre: Optional[str] = None
+    descripcion: Optional[str] = None
+
+
+class StockGrupoOut(BaseModel):
+    id: int
+    nombre: str
+    descripcion: Optional[str] = None
+    created_by_id: Optional[int] = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
 # ─── PRODUCTO (Materias Primas) ───────────────────────────────────────────────
 
 class ProductoCreate(BaseModel):
@@ -16,7 +37,7 @@ class ProductoCreate(BaseModel):
     cantidad: float = Field(gt=0, description="El stock inicial debe ser mayor a 0")
     reposicion: float = 0.0
     costo_unitario: float = Field(gt=0, description="El costo unitario debe ser mayor a 0")
-    stock_group_id: Optional[int] = None
+    grupo_id: Optional[int] = None
 
 class ProductoUpdate(BaseModel):
     """Esquema para actualizar los campos de un producto existente. Todos opcionales."""
@@ -28,7 +49,7 @@ class ProductoUpdate(BaseModel):
     costo_unitario: Optional[float] = None
     ultima_alerta: Optional[datetime] = None
     esta_activo: Optional[bool] = None
-    stock_group_id: Optional[int] = None
+    grupo_id: Optional[int] = None
 
 class ProductoOut(BaseModel):
     """Esquema de salida para representar un producto completo."""
@@ -41,8 +62,29 @@ class ProductoOut(BaseModel):
     costo_unitario: float
     ultima_alerta: Optional[datetime] = None
     esta_activo: bool
-    stock_group_id: Optional[int] = None
+    grupo_id: Optional[int] = None
+    grupo: Optional[StockGrupoOut] = None
     created_by_id: Optional[int] = None
+
+    model_config = {"from_attributes": True}
+
+class AlertaConfigUpdate(BaseModel):
+    """Esquema para que un manager actualice su configuración de alertas."""
+    alerta_email: Optional[str] = None
+    alerta_email_activo: Optional[bool] = None
+    alerta_whatsapp: Optional[str] = None
+    alerta_whatsapp_key: Optional[str] = None
+    alerta_whatsapp_activo: Optional[bool] = None
+    alerta_grupo_id: Optional[int] = None
+
+class AlertaConfigOut(BaseModel):
+    """Esquema de salida para la configuración de alertas."""
+    alerta_email: Optional[str] = None
+    alerta_email_activo: bool
+    alerta_whatsapp: Optional[str] = None
+    alerta_whatsapp_activo: bool
+    alerta_grupo_id: Optional[int] = None
+    alerta_grupo: Optional[StockGrupoOut] = None
 
     model_config = {"from_attributes": True}
 
@@ -208,6 +250,7 @@ class PlanOut(BaseModel):
     id: int
     nombre: str
     max_cajeros: int
+    max_grupos: int
 
     model_config = {"from_attributes": True}
 

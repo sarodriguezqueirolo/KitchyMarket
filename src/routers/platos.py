@@ -29,6 +29,7 @@ async def listar_platos(
     query = select(Plato).options(
         selectinload(Plato.ingredientes)
         .selectinload(PlatoIngrediente.producto)
+        .selectinload(Producto.grupo)
     )
 
     if user.rol == "manager":
@@ -52,6 +53,7 @@ async def obtener_plato(
         .options(
             selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.producto)
+            .selectinload(Producto.grupo)
         )
         .where(Plato.id == plato_id)
     )
@@ -97,7 +99,11 @@ async def crear_plato(
     await db.flush()
 
     for item in data.ingredientes:
-        res_prod = await db.execute(select(Producto).where(Producto.id == item.producto_id))
+        res_prod = await db.execute(
+            select(Producto)
+            .options(selectinload(Producto.grupo))
+            .where(Producto.id == item.producto_id)
+        )
         producto = res_prod.scalar_one_or_none()
         if not producto:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto {item.producto_id} no encontrado")
@@ -117,7 +123,9 @@ async def crear_plato(
     res_final = await db.execute(
         select(Plato)
         .options(
-            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.producto)
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.producto)
+            .selectinload(Producto.grupo)
         )
         .where(Plato.id == nuevo_plato.id)
     )
@@ -132,7 +140,11 @@ async def actualizar_plato(
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
     """Actualiza un plato y su receta."""
-    resultado = await db.execute(select(Plato).options(selectinload(Plato.ingredientes)).where(Plato.id == plato_id))
+    resultado = await db.execute(
+        select(Plato)
+        .options(selectinload(Plato.ingredientes))
+        .where(Plato.id == plato_id)
+        )
     plato = resultado.scalar_one_or_none()
     if not plato:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PLATO_NO_ENCONTRADO)
@@ -143,7 +155,10 @@ async def actualizar_plato(
     if data.ingredientes is not None:
         await db.execute(delete(PlatoIngrediente).where(PlatoIngrediente.plato_id == plato_id))
         for item in data.ingredientes:
-            res_prod = await db.execute(select(Producto).where(Producto.id == item.producto_id))
+            res_prod = await db.execute(
+                select(Producto)
+                .options(selectinload(Producto.grupo))
+                .where(Producto.id == item.producto_id))
             producto = res_prod.scalar_one()
             if not producto:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Producto {item.producto_id} no encontrado")

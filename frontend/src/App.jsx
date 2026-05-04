@@ -1,16 +1,17 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
-import Productos from './pages/Productos'
-import Platos from './pages/Platos'
-import Ordenes from './pages/Ordenes'
-import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
-import AdminUsuarios from './pages/AdminUsuarios'
-import AdminCajeros from './pages/AdminCajeros'
-import ManagerCajeros from './pages/ManagerCajeros'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
+import AdminCajeros from './pages/AdminCajeros'
+import AdminUsuarios from './pages/AdminUsuarios'
+import Dashboard from './pages/Dashboard'
+import Login from './pages/Login'
+import ManagerAlertas from './pages/ManagerAlertas'
+import ManagerCajeros from './pages/ManagerCajeros'
+import Ordenes from './pages/Ordenes'
+import Platos from './pages/Platos'
+import Productos from './pages/Productos'
 
 function App() {
   const location = useLocation()
@@ -29,64 +30,72 @@ function App() {
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
               <Routes location={location} key={location.pathname}>
-            <Route path="/login" element={<Login />} />
-            <Route 
-              path="/" 
-              element={
-                <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                  <Productos />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/platos" 
-              element={
-                <ProtectedRoute>
-                  <Platos />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/ordenes" 
-              element={
-                <ProtectedRoute>
-                  <Ordenes />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/dashboard" 
-              element={
-                <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                  <Dashboard />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/admin/usuarios" 
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminUsuarios />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/admin/cajeros" 
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminCajeros />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/manager/cajeros" 
-              element={
-                <ProtectedRoute allowedRoles={['manager']}>
-                  <ManagerCajeros />
-                </ProtectedRoute>
-              } 
-            />
-          </Routes>
+                <Route path="/login" element={<Login />} />
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                      <Productos />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/platos"
+                  element={
+                    <ProtectedRoute>
+                      <Platos />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/ordenes"
+                  element={
+                    <ProtectedRoute>
+                      <Ordenes />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/usuarios"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminUsuarios />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/cajeros"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminCajeros />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manager/cajeros"
+                  element={
+                    <ProtectedRoute allowedRoles={['manager']}>
+                      <ManagerCajeros />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/manager/alertas"
+                  element={
+                    <ProtectedRoute allowedRoles={['manager']}>
+                      <ManagerAlertas />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
             </motion.div>
           </AnimatePresence>
         </div>

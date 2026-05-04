@@ -9,6 +9,8 @@ import structlog
 from email.mime.text import MIMEText
 from src.db.models import Producto
 
+CALLMEBOT_URL = "https://api.callmebot.com/whatsapp.php"
+
 logger = structlog.get_logger()
 
 
@@ -23,6 +25,106 @@ class AlertService:
     - enviar_alerta_batch(): Envía todos los productos en un solo mensaje
     - notificar_stock_bajo(): Envía alertas individuales (para uso futuro)
     """
+
+    @staticmethod
+    def _get_email_config_para_manager(manager):
+        """Credenciales del manager si están configuradas, sino fallback al .env"""
+        email_destino = manager.alerta_email or os.getenv("ALERTS_RECIPIENT")
+        return {
+            "host": os.getenv("SMTP_HOST"),
+            "port": os.getenv("SMTP_PORT", 587),
+            "user": os.getenv("SMTP_USER"),
+            "pass": os.getenv("SMTP_PASS"),
+            "to": email_destino,
+    }
+
+    @staticmethod
+    def _get_whatsapp_config_para_manager(manager):
+        """Credenciales del manager si están configuradas, sino fallback al .env"""
+        return {
+            "phone": manager.alerta_whatsapp or os.getenv("CALLMEBOT_PHONE"),
+            "apikey": manager.alerta_whatsapp_key or os.getenv("CALLMEBOT_APIKEY"),
+    }
+
+    @classmethod
+    def enviar_alerta_batch_manager(cls, productos: list, manager):
+        """
+        Envía alertas batch para un manager específico.
+        Usa sus credenciales propias si las tiene, sino el .env global.
+        """
+        logger.info("sending_batch_alert_manager", manager_id=manager.id, cantidad=len(productos))
+
+        if manager.alerta_email_activo:
+            config = cls._get_email_config_para_manager(manager)
+            cls._enviar_email_batch_con_config(productos, config)
+
+        if manager.alerta_whatsapp_activo:
+            config = cls._get_whatsapp_config_para_manager(manager)
+            cls._enviar_whatsapp_batch_con_config(productos, config)
+
+    @staticmethod
+    def _enviar_email_batch_con_config(productos: list, config: dict):
+        """Envía email batch con una configuración específica."""
+        if not all([config["host"], config["user"], config["pass"], config["to"]]):
+            logger.warning("email_batch_config_incomplete")
+            return
+
+        cantidad = len(productos)
+        asunto = f"🚨 ALERTA: Stock bajo en {cantidad} producto{'s' if cantidad > 1 else ''}"
+        productos_texto = "\n".join([
+            f"• {p.nombre}: {p.cantidad:.2f} {p.unidad} (mín: {p.reposicion:.2f} {p.unidad})"
+            for p in productos
+        ])
+        cuerpo = (
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} "
+            f"tienen stock por debajo del mínimo:\n\n"
+            f"{productos_texto}\n\n"
+            f"Por favor, realice los pedidos correspondientes."
+        )
+
+        msg = MIMEText(cuerpo)
+        msg["Subject"] = asunto
+        msg["From"] = config["user"]
+        msg["To"] = config["to"]
+
+        try:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
+                server.login(config["user"], config["pass"])
+                server.send_message(msg)
+            logger.info("stock_alert_batch_sent", channel="email", cantidad=cantidad)
+        except Exception as e:
+            logger.error("email_batch_send_failed", error=str(e))
+
+    @staticmethod
+    def _enviar_whatsapp_batch_con_config(productos: list, config: dict):
+        """Envía whatsapp batch con una configuración específica."""
+        if not all([config["phone"], config["apikey"]]):
+            logger.warning("whatsapp_batch_config_incomplete")
+            return
+
+        cantidad = len(productos)
+        productos_texto = "\n".join([
+            f"• {p.nombre}: {p.cantidad:.2f} {p.unidad} (mín: {p.reposicion:.2f})"
+            for p in productos
+        ])
+        mensaje = (
+            f"🚨 *ALERTA STOCK BAJO*\n\n"
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} tienen stock bajo:\n\n"
+            f"{productos_texto}"
+        )
+
+        try:
+            response = requests.get(
+                CALLMEBOT_URL,
+                params={"phone": config["phone"], "text": mensaje, "apikey": config["apikey"]}
+            )
+            if response.status_code == 200:
+                logger.info("stock_alert_batch_sent", channel="whatsapp", cantidad=cantidad)
+            else:
+                logger.error("whatsapp_batch_callmebot_error", status=response.status_code)
+        except Exception as e:
+            logger.error("whatsapp_batch_send_failed", error=str(e))
 
     @staticmethod
     def _get_email_config():
@@ -110,7 +212,7 @@ class AlertService:
 
         try:
             response = requests.get(
-                "https://api.callmebot.com/whatsapp.php",
+                CALLMEBOT_URL,
                 params={
                     "phone": config["phone"],
                     "text": mensaje,
@@ -192,7 +294,7 @@ class AlertService:
 
         try:
             response = requests.get(
-                "https://api.callmebot.com/whatsapp.php",
+                CALLMEBOT_URL,
                 params={
                     "phone": config["phone"],
                     "text": mensaje,

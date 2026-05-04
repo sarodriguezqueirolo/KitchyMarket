@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { productosService, adminService } from '../services/api';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { adminService, productosService, stockGruposService } from '../services/api';
 
 const useProductos = () => {
     const { user } = useAuth();
@@ -29,13 +29,15 @@ const useProductos = () => {
             } finally {
                 setLoadingManagers(false);
             }
+        } else {
+            setLoadingManagers(false);
         }
     }, [user]);
 
-    const cargarStockGroups = useCallback(async () => {
+    const cargarStockGroups = useCallback(async (managerId = null) => {
         try {
-            const res = await productosService.obtenerStockGroups();
-            setStockGroups(res.data.stock_groups || []);
+            const res = await stockGruposService.listar(managerId);
+            setStockGroups(res.data || []);
         } catch (error) {
             console.error(error);
         }
@@ -61,6 +63,13 @@ const useProductos = () => {
     useEffect(() => {
         cargarStockGroups();
     }, [cargarStockGroups]);
+
+    useEffect(() => {
+        setSelectedStockGroup('');
+        if (user?.rol === 'admin') {
+            cargarStockGroups(selectedManager === '' ? null : selectedManager);
+        }
+    }, [selectedManager, user?.rol, cargarStockGroups]);
 
     useEffect(() => {
         cargarManagers();
@@ -100,6 +109,7 @@ const useProductos = () => {
         productos,
         loading,
         cargarProductos,
+        cargarStockGroups,
         handleEliminar,
         handleBorradoCompleto,
         handleReactivar,

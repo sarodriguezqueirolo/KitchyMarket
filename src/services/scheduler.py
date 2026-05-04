@@ -11,7 +11,7 @@ from sqlalchemy import select
 import structlog
 
 from src.db.connection import AsyncSessionLocal
-from src.db.models import Producto
+from src.db.models import Producto, Usuario
 from src.services.alerts import AlertService
 
 logger = structlog.get_logger()
@@ -26,56 +26,60 @@ _lock = asyncio.Lock()
 
 
 async def verificar_stock_todos_productos():
-    """
-    Verifica el stock de todos los productos activos y envía alertas batch.
-    """
     async with _lock:
         logger.info("scheduled_stock_check_starting")
-
-        productos_con_stock_bajo = []
+        ahora = datetime.now()
 
         async with AsyncSessionLocal() as db:
+            # Obtener todos los managers activos
             resultado = await db.execute(
-                select(Producto).where(Producto.esta_activo.is_(True))
+                select(Usuario).where(
+                    Usuario.rol == "manager",
+                    Usuario.esta_activo.is_(True)
+                )
             )
-            productos = resultado.scalars().all()
+            managers = resultado.scalars().all()
 
-            ahora = datetime.now()
+            for manager in managers:
+                # Filtrar productos del manager
+                query = select(Producto).where(
+                    Producto.esta_activo.is_(True),
+                    Producto.created_by_id == manager.id
+                )
 
-            for producto in productos:
-                if producto.cantidad <= producto.reposicion:
-                    productos_con_stock_bajo.append(producto)
-                    producto.ultima_alerta = ahora
+                # Si el manager tiene grupo configurado, filtrar por grupo
+                if manager.alerta_grupo_id is not None:
+                    query = query.where(Producto.grupo_id == manager.alerta_grupo_id)
 
-                    logger.info(
-                        "producto_con_stock_bajo",
-                        nombre=producto.nombre,
-                        stock=producto.cantidad,
-                        reposicion=producto.reposicion
+                resultado_productos = await db.execute(query)
+                productos = resultado_productos.scalars().all()
+
+                productos_con_stock_bajo = []
+                for producto in productos:
+                    if producto.cantidad <= producto.reposicion:
+                        productos_con_stock_bajo.append(producto)
+                        producto.ultima_alerta = ahora
+                        logger.info(
+                            "producto_con_stock_bajo",
+                            manager_id=manager.id,
+                            nombre=producto.nombre,
+                            stock=producto.cantidad,
+                            reposicion=producto.reposicion
+                        )
+
+                await db.commit()
+
+                if productos_con_stock_bajo:
+                    logger.info("enviando_alerta_batch", manager_id=manager.id, cantidad=len(productos_con_stock_bajo))
+                    await asyncio.to_thread(
+                        AlertService.enviar_alerta_batch_manager,
+                        productos_con_stock_bajo,
+                        manager
                     )
+                else:
+                    logger.info("sin_productos_bajo_stock", manager_id=manager.id)
 
-            await db.commit()
-
-        if productos_con_stock_bajo:
-            logger.info(
-                "enviando_alerta_batch",
-                cantidad=len(productos_con_stock_bajo)
-            )
-
-            # Evita bloquear el event loop si el servicio es síncrono
-            await asyncio.to_thread(
-                AlertService.enviar_alerta_batch,
-                productos_con_stock_bajo
-            )
-        else:
-            logger.info("sin_productos_bajo_stock")
-
-        logger.info(
-            "scheduled_stock_check_completed",
-            productos_verificados=len(productos),
-            con_alerta=len(productos_con_stock_bajo)
-        )
-
+        logger.info("scheduled_stock_check_completed")
 
 def run_background_task(coro):
     """

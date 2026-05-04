@@ -1,9 +1,9 @@
-import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { Link, useLocation } from 'react-router-dom'
+import logoDark from '../assets/logo_dark.png'
+import logoLight from '../assets/logo_light.png'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
-import logoLight from '../assets/logo_light.png'
-import logoDark from '../assets/logo_dark.png'
 
 function Navbar() {
     const location = useLocation()
@@ -17,6 +17,7 @@ function Navbar() {
         { path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },
         { path: '/admin/cajeros', label: 'Cajeros', roles: ['admin'] },
         { path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
+        { path: '/manager/alertas', label: 'Alertas', roles: ['manager'] }
     ]
 
     const links = allLinks.filter(

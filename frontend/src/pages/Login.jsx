@@ -37,6 +37,7 @@ function Login() {
             const response = await authService.login(email, password);
             const accessToken = response?.data?.access_token;
             const userData = response?.data?.user;
+            const planInfo = response?.data?.plan;
 
             if (!accessToken || typeof accessToken !== 'string') {
                 setError('Token de acceso inválido');
@@ -48,6 +49,9 @@ function Login() {
                 setLoading(false);
                 return;
             }
+
+            if (planInfo) userData.plan = planInfo;
+
             login(accessToken, userData);
         } catch (err) {
             setError(err.response?.data?.detail || 'Error al iniciar sesión');
