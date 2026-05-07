@@ -111,6 +111,7 @@ class PlatoCreate(BaseModel):
     precio_venta: float = Field(gt=0, description="El precio de venta debe ser mayor a 0")
     ingredientes: List[IngredienteReceta]
     created_by_id: Optional[int] = None
+    grupo_id: Optional[int] = None
 
 class PlatoUpdate(BaseModel):
     """Esquema para actualizar un plato y su receta. Los campos son opcionales."""
@@ -118,6 +119,7 @@ class PlatoUpdate(BaseModel):
     precio_venta: Optional[float] = None
     ingredientes: Optional[List[IngredienteReceta]] = None
     esta_activo: Optional[bool] = None
+    grupo_id: Optional[int] = None
 
 class PlatoOut(BaseModel):
     """Representación básica de un plato para respuestas simples."""
@@ -126,6 +128,8 @@ class PlatoOut(BaseModel):
     precio_venta: float
     esta_activo: bool
     created_by_id: Optional[int] = None
+    grupo_id: Optional[int] = None          
+    grupo: Optional[StockGrupoOut] = None   
 
     model_config = {"from_attributes": True}
 
@@ -229,6 +233,13 @@ class CajeroCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=4, description="Contraseña mínima 4 caracteres")
     manager_id: int
+    grupo_id: Optional[int] = None
+
+class CajeroManagerCreate(BaseModel):
+    """Esquema para que un manager cree un cajero (el manager_id viene del token)."""
+    email: EmailStr
+    password: str = Field(min_length=4)
+    grupo_id: Optional[int] = None
 
 
 class CajeroOut(BaseModel):
@@ -236,6 +247,8 @@ class CajeroOut(BaseModel):
     id: int
     email: str
     esta_activo: bool
+    grupo_id: Optional[int] = None         
+    grupo: Optional[StockGrupoOut] = None
 
     model_config = {"from_attributes": True}
 
@@ -264,5 +277,6 @@ class UsuarioOut(BaseModel):
     plan_id: Optional[int] = None
     manager_id: Optional[int] = None
     plan: Optional[PlanOut] = None
+    grupo_id: Optional[int] = None
 
     model_config = {"from_attributes": True}

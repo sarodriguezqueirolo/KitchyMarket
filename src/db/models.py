@@ -77,10 +77,17 @@ class Plato(Base):
     precio_venta: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    # Grupo al que pertenece este plato
+    grupo_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None
+    )
+
     # Quién creó este plato (para visibilidad por manager)
     created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
-    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Plato.created_by_id]", back_populates="platos")
 
+    # Relaciones
+    grupo: Mapped[Optional["StockGrupo"]] = relationship("StockGrupo", foreign_keys="[Plato.grupo_id]")
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Plato.created_by_id]", back_populates="platos")
     ingredientes: Mapped[List["PlatoIngrediente"]] = relationship(
         back_populates="plato",
         cascade="all, delete-orphan"
@@ -89,7 +96,6 @@ class Plato(Base):
 
     def __repr__(self):
         return f"<Plato(id={self.id}, nombre={self.nombre}, activo={self.esta_activo})>"
-
 
 # ─── PLATO INGREDIENTE (Tabla Receta) ────────────────────────────────────────
 class PlatoIngrediente(Base):
@@ -219,6 +225,12 @@ class Usuario(Base):
         "StockGrupo",
         foreign_keys="[Usuario.alerta_grupo_id]",
         back_populates="usuarios"
+    )
+    grupo_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True
+    )
+    grupo: Mapped[Optional["StockGrupo"]] = relationship(
+        "StockGrupo", foreign_keys="[Usuario.grupo_id]"
     )
 
     def __repr__(self):

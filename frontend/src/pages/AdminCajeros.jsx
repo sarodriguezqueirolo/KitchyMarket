@@ -1,21 +1,21 @@
-import { useState, useEffect, Fragment } from 'react';
 import {
-    UserPlus,
-    User,
-    ChevronRight,
     ChevronDown,
-    Mail,
-    Lock,
-    X,
+    ChevronRight,
     Info,
+    Layers,
+    Lock,
+    Mail,
     Monitor,
-    Layers
+    User,
+    UserPlus,
+    X
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminCajerosService } from '../services/api';
-import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
+import { AnimatedCard, AnimatedHoverRow, AnimatedTableBody } from '../components/AnimatedWrapper';
+import { useAuth } from '../context/AuthContext';
+import { adminCajerosService, stockGruposService } from '../services/api';
 
 export default function AdminCajeros() {
     const { token } = useAuth();
@@ -28,6 +28,8 @@ export default function AdminCajeros() {
     const [newEmail, setNewEmail] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [error, setError] = useState(null);
+    const [grupos, setGrupos] = useState([]);
+    const [newGrupoId, setNewGrupoId] = useState('');
 
     useEffect(() => {
         if (!token) {
@@ -79,10 +81,17 @@ export default function AdminCajeros() {
         return manager.cajeros_activos < manager.max_cajeros;
     };
 
-    const abrirModal = (manager) => {
+    const abrirModal = async (manager) => {
         setSelectedManager(manager);
         setNewEmail('');
         setNewPassword('');
+        setNewGrupoId('');
+        try {
+            const res = await stockGruposService.listar(manager.manager_id);
+            setGrupos(res.data);
+        } catch {
+            setGrupos([]);
+        }
         setShowModal(true);
     };
 
@@ -92,7 +101,8 @@ export default function AdminCajeros() {
             await adminCajerosService.crear({
                 email: newEmail,
                 password: newPassword,
-                manager_id: selectedManager.manager_id
+                manager_id: selectedManager.manager_id,
+                grupo_id: newGrupoId || null
             });
             setShowModal(false);
             fetchManagers();
@@ -266,6 +276,22 @@ export default function AdminCajeros() {
                                     minLength={4}
                                     required
                                 />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Monitor size={10} /> Grupo asignado
+                                </label>
+                                <select
+                                    value={newGrupoId}
+                                    onChange={(e) => setNewGrupoId(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-emerald-500 focus:bg-white outline-none transition-all shadow-sm"
+                                >
+                                    <option value="">Sin grupo asignado</option>
+                                    {grupos.map(g => (
+                                        <option key={g.id} value={g.id}>{g.nombre}</option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div className="pt-4 flex gap-3">

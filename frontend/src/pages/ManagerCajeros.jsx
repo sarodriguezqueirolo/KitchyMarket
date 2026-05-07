@@ -1,22 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    Shield, 
-    User, 
-    Power, 
-    Mail, 
-    Lock, 
-    X, 
-    Monitor, 
-    Info, 
+import {
     AlertTriangle,
     CheckCircle2,
-    UserPlus
+    Info,
+    Lock,
+    Mail,
+    Monitor,
+    Power,
+    Shield,
+    User,
+    UserPlus,
+    X
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { managerService } from '../services/api';
-import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
+import { AnimatedCard, AnimatedHoverRow, AnimatedTableBody } from '../components/AnimatedWrapper';
+import { useAuth } from '../context/AuthContext';
+import { managerService, stockGruposService } from '../services/api';
 
 export default function ManagerCajeros() {
     const { token } = useAuth();
@@ -28,6 +28,8 @@ export default function ManagerCajeros() {
     const [newPassword, setNewPassword] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [grupos, setGrupos] = useState([]);
+    const [newGrupoId, setNewGrupoId] = useState('');
 
     useEffect(() => {
         if (!token) {
@@ -39,12 +41,14 @@ export default function ManagerCajeros() {
 
     const fetchData = async () => {
         try {
-            const [cajerosRes, resumenRes] = await Promise.all([
+            const [cajerosRes, resumenRes, gruposRes] = await Promise.all([
                 managerService.listarCajeros(),
-                managerService.getResumen()
+                managerService.getResumen(),
+                stockGruposService.listar()
             ]);
             setCajeros(cajerosRes.data);
             setResumen(resumenRes.data);
+            setGrupos(gruposRes.data);
         } catch (err) {
             console.error('Error fetching data:', err);
         } finally {
@@ -57,11 +61,13 @@ export default function ManagerCajeros() {
         try {
             await managerService.crearCajero({
                 email: newEmail,
-                password: newPassword
+                password: newPassword,
+                grupo_id: newGrupoId || null
             });
             setShowModal(false);
             setNewEmail('');
             setNewPassword('');
+            setNewGrupoId('');
             fetchData();
         } catch (err) {
             setError(err.response?.data?.detail || 'Error al crear cajero');
@@ -108,15 +114,14 @@ export default function ManagerCajeros() {
                     </h1>
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Administra los accesos de tus cajeros</p>
                 </div>
-                
+
                 <button
                     onClick={() => setShowModal(true)}
                     disabled={!puedeCrear}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black shadow-lg transition-all active:scale-95 ${
-                        puedeCrear 
-                            ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100 dark:shadow-none' 
-                            : 'bg-gray-100 text-gray-400 cursor-not-allowed border-2 border-dashed border-gray-200'
-                    }`}
+                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black shadow-lg transition-all active:scale-95 ${puedeCrear
+                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100 dark:shadow-none'
+                        : 'bg-gray-100 text-gray-400 cursor-not-allowed border-2 border-dashed border-gray-200'
+                        }`}
                 >
                     <UserPlus size={20} />
                     CREAR CAJERO
@@ -128,7 +133,7 @@ export default function ManagerCajeros() {
                 <div className="absolute top-0 right-0 p-8 opacity-5">
                     <Shield size={120} className="text-blue-600" />
                 </div>
-                
+
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 relative z-10">
                     <div className="flex-1 space-y-6">
                         <div className="flex items-center gap-4">
@@ -147,9 +152,8 @@ export default function ManagerCajeros() {
                                     <p className="text-3xl font-black text-gray-900 dark:text-gray-100">
                                         {cajerosActivos} <span className="text-gray-300 text-lg font-bold">/ {maxCajeros}</span>
                                     </p>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${
-                                        cajerosActivos >= maxCajeros ? 'bg-red-50 text-red-600 border-red-100' : 'bg-blue-50 text-blue-600 border-blue-100'
-                                    }`}>
+                                    <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${cajerosActivos >= maxCajeros ? 'bg-red-50 text-red-600 border-red-100' : 'bg-blue-50 text-blue-600 border-blue-100'
+                                        }`}>
                                         {cajerosActivos >= maxCajeros ? 'Límite alcanzado' : 'Espacio disponible'}
                                     </span>
                                 </div>
@@ -192,10 +196,10 @@ export default function ManagerCajeros() {
                         <thead>
                             <tr className="bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
                                 <th className="px-10 py-6 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Mail size={12}/> Acceso de Terminal</div>
+                                    <div className="flex items-center gap-2"><Mail size={12} /> Acceso de Terminal</div>
                                 </th>
                                 <th className="px-10 py-6 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    <div className="flex items-center gap-2"><Shield size={12}/> Estado Operativo</div>
+                                    <div className="flex items-center gap-2"><Shield size={12} /> Estado Operativo</div>
                                 </th>
                                 <th className="px-10 py-6 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                     Control
@@ -221,26 +225,29 @@ export default function ManagerCajeros() {
                                                 <div className="flex flex-col">
                                                     <span className="font-black text-gray-900 dark:text-gray-100">{cajero.email}</span>
                                                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Terminal ID: #{cajero.id}</span>
+                                                    {cajero.grupo && (
+                                                        <span className="text-[10px] font-black text-blue-500 uppercase tracking-tighter">
+                                                            Grupo: {cajero.grupo.nombre}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="px-10 py-8">
-                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider ${
-                                                cajero.esta_activo 
-                                                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
-                                                    : 'bg-red-50 text-red-600 border border-red-100'
-                                            }`}>
+                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider ${cajero.esta_activo
+                                                ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                                                : 'bg-red-50 text-red-600 border border-red-100'
+                                                }`}>
                                                 {cajero.esta_activo ? 'Activo / Online' : 'Inactivo / Offline'}
                                             </span>
                                         </td>
                                         <td className="px-10 py-8 text-right">
                                             <button
                                                 onClick={() => toggleActivo(cajero.id, !cajero.esta_activo)}
-                                                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                                                    cajero.esta_activo 
-                                                        ? 'bg-red-50 text-red-500 hover:bg-red-500 hover:text-white shadow-red-50' 
-                                                        : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white shadow-emerald-50'
-                                                }`}
+                                                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${cajero.esta_activo
+                                                    ? 'bg-red-50 text-red-500 hover:bg-red-500 hover:text-white shadow-red-50'
+                                                    : 'bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white shadow-emerald-50'
+                                                    }`}
                                             >
                                                 <Power size={14} />
                                                 {cajero.esta_activo ? 'Desactivar' : 'Activar'}
@@ -300,7 +307,21 @@ export default function ManagerCajeros() {
                                     required
                                 />
                             </div>
-
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Monitor size={10} /> Grupo asignado
+                                </label>
+                                <select
+                                    value={newGrupoId}
+                                    onChange={(e) => setNewGrupoId(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                >
+                                    <option value="">Sin grupo asignado</option>
+                                    {grupos.map(g => (
+                                        <option key={g.id} value={g.id}>{g.nombre}</option>
+                                    ))}
+                                </select>
+                            </div>
                             <div className="pt-4 flex gap-3">
                                 <button
                                     type="submit"

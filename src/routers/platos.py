@@ -34,6 +34,12 @@ async def listar_platos(
 
     if user.rol == "manager":
         query = query.where(Plato.created_by_id == user.id)
+    elif user.rol == "cajero":
+        # Solo ve platos de su manager y de su grupo
+        query = query.where(
+            Plato.created_by_id == user.manager_id,
+            Plato.grupo_id == user.grupo_id
+        )
     elif user.rol == "admin" and manager_id is not None:
         query = query.where(Plato.created_by_id == manager_id)
 
@@ -93,7 +99,8 @@ async def crear_plato(
     nuevo_plato = Plato(
         nombre=data.nombre,
         precio_venta=data.precio_venta,
-        created_by_id=owner_id
+        created_by_id=owner_id,
+        grupo_id=data.grupo_id
     )
     db.add(nuevo_plato)
     await db.flush()

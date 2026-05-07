@@ -156,6 +156,14 @@ async def crear_orden(
 
     for item in data.items:
         plato = await _obtener_plato(db, item.plato_id)
+        
+        # Validar que el cajero solo ordene platos de su grupo
+        if user.rol == "cajero" and user.grupo_id is not None:
+            if plato.grupo_id != user.grupo_id:
+                raise HTTPException(
+                    status_code=http_status.HTTP_403_FORBIDDEN,
+                    detail=f"El plato '{plato.nombre}' no pertenece a tu grupo"
+                )
 
         _procesar_ingredientes(plato, item, acumulador)
         detalles.append(_crear_detalle(item, plato))

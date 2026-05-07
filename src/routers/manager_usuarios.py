@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep
 from src.db.models import Usuario
-from src.schemas.schemas import UsuarioCreate, UsuarioOut, UsuarioUpdateActivo
+from src.schemas.schemas import CajeroManagerCreate, UsuarioOut, UsuarioUpdateActivo, CajeroOut
 from src.db.connection import require_rol
 from src.services.auth import hash_password
 from src.services.usuarios import puede_crear_cajero, get_cajero_resumen
@@ -17,9 +17,9 @@ router = APIRouter(
 ManagerDep = Annotated[Usuario, Depends(require_rol("manager"))]
 
 
-@router.post("", response_model=UsuarioOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=CajeroOut, status_code=status.HTTP_201_CREATED)
 async def crear_cajero(
-    data: UsuarioCreate,
+    data: CajeroManagerCreate,
     db: SessionDep,
     manager: ManagerDep
 ):
@@ -36,15 +36,22 @@ async def crear_cajero(
         email=data.email,
         hashed_pwd=hash_password(data.password),
         rol="cajero",
-        manager_id=manager.id
+        manager_id=manager.id,
+        grupo_id=data.grupo_id
     )
     db.add(cajero)
     await db.commit()
-    await db.refresh(cajero, ["plan"])
-    return cajero
+
+    # Recargar con el grupo incluido
+    res = await db.execute(
+        select(Usuario)
+        .options(selectinload(Usuario.grupo))
+        .where(Usuario.id == cajero.id)
+    )
+    return res.scalar_one()
 
 
-@router.get("", response_model=list[UsuarioOut])
+@router.get("", response_model=list[CajeroOut])
 async def listar_mis_cajeros(
     db: SessionDep,
     manager: ManagerDep
@@ -52,7 +59,7 @@ async def listar_mis_cajeros(
     result = await db.execute(
         select(Usuario)
         .where(Usuario.manager_id == manager.id)
-        .options(selectinload(Usuario.plan))
+        .options(selectinload(Usuario.grupo))
     )
     return result.scalars().all()
 

@@ -73,6 +73,7 @@ async def listar_cajeros_de_manager(
         select(Usuario)
         .where(Usuario.manager_id == manager_id)
         .where(Usuario.rol == "cajero")
+        .options(selectinload(Usuario.grupo))
     )
     return result.scalars().all()
 
@@ -120,9 +121,15 @@ async def crear_cajero_admin(
         email=data.email,
         hashed_pwd=hash_password(data.password),
         rol="cajero",
-        manager_id=data.manager_id
+        manager_id=data.manager_id,
+        grupo_id=data.grupo_id
     )
     db.add(cajero)
     await db.commit()
-    await db.refresh(cajero)
-    return cajero
+
+    res = await db.execute(
+        select(Usuario)
+        .options(selectinload(Usuario.grupo))
+        .where(Usuario.id == cajero.id)
+    )
+    return res.scalar_one()
