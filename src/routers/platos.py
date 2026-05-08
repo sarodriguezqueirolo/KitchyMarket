@@ -29,7 +29,9 @@ async def listar_platos(
     query = select(Plato).options(
         selectinload(Plato.ingredientes)
         .selectinload(PlatoIngrediente.producto)
-        .selectinload(Producto.grupo)
+        .selectinload(Producto.grupo),
+        selectinload(Plato.ingredientes)
+        .selectinload(PlatoIngrediente.rendimiento)
     )
 
     if user.rol == "manager":
@@ -59,7 +61,9 @@ async def obtener_plato(
         .options(
             selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.producto)
-            .selectinload(Producto.grupo)
+            .selectinload(Producto.grupo),
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.rendimiento)
         )
         .where(Plato.id == plato_id)
     )
@@ -123,7 +127,8 @@ async def crear_plato(
             plato_id=nuevo_plato.id,
             producto_id=producto.id,
             cantidad=item.cantidad,
-            unidad_receta=unidad_receta_efectiva
+            unidad_receta=unidad_receta_efectiva,
+            rendimiento_id=item.rendimiento_id
         ))
 
     await db.commit()
@@ -132,7 +137,9 @@ async def crear_plato(
         .options(
             selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.producto)
-            .selectinload(Producto.grupo)
+            .selectinload(Producto.grupo),
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.rendimiento)
         )
         .where(Plato.id == nuevo_plato.id)
     )
@@ -176,7 +183,8 @@ async def actualizar_plato(
                 plato_id=plato_id,
                 producto_id=producto.id,
                 cantidad=item.cantidad,
-                unidad_receta=unidad_receta_efectiva
+                unidad_receta=unidad_receta_efectiva,
+                rendimiento_id=item.rendimiento_id
             ))
 
     await db.flush()
@@ -185,7 +193,8 @@ async def actualizar_plato(
     res_final = await db.execute(
         select(Plato)
         .options(
-            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.producto)
+            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.producto),
+            selectinload(Plato.ingredientes).selectinload(PlatoIngrediente.rendimiento)
         )
         .where(Plato.id == plato_id)
     )

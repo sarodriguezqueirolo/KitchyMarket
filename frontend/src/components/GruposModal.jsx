@@ -37,6 +37,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
             setDescripcion('')
             await cargarGrupos()
             onGruposChange()
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'group-created' } }));
         } catch (e) {
             setError(e.response?.data?.detail || 'Error al crear el grupo')
         } finally {
@@ -58,7 +59,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[11000] flex items-center justify-center p-4">
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -72,6 +73,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                        id="grupos-modal-content"
                         className="relative bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-2xl border border-gray-100 dark:border-gray-700 w-full max-w-lg"
                     >
                         {/* Header */}

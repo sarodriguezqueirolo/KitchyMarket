@@ -130,7 +130,7 @@ const Dashboard = () => {
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium text-lg">Análisis de rendimiento y ventas en tiempo real</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4">
+                <div id="dashboard-filters" className="flex flex-wrap items-center gap-4">
                     {user?.rol === 'admin' && (
                         <div className="flex items-center gap-3 bg-white dark:bg-gray-800 p-2 px-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
                             <Users size={20} className="text-gray-400" />

@@ -51,12 +51,17 @@ async def listar_rendimientos(
     user: CurrentUser,
     producto_id: Optional[int] = Query(default=None),
     grupo_id: Optional[int] = Query(default=None),
+    manager_id: Optional[int] = Query(default=None),
 ):
     """Lista todos los rendimientos. Manager solo ve los suyos."""
     q = _query_base()
 
     if user.rol == "manager":
         q = q.where(RendimientoAlimento.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id:
+        q = q.where(RendimientoAlimento.created_by_id == manager_id)
+    elif user.rol == "cajero" and user.grupo_id:
+        q = q.where(RendimientoAlimento.grupo_id == user.grupo_id)
 
     if producto_id is not None:
         q = q.where(RendimientoAlimento.producto_id == producto_id)

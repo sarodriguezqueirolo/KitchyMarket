@@ -1,0 +1,434 @@
+import React, { useState, useEffect } from 'react';
+import { rendimientosService, productosService, stockGruposService, adminService } from '../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, Trash2, Edit2, Play, RefreshCw, Scale, ArrowRight, Save, Info } from 'lucide-react';
+import Modal from '../components/Modal';
+import PremiumSelect from '../components/PremiumSelect';
+import { useAuth } from '../context/AuthContext';
+
+const Rendimientos = () => {
+    const { user } = useAuth();
+    const [rendimientos, setRendimientos] = useState([]);
+    const [productos, setProductos] = useState([]);
+    const [grupos, setGrupos] = useState([]);
+    const [loading, setLoading] = useState(true);
+    
+    // Filters
+    const [managers, setManagers] = useState([]);
+    const [selectedManager, setSelectedManager] = useState('');
+    const [selectedGrupo, setSelectedGrupo] = useState('');
+    
+    // UI States
+    const [showModal, setShowModal] = useState(false);
+    const [showProcesarModal, setShowProcesarModal] = useState(false);
+    const [editingRendimiento, setEditingRendimiento] = useState(null);
+    const [processingRendimiento, setProcessingRendimiento] = useState(null);
+    
+    // Form States
+    const [form, setForm] = useState({
+        producto_id: '',
+        nombre_trabajado: '',
+        porcentaje_rendimiento: 0.75,
+        reposicion_trabajado: 0,
+        grupo_id: ''
+    });
+    const [cantidadBruta, setCantidadBruta] = useState(0);
+
+    useEffect(() => {
+        cargarDatos();
+    }, [selectedManager, selectedGrupo]);
+
+    useEffect(() => {
+        if (user?.rol === 'admin') {
+            adminService.listarArbol().then(res => {
+                setManagers(res.data.filter(m => m.id !== null));
+            });
+        }
+    }, [user]);
+
+    const cargarDatos = async () => {
+        setLoading(true);
+        try {
+            const params = {
+                manager_id: selectedManager || null,
+                grupo_id: selectedGrupo || null
+            };
+            const [rendRes, prodRes, gruposRes] = await Promise.all([
+                rendimientosService.listar(params),
+                productosService.listar(params.grupo_id, params.manager_id),
+                stockGruposService.listar(params.manager_id)
+            ]);
+            setRendimientos(rendRes.data);
+            setProductos(prodRes.data.filter(p => p.esta_activo));
+            setGrupos(gruposRes.data);
+        } catch (error) {
+            console.error("Error cargando datos:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleOpenCreate = () => {
+        setEditingRendimiento(null);
+        setForm({
+            producto_id: '',
+            nombre_trabajado: '',
+            porcentaje_rendimiento: 0.75,
+            reposicion_trabajado: 0,
+            grupo_id: ''
+        });
+        setShowModal(true);
+    };
+
+    const handleOpenEdit = (rend) => {
+        setEditingRendimiento(rend);
+        setForm({
+            producto_id: rend.producto_id,
+            nombre_trabajado: rend.nombre_trabajado,
+            porcentaje_rendimiento: rend.porcentaje_rendimiento,
+            reposicion_trabajado: rend.reposicion_trabajado,
+            grupo_id: rend.grupo_id || ''
+        });
+        setShowModal(true);
+    };
+
+    const handleSave = async (e) => {
+        e.preventDefault();
+        try {
+            if (editingRendimiento) {
+                await rendimientosService.actualizar(editingRendimiento.id, form);
+            } else {
+                await rendimientosService.crear(form);
+            }
+            setShowModal(false);
+            cargarDatos();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'yield-created' } }));
+        } catch (error) {
+            alert(error.response?.data?.detail || "Error al guardar");
+        }
+    };
+
+    const handleEliminar = async (id) => {
+        if (!confirm("¿Eliminar este rendimiento?")) return;
+        try {
+            await rendimientosService.eliminar(id);
+            cargarDatos();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'yield-deleted' } }));
+        } catch (error) {
+            alert("Error al eliminar");
+        }
+    };
+
+    const handleOpenProcesar = (rend) => {
+        setProcessingRendimiento(rend);
+        setCantidadBruta(0);
+        setShowProcesarModal(true);
+    };
+
+    const handleProcesar = async (e) => {
+        e.preventDefault();
+        try {
+            await rendimientosService.procesar(processingRendimiento.id, cantidadBruta);
+            setShowProcesarModal(false);
+            cargarDatos();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'yield-processed' } }));
+        } catch (error) {
+            alert(error.response?.data?.detail || "Error al procesar");
+        }
+    };
+
+    return (
+        <div className="space-y-8 max-w-7xl mx-auto">
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+                        <Scale className="text-blue-600" size={36} />
+                        Rendimientos
+                    </h2>
+                    <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">
+                        Control de merma: de producto bruto a producto trabajado.
+                    </p>
+                </div>
+                {user?.rol !== 'cajero' && (
+                    <button 
+                        id="btn-nuevo-rendimiento"
+                        onClick={handleOpenCreate}
+                        className="flex items-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-[2rem] font-bold hover:bg-blue-700 transition-all shadow-xl shadow-blue-200 dark:shadow-none active:scale-95"
+                    >
+                        <Plus size={24} />
+                        Nuevo Rendimiento
+                    </button>
+                )}
+            </header>
+
+            <div className="flex flex-wrap items-center gap-4 bg-white dark:bg-gray-800/50 p-4 rounded-3xl border border-gray-100 dark:border-gray-700">
+                {user?.rol === 'admin' && (
+                    <PremiumSelect
+                        value={selectedManager}
+                        onChange={setSelectedManager}
+                        options={[
+                            { value: '', label: 'Todos los managers' },
+                            ...managers.map(m => ({ value: m.id, label: m.email }))
+                        ]}
+                        icon={ArrowRight}
+                        placeholder="Manager"
+                        className="min-w-[200px]"
+                    />
+                )}
+                
+                <AnimatePresence>
+                    {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
+                        <motion.div
+                            initial={{ opacity: 0, x: -20, scale: 0.95 }}
+                            animate={{ opacity: 1, x: 0, scale: 1 }}
+                            exit={{ opacity: 0, x: -20, scale: 0.95 }}
+                            transition={{ duration: 0.3, ease: "easeOut" }}
+                        >
+                            <PremiumSelect
+                                value={selectedGrupo}
+                                onChange={setSelectedGrupo}
+                                options={[
+                                    { value: '', label: 'Todos los negocios' },
+                                    ...grupos.map(g => ({ value: g.id, label: g.nombre }))
+                                ]}
+                                icon={ArrowRight}
+                                placeholder="Negocio"
+                                className="min-w-[200px]"
+                            />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+
+            {loading ? (
+                <div className="flex justify-center py-40">
+                    <RefreshCw className="animate-spin text-blue-600" size={60} />
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {rendimientos.map((rend, index) => (
+                        <motion.div
+                            key={rend.id}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] shadow-xl shadow-gray-200/50 dark:shadow-none border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+                        >
+                            <div className="absolute top-0 right-0 p-8 opacity-5">
+                                <Scale size={100} />
+                            </div>
+
+                            <div className="flex justify-between items-start mb-6 relative z-10">
+                                <div>
+                                    <h3 className="text-2xl font-black text-gray-900 dark:text-gray-100 leading-tight">
+                                        {rend.nombre_trabajado}
+                                    </h3>
+                                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-1">
+                                        {rend.producto?.nombre} {rend.grupo && <span className="text-blue-400 opacity-50 ml-1">| {rend.grupo.nombre}</span>}
+                                    </p>
+                                </div>
+                                <div className="bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 px-4 py-2 rounded-2xl text-sm font-black shadow-sm">
+                                    {(rend.porcentaje_rendimiento * 100).toFixed(0)}%
+                                </div>
+                            </div>
+
+                            <div className="bg-gray-50 dark:bg-gray-900/50 p-6 rounded-3xl mb-8 border border-gray-100 dark:border-gray-700/50 relative z-10">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-[10px] uppercase font-black text-gray-400 tracking-widest mb-1">Stock Trabajado</p>
+                                        <p className="text-3xl font-black text-gray-900 dark:text-gray-100">
+                                            {rend.stock_trabajado} <span className="text-sm font-medium text-gray-400 lowercase">{rend.producto?.unidad}</span>
+                                        </p>
+                                    </div>
+                                    <button 
+                                        id="btn-procesar-stock"
+                                        onClick={() => handleOpenProcesar(rend)}
+                                        className="p-4 bg-gray-900 dark:bg-blue-600 text-white rounded-2xl hover:bg-black dark:hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+                                        title="Procesar Bruto"
+                                    >
+                                        <Play size={24} fill="currentColor" />
+                                    </button>
+                                </div>
+                                
+                                {rend.stock_trabajado <= rend.reposicion_trabajado && (
+                                    <div className="mt-4 flex items-center gap-2 text-orange-500 font-bold text-[10px] uppercase tracking-tighter">
+                                        <Info size={14} /> Stock bajo reposición
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex gap-3 relative z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button 
+                                    id={index === 0 ? "btn-edit-rendimiento" : undefined}
+                                    onClick={() => handleOpenEdit(rend)}
+                                    className="flex-1 flex justify-center items-center gap-2 py-3 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all"
+                                >
+                                    <Edit2 size={18} /> Editar
+                                </button>
+                                <button 
+                                    id={index === 0 ? "btn-delete-rendimiento" : undefined}
+                                    onClick={() => handleDelete(rend.id)}
+                                    className="p-3 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl transition-all"
+                                >
+                                    <Trash2 size={24} />
+                                </button>
+                            </div>
+                        </motion.div>
+                    ))}
+                </div>
+            )}
+            
+            {rendimientos.length === 0 && !loading && (
+                <div className="text-center py-32 bg-white dark:bg-gray-800 rounded-[3rem] border-4 border-dashed border-gray-100 dark:border-gray-700">
+                    <div className="w-24 h-24 bg-gray-50 dark:bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <Scale size={48} className="text-gray-200" />
+                    </div>
+                    <p className="text-gray-400 dark:text-gray-500 font-bold text-xl">No hay rendimientos configurados.</p>
+                    <p className="text-gray-400 dark:text-gray-500 mt-2">Crea uno para empezar a controlar la merma.</p>
+                </div>
+            )}
+
+            {/* Modal de Creación/Edición */}
+            <Modal 
+                isOpen={showModal} 
+                onClose={() => setShowModal(false)}
+                title={editingRendimiento ? "Editar Rendimiento" : "Nuevo Rendimiento"}
+                maxWidth="max-w-xl"
+            >
+                <form 
+                    id="rendimiento-form"
+                    onSubmit={handleSave} 
+                    className="space-y-6"
+                >
+                    <div className="space-y-2">
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Producto Bruto</label>
+                        <PremiumSelect 
+                            value={form.producto_id}
+                            onChange={(val) => {
+                                const prod = productos.find(p => p.id === parseInt(val));
+                                setForm({...form, producto_id: val, grupo_id: prod?.grupo_id || form.grupo_id});
+                            }}
+                            options={productos.map(p => ({ value: p.id, label: p.nombre }))}
+                            placeholder="Selecciona producto..."
+                        />
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Negocio / Grupo de Stock</label>
+                        <PremiumSelect 
+                            value={form.grupo_id}
+                            onChange={(val) => setForm({...form, grupo_id: val})}
+                            options={[
+                                { value: '', label: 'Sin grupo específico' },
+                                ...grupos.map(g => ({ value: g.id, label: g.nombre }))
+                            ]}
+                            placeholder="Selecciona grupo..."
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre Trabajado</label>
+                            <input 
+                                type="text"
+                                value={form.nombre_trabajado}
+                                onChange={(e) => setForm({...form, nombre_trabajado: e.target.value})}
+                                className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-gray-700 border-2 border-transparent focus:border-blue-500 outline-none transition-all dark:text-white"
+                                placeholder="Ej: Papa pelada"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">% Rendimiento (0-1)</label>
+                            <input 
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="1"
+                                value={form.porcentaje_rendimiento}
+                                onChange={(e) => setForm({...form, porcentaje_rendimiento: parseFloat(e.target.value)})}
+                                className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-gray-700 border-2 border-transparent focus:border-blue-500 outline-none transition-all dark:text-white"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock de Reposición (Trabajado)</label>
+                        <input 
+                            type="number"
+                            value={form.reposicion_trabajado}
+                            onChange={(e) => setForm({...form, reposicion_trabajado: parseFloat(e.target.value)})}
+                            className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-gray-700 border-2 border-transparent focus:border-blue-500 outline-none transition-all dark:text-white"
+                            required
+                        />
+                    </div>
+
+                    <button 
+                        type="submit"
+                        className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black shadow-xl shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                    >
+                        <Save size={20} />
+                        {editingRendimiento ? "ACTUALIZAR" : "CREAR RENDIMIENTO"}
+                    </button>
+                </form>
+            </Modal>
+
+            {/* Modal de Procesar */}
+            <Modal 
+                isOpen={showProcesarModal} 
+                onClose={() => setShowProcesarModal(false)}
+                title="Procesar Alimento"
+                maxWidth="max-w-md"
+                className="z-[11000]"
+            >
+                <div className="mb-8 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-3xl border border-blue-100 dark:border-blue-800/30">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="text-center flex-1">
+                            <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Bruto</p>
+                            <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{processingRendimiento?.producto?.nombre}</p>
+                        </div>
+                        <ArrowRight className="text-blue-400" />
+                        <div className="text-center flex-1">
+                            <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">Trabajado</p>
+                            <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{processingRendimiento?.nombre_trabajado}</p>
+                        </div>
+                    </div>
+                    <div className="text-center">
+                        <span className="text-xs font-bold text-blue-500">Rendimiento: {(processingRendimiento?.porcentaje_rendimiento * 100).toFixed(0)}%</span>
+                    </div>
+                </div>
+
+                <form onSubmit={handleProcesar} className="space-y-6">
+                    <div className="space-y-2">
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Cantidad Bruta a Procesar ({processingRendimiento?.producto?.unidad})</label>
+                        <input 
+                            type="number"
+                            step="0.1"
+                            value={cantidadBruta}
+                            onChange={(e) => setCantidadBruta(parseFloat(e.target.value))}
+                            className="w-full px-6 py-6 text-3xl font-black text-center rounded-[2rem] bg-gray-50 dark:bg-gray-700 border-2 border-transparent focus:border-blue-500 outline-none transition-all dark:text-white"
+                            autoFocus
+                            required
+                        />
+                    </div>
+
+                    <div className="bg-gray-900 text-white p-6 rounded-[2rem] text-center">
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Resultado Estimado</p>
+                        <p className="text-2xl font-black">
+                            {(cantidadBruta * (processingRendimiento?.porcentaje_rendimiento || 0)).toFixed(2)} {processingRendimiento?.producto?.unidad}
+                        </p>
+                    </div>
+
+                    <button 
+                        type="submit"
+                        className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black shadow-xl shadow-blue-200 dark:shadow-none hover:bg-blue-700 transition-all"
+                    >
+                        CONFIRMAR PROCESO
+                    </button>
+                </form>
+            </Modal>
+        </div>
+    );
+};
+
+export default Rendimientos;

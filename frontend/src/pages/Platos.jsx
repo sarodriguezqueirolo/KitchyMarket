@@ -1,5 +1,6 @@
 import {
     AlertTriangle,
+    ArrowRight,
     UtensilsCrossed as ChefHat,
     ChevronDown,
     ChevronUp,
@@ -15,6 +16,7 @@ import {
     XCircle
 } from 'lucide-react';
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import AlertModal from '../components/AlertModal';
 import { AnimatedCard, AnimatedList } from '../components/AnimatedWrapper';
 import NumericNumpad from '../components/NumericNumpad';
@@ -23,7 +25,7 @@ import PremiumSelect from '../components/PremiumSelect';
 import { useAuth } from '../context/AuthContext';
 import usePlatoForm from '../hooks/usePlatoForm';
 import usePlatos from '../hooks/usePlatos';
-import { calcularCostoPlato } from '../utils/calculos';
+import { calcularCostoPlato, calcularMargen } from '../utils/calculos';
 import { UNIDADES, getConversionHint as _getConversionHint } from '../utils/conversiones';
 
 
@@ -56,14 +58,22 @@ function Platos() {
     const {
         platos,
         productos,
+        rendimientos,
+        stockGrupos,
         loading,
         cargarDatos,
         handleEliminar,
         handleReactivar,
         handleRemoverDeVista,
+        actualizarPlatoLocal,
+        agregarPlatoLocal,
         managers,
         selectedManager,
         setSelectedManager,
+        selectedGrupo,
+        setSelectedGrupo,
+        loadingManagers,
+        handleEliminarFisico,
         error: errorGeneral,
         setError: setErrorGeneral
     } = usePlatos()
@@ -147,9 +157,33 @@ function Platos() {
                             className="min-w-[200px]"
                         />
                     )}
+                    
+                    <AnimatePresence>
+                        {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
+                            <motion.div
+                                initial={{ opacity: 0, x: -20, scale: 0.95 }}
+                                animate={{ opacity: 1, x: 0, scale: 1 }}
+                                exit={{ opacity: 0, x: -20, scale: 0.95 }}
+                                transition={{ duration: 0.3, ease: "easeOut" }}
+                            >
+                                <PremiumSelect
+                                    value={selectedGrupo}
+                                    onChange={setSelectedGrupo}
+                                    options={[
+                                        { value: '', label: 'Todos los negocios' },
+                                        ...stockGrupos.map(g => ({ value: g.id, label: g.nombre }))
+                                    ]}
+                                    icon={ArrowRight}
+                                    placeholder="Negocio"
+                                    className="min-w-[180px]"
+                                />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
 
                     {user?.rol !== 'cajero' && (
                         <button
+                            id="btn-nuevo-plato"
                             onClick={() => {
                                 if (showForm) resetForm()
                                 else setShowForm(true)
@@ -168,7 +202,10 @@ function Platos() {
 
             {/* Formulario */}
             {showForm && (
-                <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden">
+                <AnimatedCard 
+                    id="plato-form"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
+                >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <ChefHat size={120} />
                     </div>
@@ -234,6 +271,21 @@ function Platos() {
                                                 className="flex-1"
                                             />
 
+                                            {ing.producto_id && rendimientos.filter(r => r.producto_id === ing.producto_id).length > 0 && (
+                                                <PremiumSelect
+                                                    value={ing.rendimiento_id || ''}
+                                                    onChange={(val) => actualizarIngrediente(index, 'rendimiento_id', val === '' ? null : val)}
+                                                    options={[
+                                                        { value: '', label: 'Bruto (100%)' },
+                                                        ...rendimientos
+                                                            .filter(r => r.producto_id === ing.producto_id)
+                                                            .map(r => ({ value: r.id, label: r.nombre_trabajado }))
+                                                    ]}
+                                                    placeholder="Estado..."
+                                                    className="w-44"
+                                                />
+                                            )}
+
                                             <div className="flex items-center gap-2 w-full md:w-auto">
                                                 <button
                                                     type="button"
@@ -279,6 +331,30 @@ function Platos() {
                             )}
                         </div>
 
+                        {/* Resumen de Costos en Formulario */}
+                        {form.ingredientes.length > 0 && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-6 bg-blue-50/50 dark:bg-blue-900/10 rounded-3xl border border-blue-100 dark:border-blue-800/30">
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Costo Total Receta</p>
+                                    <p className="text-xl font-black text-gray-900 dark:text-gray-100">
+                                        {calcularCostoPlato(form, rendimientos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                    </p>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Margen Bruto</p>
+                                    <p className={`text-xl font-black ${calcularMargen(form, rendimientos) > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                                        {calcularMargen(form, rendimientos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                    </p>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">% Rendimiento</p>
+                                    <p className="text-xl font-black text-blue-600 dark:text-blue-400">
+                                        {form.precio_venta > 0 ? Math.round((calcularMargen(form, rendimientos) / form.precio_venta) * 100) : 0}%
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="flex gap-4">
                             <button
                                 type="submit"
@@ -308,7 +384,7 @@ function Platos() {
                     {platos.map((plato) => {
                         const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
                         const estaInactivo = !plato.esta_activo;
-                        const costo = calcularCostoPlato(plato);
+                        const costo = calcularCostoPlato(plato, rendimientos);
                         const margen = plato.precio_venta - costo;
                         const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
 
@@ -399,8 +475,13 @@ function Platos() {
                                                 <div className="space-y-2">
                                                     {(plato.ingredientes || []).map((i, idx) => (
                                                         <div key={i.id || idx} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                                            <span className={`font-medium ${i.producto.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
+                                                            <span className={`font-medium ${i.producto?.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
                                                                 {i.producto ? i.producto.nombre : 'Material eliminado'}
+                                                                {i.rendimiento && (
+                                                                    <span className="ml-2 text-[10px] bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 px-2 py-0.5 rounded-lg font-black uppercase tracking-tighter">
+                                                                        {i.rendimiento.nombre_trabajado}
+                                                                    </span>
+                                                                )}
                                                             </span>
                                                             <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
                                                                 {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>

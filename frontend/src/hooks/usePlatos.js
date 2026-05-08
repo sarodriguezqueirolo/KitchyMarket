@@ -1,15 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
-import { platosService, productosService, adminService } from '../services/api';
+import { platosService, productosService, adminService, rendimientosService, stockGruposService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const usePlatos = () => {
     const { user } = useAuth();
     const [platos, setPlatos] = useState([]);
     const [productos, setProductos] = useState([]);
+    const [rendimientos, setRendimientos] = useState([]);
+    const [stockGrupos, setStockGrupos] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
+    const [selectedGrupo, setSelectedGrupo] = useState('');
     const [loadingManagers, setLoadingManagers] = useState(false);
     const [error, setError] = useState(null);
 
@@ -33,9 +36,16 @@ const usePlatos = () => {
             setLoading(true);
         }
         try {
-            const [platosRes, productosRes] = await Promise.all([
-                platosService.listar(selectedManager === '' ? null : selectedManager),
-                productosService.listar(null, selectedManager === '' ? null : selectedManager)
+            const params = {
+                manager_id: selectedManager === '' ? null : selectedManager,
+                grupo_id: selectedGrupo === '' ? null : selectedGrupo
+            };
+
+            const [platosRes, productosRes, rendimientosRes, gruposRes] = await Promise.all([
+                platosService.listar(params.manager_id, params.grupo_id),
+                productosService.listar(params.grupo_id, params.manager_id),
+                rendimientosService.listar(params),
+                stockGruposService.listar(params.manager_id)
             ]);
 
             const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
@@ -43,12 +53,14 @@ const usePlatos = () => {
 
             setPlatos(platosFiltrados);
             setProductos(productosRes.data);
+            setRendimientos(rendimientosRes.data);
+            setStockGrupos(gruposRes.data);
         } catch (error) {
             console.error('Error cargando datos:', error);
         } finally {
             setLoading(false);
         }
-    }, [selectedManager]);
+    }, [selectedManager, selectedGrupo]);
 
     useEffect(() => {
         cargarDatos();
@@ -125,6 +137,8 @@ const usePlatos = () => {
     return {
         platos,
         productos,
+        rendimientos,
+        stockGrupos,
         loading,
         cargarDatos,
         handleEliminar,
@@ -135,6 +149,8 @@ const usePlatos = () => {
         managers,
         selectedManager,
         setSelectedManager,
+        selectedGrupo,
+        setSelectedGrupo,
         loadingManagers,
         handleEliminarFisico,
         error,

@@ -116,6 +116,7 @@ export default function ManagerCajeros() {
                 </div>
 
                 <button
+                    id="btn-crear-cajero"
                     onClick={() => setShowModal(true)}
                     disabled={!puedeCrear}
                     className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black shadow-lg transition-all active:scale-95 ${puedeCrear

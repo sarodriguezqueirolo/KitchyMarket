@@ -109,6 +109,7 @@ function Ordenes() {
                 </div>
 
                 <button
+                    id="btn-nueva-orden"
                     onClick={() => {
                         if (showForm) resetForm()
                         else setShowForm(true)
@@ -125,7 +126,10 @@ function Ordenes() {
 
             {/* Formulario de Venta Múltiple */}
             {showForm && (
-                <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-indigo-100 dark:border-indigo-900/30 relative overflow-hidden">
+                <AnimatedCard 
+                    id="orden-form"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-indigo-100 dark:border-indigo-900/30 relative overflow-hidden"
+                >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <ShoppingCart size={120} className="text-indigo-600" />
                     </div>

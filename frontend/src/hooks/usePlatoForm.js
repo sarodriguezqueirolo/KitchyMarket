@@ -11,7 +11,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
     const agregarIngrediente = () => {
         setForm({
             ...form,
-            ingredientes: [...form.ingredientes, { producto_id: '', cantidad: 0, unidad_receta: '' }]
+            ingredientes: [...form.ingredientes, { producto_id: '', cantidad: 0, unidad_receta: '', rendimiento_id: null }]
         });
     };
 
@@ -22,11 +22,15 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
         } else if (campo === 'producto_id') {
             const pid = Number.parseInt(valor);
             nuevos[index][campo] = pid;
+            nuevos[index]['rendimiento_id'] = null; // Reset yield when changing product
             // Auto-completar la unidad con la preferida del producto
             const prod = productos.find(p => p.id === pid);
             if (prod) {
                 nuevos[index]['unidad_receta'] = prod.unidad_preferida || prod.unidad || '';
             }
+        } else if (campo === 'rendimiento_id') {
+            const rid = valor ? Number.parseInt(valor) : null;
+            nuevos[index][campo] = rid;
         } else {
             nuevos[index][campo] = valor;
         }
@@ -59,6 +63,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
             }
             await cargarDatos(true);
             resetForm();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));
         } catch (err) {
             console.error('Error al guardar plato:', err);
             setError(err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato');
@@ -94,7 +99,8 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
                 ingredientes: plato.ingredientes.map(i => ({
                     producto_id: i.producto_id,
                     cantidad: i.cantidad,
-                    unidad_receta: i.unidad_receta || i.producto.unidad_preferida || i.producto.unidad || ''
+                    unidad_receta: i.unidad_receta || i.producto?.unidad_preferida || i.producto?.unidad || '',
+                    rendimiento_id: i.rendimiento_id
                 }))
             });
             setEditingId(id);

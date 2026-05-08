@@ -10,14 +10,15 @@ function Navbar() {
     const { user, logout } = useAuth()
 
     const allLinks = [
-        { path: '/', label: 'Productos', roles: ['admin', 'manager'] },
-        { path: '/platos', label: 'Menú' },
-        { path: '/ordenes', label: 'Órdenes' },
-        { path: '/dashboard', label: 'Dashboard', roles: ['admin', 'manager'] },
-        { path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },
-        { path: '/admin/cajeros', label: 'Cajeros', roles: ['admin'] },
-        { path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
-        { path: '/manager/alertas', label: 'Alertas', roles: ['manager'] }
+        { id: 'nav-link-inventario', path: '/', label: 'Productos', roles: ['admin', 'manager'] },
+        { id: 'nav-link-rendimientos', path: '/rendimientos', label: 'Rendimientos', roles: ['admin', 'manager'] },
+        { id: 'nav-link-platos', path: '/platos', label: 'Menú' },
+        { id: 'nav-link-ordenes', path: '/ordenes', label: 'Órdenes' },
+        { id: 'nav-link-dashboard', path: '/dashboard', label: 'Dashboard', roles: ['admin', 'manager'] },
+        { id: 'nav-link-usuarios', path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },
+        { id: 'nav-link-cajeros', path: '/admin/cajeros', label: 'Cajeros', roles: ['admin'] },
+        { id: 'nav-link-mis-cajeros', path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
+        { id: 'nav-link-alertas', path: '/manager/alertas', label: 'Alertas', roles: ['manager'] }
     ]
 
     const links = allLinks.filter(
@@ -70,6 +71,7 @@ function Navbar() {
                             {links.map((link) => (
                                 <Link
                                     key={link.path}
+                                    id={link.id}
                                     to={link.path}
                                     className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${location.pathname === link.path
                                         ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 dark:shadow-none'

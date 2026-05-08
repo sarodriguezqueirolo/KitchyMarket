@@ -41,6 +41,7 @@ const useProductoForm = (cargarProductos) => {
             }
             await cargarProductos();
             resetForm();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-created' } }));
         } catch (error) {
             console.error('Error al guardar el producto:', error);
             setError(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');

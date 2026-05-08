@@ -81,7 +81,17 @@ function Productos() {
         return { className: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-bold border border-green-200 dark:border-green-800', text: '✅ OK' }
     }
 
-    if (loading || loadingManagers) return <p className="text-center text-gray-500 dark:text-gray-400 mt-8">Cargando...</p>
+    if (loading || loadingManagers) {
+        return (
+            <div className="max-w-7xl mx-auto space-y-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 animate-pulse">
+                    <div className="h-12 w-48 bg-gray-200 dark:bg-gray-700 rounded-2xl"></div>
+                    <div className="h-12 w-32 bg-gray-200 dark:bg-gray-700 rounded-2xl"></div>
+                </div>
+                <div className="h-64 w-full bg-gray-100 dark:bg-gray-800 rounded-[2rem] animate-pulse"></div>
+            </div>
+        )
+    }
 
     return (
         <div className="max-w-7xl mx-auto space-y-8">
@@ -95,6 +105,7 @@ function Productos() {
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Gestiona tu stock de materia prima y suministros</p>
                 </div>
                 <button
+                    id="btn-nuevo-producto"
                     onClick={() => {
                         if (showForm) resetForm()
                         else setShowForm(true)
@@ -117,14 +128,28 @@ function Productos() {
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtrar por:</span>
                 </div>
                 <div className="flex flex-1 gap-4 items-center">
+                    {managers && managers.length > 0 && (
+                        <div className="min-w-[220px]">
+                            <PremiumSelect
+                                value={selectedManager}
+                                onChange={setSelectedManager}
+                                options={[
+                                    { value: '', label: 'Todos los managers' },
+                                    ...managers.map(m => ({ value: m.id, label: m.email }))
+                                ]}
+                                icon={Users}
+                                placeholder="Manager"
+                            />
+                        </div>
+                    )}
+
                     <AnimatePresence>
-                        {(user?.rol === 'manager' || (user?.rol === 'admin' && selectedManager !== '')) && (
+                        {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
                             <motion.div
-                                layout
-                                initial={{ opacity: 0, x: -30 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -30 }}
-                                transition={{ duration: 0.4, ease: 'easeInOut' }}
+                                initial={{ opacity: 0, x: -20, scale: 0.95 }}
+                                animate={{ opacity: 1, x: 0, scale: 1 }}
+                                exit={{ opacity: 0, x: -20, scale: 0.95 }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
                                 className="flex-1 min-w-[200px]"
                             >
                                 <PremiumSelect
@@ -140,28 +165,10 @@ function Productos() {
                             </motion.div>
                         )}
                     </AnimatePresence>
-                    {managers && managers.length > 0 && (
-                        <motion.div
-                            layout
-                            transition={{ duration: 0.4, ease: 'easeInOut' }}
-                            className="flex-1 min-w-[200px]"
-                            animate={{ flex: selectedManager !== '' ? 0.6 : 1 }}
-                        >
-                            <PremiumSelect
-                                value={selectedManager}
-                                onChange={setSelectedManager}
-                                options={[
-                                    { value: '', label: 'Todos los managers' },
-                                    ...managers.map(m => ({ value: m.id, label: m.email }))
-                                ]}
-                                icon={Users}
-                                placeholder="Manager"
-                            />
-                        </motion.div>
-                    )}
                 </div>
-                {user?.rol == 'manager' && (
+                {(user?.rol === 'manager' || user?.rol === 'admin') && (
                     <button
+                        id="btn-gestionar-grupos"
                         onClick={() => setShowGruposModal(true)}
                         className="flex items-center gap-2 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-2xl font-bold hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all text-sm"
                     >
@@ -173,7 +180,10 @@ function Productos() {
 
             {/* Product Form */}
             {showForm && (
-                <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden">
+                <AnimatedCard 
+                    id="producto-form"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
+                >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <Package size={120} />
                     </div>
@@ -317,7 +327,7 @@ function Productos() {
                             </tr>
                         </thead>
                         <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700">
-                            {productos.map((producto) => {
+                            {productos.map((producto, index) => {
                                 const status = getProductoStatus(producto)
                                 return (
                                     <AnimatedHoverRow
@@ -358,6 +368,7 @@ function Productos() {
                                         <td className="px-8 py-6">
                                             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                 <button
+                                                    id={index === 0 ? "btn-edit-producto" : undefined}
                                                     onClick={() => handleEditar(producto)}
                                                     className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
                                                     title="Editar"
@@ -367,6 +378,7 @@ function Productos() {
 
                                                 {producto.esta_activo ? (
                                                     <button
+                                                        id={index === 0 ? "btn-delete-producto" : undefined}
                                                         onClick={() => handleEliminar(producto.id)}
                                                         className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
                                                         title="Desactivar"
@@ -383,6 +395,7 @@ function Productos() {
                                                             <RotateCcw size={18} />
                                                         </button>
                                                         <button
+                                                            id={index === 0 ? "btn-delete-permanent-producto" : undefined}
                                                             onClick={() => handleBorradoCompleto(producto.id)}
                                                             className="p-2.5 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-sm"
                                                             title="Borrar Permanentemente"

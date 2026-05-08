@@ -102,6 +102,7 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 *   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth, Usuarios).
 *   **`src/services/scheduler.py`**: Scheduler APScheduler para alertas batch cada 24h.
 *   **`src/services/alerts.py`**: Servicio de envío batch por email (SMTP) y WhatsApp (CallMeBot).
+*   **`src/routers/rendimientos.py`**: Gestión de control de mermas y transformación de stock bruto a trabajado.
 *   **`src/utils/logging.py`**: Configuración de structlog para logging estructurado.
 
 ---
@@ -218,7 +219,9 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
-*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes. `platosService` incluye `eliminarFisico` para borrado físico.
+*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`, `rendimientosService`) que encapsulan la lógica de las peticiones HTTP.
+*   **`Rendimientos.jsx`**: Nueva página principal para la gestión de productos trabajados.
+*   **`Modal.jsx`**: Componente de propósito general para diálogos premium.
 *   **Accesibilidad (A11y)**: Todos los componentes de formulario siguen el estándar W3C, asegurando que los elementos `label` estén vinculados a sus respectivos `input` mediante `htmlFor` e `id`.
 
 ---
@@ -226,15 +229,17 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ## Diagrama de Arquitectura Textual
 
 ```text
-                [FRONTEND (React + AuthContext)]
-                           │
-                  [ProtectedRoute Check]
-                           │
-                  frontend/src/services/api.js
-               (Interceptor: añade JWT Bearer)
-                           │
-                  HTTP / JSON (Puerto 8000)
-                           │
+               [FRONTEND (React + AuthContext + TutorialContext)]
+                        │
+                [ProtectedRoute Check]
+                        │
+             [Tutorial Overlay Layer] (z-index: 9999)
+                        │
+            frontend/src/services/api.js
+            (Interceptor: añade JWT Bearer)
+                        │
+                HTTP / JSON (Puerto 8000)
+                        │
 ┌───────────────────────┼───────────────────────┐
 │ FASTAPI BACKEND       │                       │
 │                       ▼                       │
@@ -242,10 +247,10 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │                (Login -> Genera JWT)          │
 │                       │                       │
 │  [src/routers/*.py] <──┘                      │
-│  (productos, platos, ordenes,                │
-│   admin_usuarios, admin_cajeros,             │
+│  (productos, platos, ordenes,                 │
+│   admin_usuarios, admin_cajeros,              │
 │   manager_usuarios, stock_grupos,             │
-│   manager_alertas)                           │
+│   manager_alertas)                            │ 
 │  (Check get_current_user)                     │
 │                       │                       │
 │                       ▼                       │
@@ -257,10 +262,10 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │                       ▼                       │
 │           src/db/connection.py (Session)      │
 │       src/db/models.py (Base, Usuario,        │
-│                         StockGrupo, Plan)    │
+│                         StockGrupo, Plan)     │
 └───────────────────────┼───────────────────────┘
-                           │
-                           ▼
+                        │
+                        ▼
         SQL TRANSACTIONS (PostgreSQL puerto 5432)
 ```
 
@@ -1082,4 +1087,86 @@ logger.error("unhandled_exception", path="/api/test", exception="Error details")
 
 ---
 
+## Sistema de Rendimientos y Control de Merma
+
+### Introducción
+
+El módulo de rendimientos permite gestionar la transformación de productos brutos (comprados) en productos trabajados (listos para cocina), controlando la merma y asegurando un costeo preciso.
+
+### Modelo RendimientoAlimento
+
+```python
+class RendimientoAlimento(Base):
+    __tablename__ = "rendimientos_alimentos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
+    nombre_trabajado: str               # Ej: "Papa Pelada"
+    porcentaje_rendimiento: float       # Ej: 0.75 (75%)
+    stock_trabajado: float = 0.0        # Stock neto disponible
+    reposicion_trabajado: float = 0.0    # Umbral de alerta para stock trabajado
+    grupo_id: Optional[int]             # Asociación a Negocio/Sede
+```
+
+### Lógica de Transformación (Procesar)
+
+El sistema permite convertir stock bruto en trabajado mediante una operación atómica:
+1. **Entrada**: `cantidad_bruta` (ej: 10kg de papa con cáscara).
+2. **Cálculo**: `cantidad_trabajada = cantidad_bruta * porcentaje_rendimiento` (ej: 7.5kg).
+3. **Acción**:
+   - Descuenta `cantidad_bruta` del `Producto.stock`.
+   - Suma `cantidad_trabajada` al `RendimientoAlimento.stock_trabajado`.
+
+### Integración con Recetas y Costeo
+
+Las recetas (`Platos`) pueden usar ingredientes en estado bruto o trabajado:
+- **Ingrediente Normal**: Usa `producto.costo_unitario` directamente.
+- **Ingrediente con Rendimiento**: El sistema calcula el costo real considerando la merma.
+  
+**Fórmula de Costo:**
+`Costo Real = (Cantidad Neta / % Rendimiento) * Costo Unitario Bruto`
+
+Esto asegura que el precio de venta refleje el desperdicio inevitable en la preparación (ej: huesos de carne, piel de vegetales).
+
+---
+
+## Sistema de Filtrado Jerárquico y UX
+
+### Filtrado Multi-Negocio
+Para soportar organizaciones con múltiples sedes, se ha implementado un sistema de navegación jerárquica:
+1. **Filtro Primario (Manager)**: Disponible para administradores para aislar datos de un cliente específico.
+2. **Filtro Secundario (Negocio/Grupo)**: Aparece dinámicamente tras seleccionar un manager. Filtra productos, platos y rendimientos vinculados a esa sede específica.
+
+### Mejoras de UX y Animaciones
+- **Visibilidad Condicional**: Los filtros secundarios permanecen ocultos hasta que su dependencia (manager) es seleccionada, reduciendo la carga cognitiva.
+- **Smooth Transitions**: Uso de `AnimatePresence` de Framer Motion para entradas/salidas suaves de componentes de filtro, evitando saltos bruscos en el layout.
+- **Feedback en Tiempo Real**: El formulario de platos integra cálculos reactivos que muestran el impacto de la merma en el costo y margen bruto antes de confirmar los cambios.
+
+---
+
+## Sistema de Inducción Interactiva (Onboarding)
+
+El sistema incluye un motor de tutoriales avanzado que guía a los nuevos usuarios a través de las funcionalidades críticas mediante acciones reales ("aprender haciendo").
+
+### 1. Motor de Estados (`TutorialContext.jsx`)
+- **Gestión Centralizada**: Controla el paso actual, si el tutorial está activo y el historial de progreso.
+- **Navegación Inteligente**: Si un paso requiere estar en una ruta específica, el contexto redirige automáticamente al usuario.
+- **Event-Driven Progression**: Además de clics manuales, el tutorial avanza mediante eventos personalizados (`tutorial-action`). Esto permite que el tutorial espere a que una acción de base de datos (como crear un producto) se complete con éxito antes de pasar al siguiente paso.
+
+### 2. Capa Visual (`TutorialOverlay.jsx`)
+- **Resaltado Dinámico (Masking)**: Utiliza un elemento SVG que cubre toda la pantalla con una regla de relleno `even-odd`. Esto permite crear "agujeros" sobre los elementos del DOM que se quieren resaltar.
+- **Passthrough de Eventos**: Gracias a la técnica de SVG `even-odd` y el uso selectivo de `pointer-events`, el usuario puede interactuar directamente con los elementos resaltados (clics reales) mientras el resto de la pantalla permanece protegida pero visible.
+- **Popover Arrastrable (Drag & Drop)**: El cuadro de instrucciones utiliza física de arrastre para que el usuario pueda moverlo si bloquea algún dato importante de la interfaz.
+- **Resiliencia**: Si un elemento objetivo no está presente en el DOM (ej. mientras carga una tabla), la capa se vuelve transparente a los clics automáticamente para evitar bloqueos del sistema.
+
+### 3. Integración con el Negocio
+Los `hooks` de negocio (ej. `useProductos`, `useOrdenes`) emiten eventos tras operaciones exitosas:
+```javascript
+window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-created' } }));
+```
+El `TutorialContext` escucha estos eventos para validar que el usuario ha realizado la tarea requerida antes de permitirle avanzar.
+
+---
+
 ## Licencia
+Proyecto privado — todos los derechos reservados.

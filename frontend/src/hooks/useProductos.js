@@ -80,6 +80,7 @@ const useProductos = () => {
         try {
             await productosService.eliminar(id);
             await cargarProductos();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-deleted' } }));
         } catch (error) {
             console.error('Error eliminando producto:', error);
         }
@@ -90,6 +91,7 @@ const useProductos = () => {
         try {
             await productosService.eliminarFisico(id);
             await cargarProductos();
+            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-permanent-deleted' } }));
         } catch (error) {
             console.error('Error en borrado completo:', error);
             setError(error.response?.data?.detail || 'Ocurrió un error al intentar borrar el producto físicamente.');

@@ -85,10 +85,13 @@ export const productosService = {
 
 export const platosService = {
     ...createCrudService('platos'),
-    listar: (managerId = null) => {
+    listar: (managerId = null, grupoId = null) => {
         const params = {};
         if (managerId !== null && managerId !== '' && managerId !== undefined) {
             params.manager_id = managerId;
+        }
+        if (grupoId !== null && grupoId !== '' && grupoId !== undefined) {
+            params.grupo_id = grupoId;
         }
         return api.get('/platos/', { params });
     }
@@ -148,6 +151,11 @@ export const stockGruposService = {
 export const managerAlertasService = {
     obtener: () => api.get('/manager/alertas/'),
     actualizar: (data) => api.patch('/manager/alertas/', data)
+}
+
+export const rendimientosService = {
+    ...createCrudService('rendimientos'),
+    procesar: (id, cantidadBruta) => api.post(`/rendimientos/${id}/procesar`, { cantidad_bruta: cantidadBruta }),
 }
 
 export default api

@@ -19,7 +19,7 @@ const itemVariants = {
     show: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
 };
 
-export const AnimatedList = ({ children, className = "", keyProp }) => {
+export const AnimatedList = ({ children, className = "", keyProp, ...props }) => {
     return (
         <AnimatePresence mode="popLayout">
             <motion.div
@@ -29,6 +29,7 @@ export const AnimatedList = ({ children, className = "", keyProp }) => {
                 initial="hidden"
                 animate="show"
                 className={className}
+                {...props}
             >
                 {children}
             </motion.div>
@@ -36,12 +37,13 @@ export const AnimatedList = ({ children, className = "", keyProp }) => {
     );
 };
 
-export const AnimatedCard = ({ children, className = "" }) => {
+export const AnimatedCard = ({ children, className = "", ...props }) => {
     return (
         <motion.div
             layout
             variants={itemVariants}
             className={className}
+            {...props}
         >
             {children}
         </motion.div>

@@ -12,94 +12,110 @@ import ManagerCajeros from './pages/ManagerCajeros'
 import Ordenes from './pages/Ordenes'
 import Platos from './pages/Platos'
 import Productos from './pages/Productos'
+import Rendimientos from './pages/Rendimientos'
+import { TutorialProvider } from './context/TutorialContext'
+import TutorialOverlay from './components/TutorialOverlay'
+import RestartTutorialButton from './components/RestartTutorialButton'
 
 function App() {
   const location = useLocation()
 
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-gray-100 dark:bg-gray-900 overflow-x-hidden">
-        <Navbar />
-        <div className="container mx-auto px-4 py-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <Routes location={location} key={location.pathname}>
-                <Route path="/login" element={<Login />} />
-                <Route
-                  path="/"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                      <Productos />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/platos"
-                  element={
-                    <ProtectedRoute>
-                      <Platos />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/ordenes"
-                  element={
-                    <ProtectedRoute>
-                      <Ordenes />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                      <Dashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin/usuarios"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <AdminUsuarios />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin/cajeros"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <AdminCajeros />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/manager/cajeros"
-                  element={
-                    <ProtectedRoute allowedRoles={['manager']}>
-                      <ManagerCajeros />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/manager/alertas"
-                  element={
-                    <ProtectedRoute allowedRoles={['manager']}>
-                      <ManagerAlertas />
-                    </ProtectedRoute>
-                  }
-                />
-              </Routes>
-            </motion.div>
-          </AnimatePresence>
+      <TutorialProvider>
+        <div className="min-h-screen bg-gray-100 dark:bg-gray-900 overflow-x-hidden">
+          <Navbar />
+          <div className="container mx-auto px-4 py-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+              >
+                <Routes location={location} key={location.pathname}>
+                  <Route path="/login" element={<Login />} />
+                  <Route
+                    path="/"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                        <Productos />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/platos"
+                    element={
+                      <ProtectedRoute>
+                        <Platos />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/rendimientos"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                        <Rendimientos />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/ordenes"
+                    element={
+                      <ProtectedRoute>
+                        <Ordenes />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                        <Dashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/usuarios"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin']}>
+                        <AdminUsuarios />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/cajeros"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin']}>
+                        <AdminCajeros />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/manager/cajeros"
+                    element={
+                      <ProtectedRoute allowedRoles={['manager']}>
+                        <ManagerCajeros />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/manager/alertas"
+                    element={
+                      <ProtectedRoute allowedRoles={['manager']}>
+                        <ManagerAlertas />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Routes>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <TutorialOverlay />
+          <RestartTutorialButton />
         </div>
-      </div>
+      </TutorialProvider>
     </AuthProvider>
   )
 }

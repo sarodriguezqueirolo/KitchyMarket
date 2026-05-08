@@ -13,8 +13,12 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
 - **Alertas proactivas** — notificaciones batch cada 24h por email y WhatsApp (CallMeBot) cuando el stock baja del umbral crítico, acumulando todos los productos bajo mínimo en un solo mensaje.
 - **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`.
+- **Control de Rendimientos y Merma** — Registro del aprovechamiento de productos brutos (ej: Papa -> Papa Pelada al 75%). Permite "procesar" stock bruto para generar stock trabajado independiente.
+- **Costeo Preciso con Merma** — Las recetas calculan automáticamente el costo real basándose en el producto bruto necesario para obtener la cantidad neta trabajada. Incluye resumen de costos y margen en tiempo real durante la edición.
+- **Aislamiento y Filtrado Jerárquico** — Sistema de filtros "Manager → Negocio" en Inventario, Menú y Rendimientos con animaciones suaves y visibilidad condicional.
 - **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog.
 - **Dark Mode** — tema oscuro conmutador con `useDarkMode` hook, detección automática y estilos dinámicos.
+- **Inducción Interactiva (Tutorial)** — Sistema de onboarding guiado paso a paso que enseña a usar el sistema mediante acciones reales. Incluye popovers arrastrables (drag & drop), resaltado dinámico con "agujeros" SVG y progresión basada en eventos de negocio (ej: avanzar tras crear un producto).
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 - **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
 - **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
@@ -98,9 +102,10 @@ inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
 │       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas
-│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal
+│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal, TutorialOverlay
 │       ├── hooks/     # Hooks personalizados (usePlatos, useOrdenesForm, etc.)
-│       ├── utils/    # conversiones, cálculos, exportación xlsx
+│       ├── utils/     # conversiones, cálculos, exportación xlsx
+│       ├── context/   # AuthContext, TutorialContext (gestión de estado del onboarding)
 │       └── services/  # Capa de servicios API centralizada (Axios + interceptores + métodos por dominio)
 ├── src/               # FastAPI backend
 │   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas
@@ -124,8 +129,12 @@ inventario-restaurante/
 | `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion |
 | `PremiumSelect.jsx` | Select estilizado para planes y grupos con validación visual |
 | `AlertModal.jsx` | Modal de alertas reutilizable (éxito/error) |
+| `TutorialOverlay.jsx` | Capa visual del tutorial con resaltado SVG `even-odd` y popovers móviles |
+| `TutorialContext.jsx` | Motor de estados del tutorial y lógica de navegación guiada |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
-| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`) |
+| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`, `rendimientosService`) |
+| `Rendimientos.jsx` | Gestión de merma, definición de rendimientos y procesamiento de stock bruto a trabajado |
+| `Modal.jsx` | Componente de diálogo premium reutilizable para formularios y acciones de procesamiento |
 | **Accesibilidad** | Formatos de formulario con etiquetas vinculadas y navegación mejorada |
 
 ---
@@ -178,6 +187,15 @@ inventario-restaurante/
 |--------|---------|-----------|
 | GET | `/manager/alertas/` | Obtener configuración de alertas del manager |
 | PATCH | `/manager/alertas/` | Actualizar configuración (email, WhatsApp, grupo filtro) |
+
+### Rendimientos
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/rendimientos/` | Listar rendimientos (filtro por grupo y manager) |
+| POST | `/rendimientos/` | Crear definición de rendimiento |
+| PATCH | `/rendimientos/{id}` | Actualizar definición |
+| POST | `/rendimientos/{id}/procesar` | Descontar bruto y sumar stock trabajado |
+| DELETE | `/rendimientos/{id}` | Eliminar definición |
 
 ---
 
