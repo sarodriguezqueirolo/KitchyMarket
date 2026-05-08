@@ -93,15 +93,16 @@ Se ha implementado una capa de exportación para facilitar la auditoría externa
 
 El backend se organiza en una arquitectura modular por componentes de dominio dentro de `src/`:
 
-*   **`main.py`**: Entry point. Registra CORS y vincula los routers (`productos`, `platos`, `ordenes`, `auth`).
+*   **`main.py`**: Entry point. Registra CORS, middleware de logging de excepciones y vincula los routers (`productos`, `platos`, `ordenes`, `auth`, `admin_usuarios`, `admin_cajeros`, `manager_usuarios`, `stock_grupos`, `manager_alertas`). Incluye lifespan para inicializar BD y scheduler.
 *   **`src/db/connection.py`**: Gestión de sesiones de DB con rollback en errores y dependencias de seguridad (`get_current_user`).
 *   **`src/services/auth.py`**: Lógica centralizada de seguridad: hashing de contraseñas con `bcrypt` y generación/validación de tokens JWT.
-*   **`src/db/models.py`**: Estructuras ORM. Incluye el nuevo modelo `Usuario`.
-*   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos.
+*   **`src/db/models.py`**: Estructuras ORM. Incluye modelos `Usuario`, `StockGrupo`, `Plan` (con `max_grupos`).
+*   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos (incluye `StockGrupoCreate/Update/Out`, `AlertaConfigUpdate/Out`).
 *   **`src/routers/`**: Controladores que exponen la funcionalidad vía HTTP.
-*   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth).
+*   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth, Usuarios).
 *   **`src/services/scheduler.py`**: Scheduler APScheduler para alertas batch cada 24h.
 *   **`src/services/alerts.py`**: Servicio de envío batch por email (SMTP) y WhatsApp (CallMeBot).
+*   **`src/utils/logging.py`**: Configuración de structlog para logging estructurado.
 
 ---
 
@@ -142,6 +143,13 @@ El sistema implementa un mecanismo de alertas batch para notificar cuando el sto
 2. **Acumulación**: Incluye todos los productos con `stock <= reposicion`
 3. **Envío batch**: Un solo email + un solo WhatsApp con todos los productos
 4. **Cooldown**: Marca `ultima_alerta` para evitar duplicados
+
+### Alertas por Manager (Nuevo)
+
+Además de las alertas globales del sistema, cada **manager** puede configurar sus propias alertas:
+- Campos en la tabla `usuarios`: `alerta_email`, `alerta_email_activo`, `alerta_whatsapp`, `alerta_whatsapp_key`, `alerta_whatsapp_activo`
+- Filtro opcional por `alerta_grupo_id`: solo recibe alertas de productos de ese grupo
+- El scheduler verifica estos campos y envía alertas individuales si están activos
 
 ### Endpoint de Prueba
 
@@ -196,11 +204,13 @@ ALERTS_RECIPIENT=destinatario@ejemplo.com
 El frontend sigue un modelo estricto de separación de responsabilidades (UI, Hooks, Utils) para mantener los componentes principales (como `Platos`, `Productos` y `Ordenes`) limpios y escalables.
 
 ### 1. Capa de Vista (`src/pages/` y `src/components/`)
-*   **`src/pages/*.jsx`**: Componentes de nivel superior que actúan exclusivamente como orquestadores. Solo importan hooks y renderizan la interfaz (JSX y Tailwind CSS), sin contener lógica compleja de negocio o estado masivo.
+*   **`src/pages/*.jsx`**: Componentes de nivel superior que actúan exclusivamente como orquestadores. Solo importan hooks y renderizan la interfaz (JSX y Tailwind CSS), sin contener lógica compleja de negocio o estado masivo. Incluye `ManagerAlertas.jsx` para configuración de alertas.
 *   **`src/components/ProtectedRoute.jsx`**: Componente de orden superior que envuelve las rutas privadas, redirigiendo al login si no hay un token válido.
-*   **`src/components/DateRangeFilter.jsx`, `NumpadModal.jsx`, etc.**: Componentes de UI modulares y reutilizables.
+*   **`src/components/DateRangeFilter.jsx`, `NumpadModal.jsx`, `GruposModal.jsx`, `AlertModal.jsx`, etc.**: Componentes de UI modulares y reutilizables.
 *   **`src/components/ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable.
 *   **`src/components/AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas.
+*   **`src/components/GruposModal.jsx`**: Modal para gestionar grupos de stock (crear/eliminar con límites de plan y barra de progreso).
+*   **`src/components/PremiumSelect.jsx`**: Select estilizado para planes y grupos con validación visual.
 
 ### 2. Capa de Lógica de UI (`src/hooks/`)
 *   **Custom Hooks (ej., `usePlatos`, `useProductoForm`, `useOrdenesFilters`)**: Encapsulan la gestión del estado de React, la interacción con la API, validaciones de formularios y reglas de interfaz. Inyectan los datos y funciones listos para usar en la capa de vista. `usePlatos` incluye `handleEliminar` (soft delete) y `handleEliminarFisico` (hard delete) con feedback visual.
@@ -208,7 +218,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
-*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, etc.) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes. `platosService` incluye `eliminarFisico` para borrado físico.
+*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`) que encapsulan la lógica de las peticiones HTTP, eliminando la duplicación de instancias de Axios en los componentes. `platosService` incluye `eliminarFisico` para borrado físico.
 *   **Accesibilidad (A11y)**: Todos los componentes de formulario siguen el estándar W3C, asegurando que los elementos `label` estén vinculados a sus respectivos `input` mediante `htmlFor` e `id`.
 
 ---
@@ -216,15 +226,15 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ## Diagrama de Arquitectura Textual
 
 ```text
-               [FRONTEND (React + AuthContext)]
-                          │
-                 [ProtectedRoute Check]
-                          │
-                 frontend/src/services/api.js
-              (Interceptor: añade JWT Bearer)
-                          │
-                 HTTP / JSON (Puerto 8000)
-                          │
+                [FRONTEND (React + AuthContext)]
+                           │
+                  [ProtectedRoute Check]
+                           │
+                  frontend/src/services/api.js
+               (Interceptor: añade JWT Bearer)
+                           │
+                  HTTP / JSON (Puerto 8000)
+                           │
 ┌───────────────────────┼───────────────────────┐
 │ FASTAPI BACKEND       │                       │
 │                       ▼                       │
@@ -232,6 +242,10 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │                (Login -> Genera JWT)          │
 │                       │                       │
 │  [src/routers/*.py] <──┘                      │
+│  (productos, platos, ordenes,                │
+│   admin_usuarios, admin_cajeros,             │
+│   manager_usuarios, stock_grupos,             │
+│   manager_alertas)                           │
 │  (Check get_current_user)                     │
 │                       │                       │
 │                       ▼                       │
@@ -242,11 +256,12 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │                       │                       │
 │                       ▼                       │
 │           src/db/connection.py (Session)      │
-│       src/db/models.py (Base, Usuario)        │
+│       src/db/models.py (Base, Usuario,        │
+│                         StockGrupo, Plan)    │
 └───────────────────────┼───────────────────────┘
-                          │
-                          ▼
-       SQL TRANSACTIONS (PostgreSQL puerto 5432)
+                           │
+                           ▼
+        SQL TRANSACTIONS (PostgreSQL puerto 5432)
 ```
 
 ---
@@ -486,8 +501,16 @@ global = true
 El sistema implementa un módulo de gestión de cajeros basado en planes de suscripción:
 - Cada **manager** tiene un **plan** asignado ( FK `plan_id`)
 - Cada **cajero** apunta a un **manager** (FK `manager_id`)
-- El **plan** define el límite máximo de cajeros activos permitidos
+- El **plan** define el límite máximo de cajeros activos y grupos de stock permitidos
 - Los **cajeros activos** = usuarios con `rol='cajero'`, `manager_id=X`, `esta_activo=True`
+
+### Planes Disponibles (Actualizado)
+
+| Plan | Máximo Cajeros Activos | Máximo Grupos de Stock |
+|------|------------------|---------------------|
+| básico | 2 | 1 |
+| profesional | 4 | 2 |
+| enterprise | 10 | 5 |
 
 ### Modelos
 
@@ -694,6 +717,168 @@ eliminarFisico: (id) => api.delete(`/platos/${id}/hard`)
 
 ---
 
+## Sistema de Grupos de Stock
+
+### Introducción
+
+El sistema permite organizar productos y platos en grupos lógicos de stock:
+- Cada **manager** puede crear sus propios grupos de stock
+- Los **productos** y **platos** pueden asignarse a un grupo específico
+- El **plan** define el límite máximo de grupos permitidos
+- Los grupos permiten filtrar alertas y organizar el inventario
+
+### Modelo StockGrupo
+
+```python
+class StockGrupo(Base):
+    __tablename__ = "stock_grupos"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    nombre: Mapped[str] = mapped_column(String(100), nullable=False)
+    descripcion: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    # Relaciones
+    created_by: Mapped[Optional["Usuario"]] = relationship(foreign_keys="[StockGrupo.created_by_id]")
+    productos: Mapped[List["Producto"]] = relationship(back_populates="grupo")
+    usuarios: Mapped[List["Usuario"]] = relationship(back_populates="alerta_grupo")
+```
+
+### Límites por Plan
+
+El campo `max_grupos` en el modelo `Plan` define cuántos grupos puede crear cada manager:
+
+| Plan | Máximo Grupos |
+|------|----------------|
+| básico | 1 |
+| profesional | 2 |
+| enterprise | 5 |
+
+### Validación en Backend
+
+```python
+# En stock_grupos.py - crear_grupo()
+if user.rol == "manager":
+    if not user.plan:
+        raise HTTPException(403, "No tienes un plan asignado")
+
+    resultado_count = await db.execute(
+        select(func.count(StockGrupo.id)).where(StockGrupo.created_by_id == user.id)
+    )
+    total_grupos = resultado_count.scalar()
+
+    if total_grupos >= user.plan.max_grupos:
+        raise HTTPException(403, f"Tu plan permite máximo {user.plan.max_grupos} grupo(s)")
+```
+
+### Endpoints de Stock Grupos
+
+| Método | Endpoint | Descripción |
+|--------|---------|--------------|
+| GET | `/stock-grupos/` | Listar grupos (manager: solo suyos, admin: todos con filtro `manager_id`) |
+| POST | `/stock-grupos/` | Crear grupo (valida límite del plan) |
+| PATCH | `/stock-grupos/{id}` | Actualizar grupo (solo creador o admin) |
+| DELETE | `/stock-grupos/{id}` | Eliminar grupo (productos quedan con `grupo_id = NULL`) |
+
+### Integración con Productos y Platos
+
+Tanto `Producto` como `Plato` tienen un campo `grupo_id` opcional:
+
+```python
+# En Producto y Plato
+grupo_id: Mapped[Optional[int]] = mapped_column(
+    ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None
+)
+grupo: Mapped[Optional["StockGrupo"]] = relationship(back_populates="productos")  # o "platos"
+```
+
+### Frontend: GruposModal
+
+El componente `GruposModal.jsx` permite gestionar grupos:
+- Lista grupos existentes con barra de progreso
+- Crea nuevos grupos con validación de límite
+- Elimina grupos (con confirmación)
+- Muestra indicador visual: verde (<75%), naranja (75-99%), rojo (100%)
+
+```javascript
+// Uso de stockGruposService
+const res = await stockGruposService.listar()
+setGrupos(res.data || [])
+
+// Crear
+await stockGruposService.crear({ nombre, descripcion })
+
+// Eliminar
+await stockGruposService.eliminar(id)
+```
+
+---
+
+## Configuración de Alertas por Manager
+
+### Introducción
+
+A diferencia de las alertas globales del sistema (configuradas vía variables de entorno), cada **manager** puede configurar sus propias alertas:
+- Email personalizado para recibir alertas de stock bajo
+- WhatsApp personalizado vía CallMeBot
+- Filtro por grupo de stock específico (solo recibe alertas de ese grupo)
+- Activación/desactivación independiente por canal
+
+### Campos en Modelo Usuario
+
+```python
+class Usuario(Base):
+    # Configuración de alertas (opcional por usuario)
+    alerta_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    alerta_email_activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    alerta_whatsapp: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    alerta_whatsapp_key: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    alerta_whatsapp_activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    alerta_grupo_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True
+    )
+    alerta_grupo: Mapped[Optional["StockGrupo"]] = relationship(
+        "StockGrupo", foreign_keys="[Usuario.alerta_grupo_id]", back_populates="usuarios"
+    )
+```
+
+### Endpoints de Manager Alertas
+
+| Método | Endpoint | Descripción |
+|--------|---------|--------------|
+| GET | `/manager/alertas/` | Obtener configuración de alertas del manager autenticado |
+| PATCH | `/manager/alertas/` | Actualizar configuración (email, WhatsApp, grupo filtro) |
+
+### Página ManagerAlertas.jsx
+
+La página `ManagerAlertas.jsx` permite configurar:
+- **Email**: Activar/desactivar, configurar dirección destino
+- **WhatsApp**: Activar/desactivar, configurar número (+34...) y API Key de CallMeBot
+- **Grupo de filtro**: Selector con `PremiumSelect` para elegir grupo (o "Todos mis productos")
+
+```javascript
+// Servicio managerAlertasService
+export const managerAlertasService = {
+    obtener: () => api.get('/manager/alertas/'),
+    actualizar: (data) => api.patch('/manager/alertas/', data)
+}
+```
+
+### Diferencia con Alertas Globales
+
+| Característica | Alertas Globales (Admin) | Alertas por Manager |
+|---------------|------------------------|---------------------|
+| Configuración | Variables de entorno (.env) | Base de datos (tabla usuarios) |
+| Alcance | Todos los productos del sistema | Productos del manager (o grupo específico) |
+| Canales | Email + WhatsApp (uno solo) | Email + WhatsApp (por manager) |
+| Activación | Automática (scheduler 24h) | Solo si `alerta_*_activo = True` |
+| Filtro | Ninguno | Por `alerta_grupo_id` |
+
+---
+
 ## Sistema de Desactivación de Usuarios
 
 ### Introducción
@@ -817,6 +1002,83 @@ El proyecto se mantiene bajo estrictos estándares de calidad validados por Sona
 ### 3. Tests
 - **Precisión de Flotantes**: Uso de `pytest.approx()` en todas las aserciones que involucran cálculos de stock o precios para evitar fallos por precisión decimal.
 - **Semántica de Tests**: Reemplazo de `assert True` por `pytest.skip()` en funcionalidades pendientes de implementación.
+
+---
+
+## Logging Estructurado
+
+### Middleware de Logging de Excepciones
+
+El `main.py` incluye un middleware que captura excepciones no controladas y las registra con structlog:
+
+```python
+@app.middleware("http")
+async def exception_logging_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as e:
+        logger.error(
+            "unhandled_exception",
+            path=request.url.path,
+            method=request.method,
+            exception=str(e),
+            exc_info=True  # Añade el traceback al log
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal Server Error"}
+        )
+```
+
+### Configuración de Structlog
+
+El archivo `src/utils/logging.py` configura structlog para:
+- Formato JSON para fácil procesamiento
+- Inclusión de timestamp, nivel y mensaje
+- Integración con el sistema de logging estándar de Python
+
+```python
+# Ejemplo de uso en main.py
+import structlog
+from src.utils.logging import setup_logging
+
+setup_logging()
+logger = structlog.get_logger()
+
+logger.info("server_startup", message="El servidor se está iniciando...")
+logger.error("unhandled_exception", path="/api/test", exception="Error details")
+```
+
+---
+
+## Componentes Destacados (Nuevos)
+
+*   **`Dashboard.jsx`**: Centraliza la visualización de datos económicos mediante Recharts.
+*   **`DateRangeFilter.jsx`**: Componente reutilizable con soporte para múltiples variantes visuales (white/gray), detección automática de dark mode, y botón "Generar" opcional para controlar manualmente la generación de reportes.
+*   **`NumericNumpad.jsx`**: Componente reutilizable de teclado virtual con lógica de reemplazo inteligente.
+*   **`ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable y MutationObserver para detección en tiempo real.
+*   **`AnimatedWrapper.jsx`**: Componentes animadas con Framer Motion optimizadas (`layout` prop, `staggerChildren`). Incluye `AnimatedHoverWrapper` (efecto hover escalado 20%) y `AnimatedHoverRow` (efecto hover color para filas de tabla).
+*   **`GruposModal.jsx`**: Modal para gestionar grupos de stock con barra de progreso y validación de límites de plan.
+*   **`ManagerAlertas.jsx`**: Página para configurar alertas de stock por manager (email/WhatsApp/grupo filtro).
+*   **`PremiumSelect.jsx`**: Select estilizado para planes y grupos con validación visual.
+*   **`AlertModal.jsx`**: Modal de alertas reutilizable para mensajes de éxito/error.
+*   **`usePlatos.js`**: Hook con actualizaciones locales para evitar refetch innecesario tras mutations.
+*   **`RoleChecker`**: Clase de utilidad en el backend para gestionar permisos granulares por rol de usuario.
+*   **`_aplicar_filtros_orden`**: Helper en el backend que centraliza la lógica de consultas SQLAlchemy para reportes e historial de ventas.
+*   **`src/services/scheduler.py`**: Scheduler APScheduler para envío de alertas batch cada 24h.
+*   **`src/services/alerts.py`**: Servicio de alertas con métodos batch para email y WhatsApp (CallMeBot).
+*   **`src/utils/logging.py`**: Configuración de structlog para logging estructurado.
+
+### Comparativa: Componentes de AnimatedWrapper
+
+| Componente | Propósito | Uso |
+|-----------|----------|-----|
+| `AnimatedList` | Lista animada con entrada | Dashboard, Platos |
+| `AnimatedCard` | Tarjeta animada con entrada | Dashboard (tabla resumen) |
+| `AnimatedTableBody` | Cuerpo de tabla animado | Todas las páginas |
+| `AnimatedTableRow` | Fila de tabla animada | Dashboard, Ordenes, Productos |
+| `AnimatedHoverWrapper` | Escala 20% en hover + delay 0.25s | Dashboard (StatCards, gráfico), Platos (tarjetas) |
+| `AnimatedHoverRow` | Color hover amarillo + sin escala | Ordenes, Productos (filas de tabla) |
 
 ---
 

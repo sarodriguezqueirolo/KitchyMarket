@@ -64,6 +64,11 @@ class Producto(Base):
         cascade="all, delete-orphan"
     )
 
+    rendimientos: Mapped[List["RendimientoAlimento"]] = relationship(
+        back_populates="producto",
+        cascade="all, delete-orphan"
+    )
+
     def __repr__(self):
         return f"<Producto(id={self.id}, nombre={self.nombre}, activo={self.esta_activo})>"
 
@@ -117,6 +122,11 @@ class PlatoIngrediente(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id", ondelete="CASCADE"))
     producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
+    rendimiento_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("rendimientos_alimento.id", ondelete="SET NULL"), nullable=True, default=None
+    )
+    rendimiento: Mapped[Optional["RendimientoAlimento"]] = relationship(back_populates="en_platos")
+
 
     # Cantidad expresada en `unidad_receta` (ej: 200 si unidad_receta="g")
     cantidad: Mapped[float] = mapped_column(Float, nullable=False)
@@ -127,6 +137,8 @@ class PlatoIngrediente(Base):
 
     plato: Mapped["Plato"] = relationship(back_populates="ingredientes")
     producto: Mapped["Producto"] = relationship(back_populates="en_platos")
+
+    
 
     def __repr__(self):
         return (
@@ -235,4 +247,69 @@ class Usuario(Base):
 
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"
+
+# ─── RENDIMIENTO DE ALIMENTO ─────────────────────────────────────────────────
+class RendimientoAlimento(Base):
+    """
+    Registra el porcentaje de aprovechamiento de un producto bruto
+    y lleva el stock del producto ya trabajado (limpio/pelado/fileteado).
+
+    Flujo:
+      1. Producto bruto existe en `productos.cantidad`
+      2. El chef "procesa" X unidades → se descuenta de `productos.cantidad`
+      3. Se acumula en `stock_trabajado` según el % de rendimiento
+      4. La receta del plato puede referenciar este trabajado (via PlatoIngrediente.rendimiento_id)
+
+    Ejemplo:
+      Papa (bruto, kg) → rendimiento 75% → Papa pelada (trabajada, kg)
+      Procesar 4 kg brutos → descuenta 4 kg de Producto, acumula 3 kg en stock_trabajado
+    """
+    __tablename__ = "rendimientos_alimento"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+
+    # Producto BRUTO de origen (el que está en almacén)
+    producto_id: Mapped[int] = mapped_column(
+        ForeignKey("productos.id", ondelete="CASCADE"), nullable=False
+    )
+
+    # Nombre descriptivo del producto resultante
+    nombre_trabajado: Mapped[str] = mapped_column(String(150), nullable=False)
+    # Ej: "Papa pelada", "Filete de merluza limpio", "Pollo despresado"
+
+    # Porcentaje de rendimiento expresado entre 0.0 y 1.0
+    porcentaje_rendimiento: Mapped[float] = mapped_column(Float, nullable=False)
+    # Ej: 0.75 → de 1 kg bruto se obtienen 0.75 kg trabajados
+
+    # Stock disponible del producto YA trabajado (en la misma unidad del producto bruto)
+    stock_trabajado: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+    # Nivel mínimo de stock trabajado para alertas (opcional)
+    reposicion_trabajado: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+    # Grupo de stock (hereda visibilidad del sistema de grupos existente)
+    grupo_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None
+    )
+
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    # Relaciones
+    producto: Mapped["Producto"] = relationship(back_populates="rendimientos")
+    grupo: Mapped[Optional["StockGrupo"]] = relationship("StockGrupo", foreign_keys="[RendimientoAlimento.grupo_id]")
+    created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[RendimientoAlimento.created_by_id]")
+
+    # Los ingredientes de recetas que usan este trabajado
+    en_platos: Mapped[List["PlatoIngrediente"]] = relationship(back_populates="rendimiento")
+
+    def __repr__(self):
+        return (
+            f"<RendimientoAlimento(id={self.id}, "
+            f"nombre='{self.nombre_trabajado}', "
+            f"rendimiento={self.porcentaje_rendimiento*100:.0f}%, "
+            f"stock_trabajado={self.stock_trabajado})>"
+        )
 

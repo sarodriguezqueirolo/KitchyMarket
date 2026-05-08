@@ -104,6 +104,7 @@ class IngredienteReceta(BaseModel):
     producto_id: int
     cantidad: float = Field(gt=0, description="Cantidad en la unidad especificada en unidad_receta")
     unidad_receta: Optional[str] = None  # Si None, se usa la unidad base del producto
+    rendimiento_id: Optional[int] = None
 
 class PlatoCreate(BaseModel):
     """Esquema para crear un plato junto con su lista de ingredientes (receta)."""
@@ -143,6 +144,8 @@ class IngredienteOut(BaseModel):
     producto_id: int
     cantidad: float
     unidad_receta: Optional[str] = None  # Unidad en que está expresada la cantidad de receta
+    rendimiento_id: Optional[int] = None          
+    rendimiento: Optional["RendimientoOut"] = None 
     producto: ProductoOut
 
     model_config = {"from_attributes": True}
@@ -280,3 +283,49 @@ class UsuarioOut(BaseModel):
     grupo_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
+
+    # ─── RENDIMIENTO DE ALIMENTO ───────────────────────────────────────────────────
+
+class RendimientoCreate(BaseModel):
+    """Crea un rendimiento asociado a un producto bruto."""
+    producto_id: int
+    nombre_trabajado: str               # "Papa pelada", "Filete limpio"
+    porcentaje_rendimiento: float = Field(gt=0, le=1, description="Entre 0.01 y 1.0")
+    reposicion_trabajado: float = 0.0
+    grupo_id: Optional[int] = None
+
+
+class RendimientoUpdate(BaseModel):
+    """Actualización parcial de un rendimiento."""
+    nombre_trabajado: Optional[str] = None
+    porcentaje_rendimiento: Optional[float] = Field(default=None, gt=0, le=1)
+    reposicion_trabajado: Optional[float] = None
+    grupo_id: Optional[int] = None
+
+
+class ProcesarRequest(BaseModel):
+    """
+    Solicitud para procesar (limpiar/pelar/filetear) una cantidad de producto bruto.
+    El sistema descuenta del stock bruto y acumula en stock_trabajado.
+    """
+    cantidad_bruta: float = Field(gt=0, description="Cantidad a procesar en unidad base del producto")
+
+
+class RendimientoOut(BaseModel):
+    """Representación completa de un rendimiento con su estado de stock."""
+    id: int
+    producto_id: int
+    nombre_trabajado: str
+    porcentaje_rendimiento: float
+    stock_trabajado: float
+    reposicion_trabajado: float
+    grupo_id: Optional[int] = None
+    grupo: Optional[StockGrupoOut] = None
+    created_by_id: Optional[int] = None
+    created_at: datetime
+
+    # Info del producto bruto de origen para contexto en el frontend
+    producto: Optional[ProductoOut] = None
+
+    model_config = {"from_attributes": True}
+

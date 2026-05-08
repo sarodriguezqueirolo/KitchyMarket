@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
 from src.db.connection import SessionDep, get_current_user, RoleChecker
-from src.db.models import Orden, Plato, PlatoIngrediente, Producto, OrdenDetalle, Usuario
+from src.db.models import Orden, Plato, PlatoIngrediente, Producto, OrdenDetalle, Usuario, RendimientoAlimento  # ← añadido
 from src.schemas.schemas import OrdenCreate, OrdenOut, OrdenUpdate, ReportesOut
 from src.utils.conversiones import convertir_a_base
 from typing import List, Optional, Annotated, Dict, Any
@@ -19,8 +19,7 @@ router = APIRouter(
     tags=["Órdenes"]
 )
 
-# HELPERS
-
+# ─── HELPERS ─────────────────────────────────────────────────────────────────
 
 async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
     res = await db.execute(
@@ -35,11 +34,18 @@ async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
 
 
 async def _obtener_plato(db, plato_id: int):
+    """
+    Carga el plato con sus ingredientes.
+    CAMBIO: también carga el rendimiento de cada ingrediente si existe.
+    """
     res = await db.execute(
         select(Plato)
         .options(
             selectinload(Plato.ingredientes)
-            .selectinload(PlatoIngrediente.producto)
+            .selectinload(PlatoIngrediente.producto),
+            # ↓ NUEVO: carga el rendimiento asociado al ingrediente
+            selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.rendimiento),
         )
         .where(Plato.id == plato_id)
     )
@@ -49,22 +55,42 @@ async def _obtener_plato(db, plato_id: int):
     return plato
 
 
-def _procesar_ingredientes(plato, item, acumulador):
+def _procesar_ingredientes(plato, item, acumulador_bruto, acumulador_trabajado):
+    """
+    Clasifica los ingredientes en dos acumuladores según usen producto bruto o trabajado.
+
+    acumulador_bruto:    { producto_id:    [Producto,            Decimal(cantidad)] }
+    acumulador_trabajado: { rendimiento_id: [RendimientoAlimento, Decimal(cantidad)] }
+    """
     for receta in plato.ingredientes:
-        producto = receta.producto
 
-        cantidad_base = convertir_a_base(
-            cantidad=receta.cantidad,
-            unidad_origen=receta.unidad_receta,
-            unidad_base=producto.unidad
-        )
+        # ── Ingrediente usa producto TRABAJADO (nuevo flujo) ──────────────────
+        if receta.rendimiento_id and receta.rendimiento:
+            rendimiento = receta.rendimiento
+            cantidad_base = convertir_a_base(
+                cantidad=receta.cantidad,
+                unidad_origen=receta.unidad_receta,
+                unidad_base=rendimiento.producto.unidad  # misma unidad que el bruto
+            )
+            total = cantidad_base * Decimal(str(item.cantidad))
 
-        total = cantidad_base * Decimal(str(item.cantidad))
+            if rendimiento.id not in acumulador_trabajado:
+                acumulador_trabajado[rendimiento.id] = [rendimiento, Decimal("0")]
+            acumulador_trabajado[rendimiento.id][1] += total
 
-        if producto.id not in acumulador:
-            acumulador[producto.id] = [producto, Decimal("0")]
+        # ── Ingrediente usa producto BRUTO (flujo original, sin cambios) ──────
+        else:
+            producto = receta.producto
+            cantidad_base = convertir_a_base(
+                cantidad=receta.cantidad,
+                unidad_origen=receta.unidad_receta,
+                unidad_base=producto.unidad
+            )
+            total = cantidad_base * Decimal(str(item.cantidad))
 
-        acumulador[producto.id][1] += total
+            if producto.id not in acumulador_bruto:
+                acumulador_bruto[producto.id] = [producto, Decimal("0")]
+            acumulador_bruto[producto.id][1] += total
 
 
 def _crear_detalle(item, plato):
@@ -75,22 +101,33 @@ def _crear_detalle(item, plato):
     )
 
 
-def _validar_stock(acumulador):
-    for _, (producto, cantidad) in acumulador.items():
+def _validar_stock(acumulador_bruto, acumulador_trabajado):
+    """Valida stock bruto Y trabajado antes de tocar nada."""
+    for _, (producto, cantidad) in acumulador_bruto.items():
         if Decimal(str(producto.cantidad)) < cantidad:
             raise HTTPException(
                 status_code=http_status.HTTP_400_BAD_REQUEST,
                 detail=f"Stock insuficiente de '{producto.nombre}'."
             )
 
+    for _, (rendimiento, cantidad) in acumulador_trabajado.items():
+        if Decimal(str(rendimiento.stock_trabajado)) < cantidad:
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail=f"Stock trabajado insuficiente de '{rendimiento.nombre_trabajado}'."
+            )
 
-async def _aplicar_stock(db, acumulador):
-    for _, (producto, cantidad) in acumulador.items():
+
+async def _aplicar_stock(db, acumulador_bruto, acumulador_trabajado):
+    """Descuenta stock bruto Y trabajado."""
+    for _, (producto, cantidad) in acumulador_bruto.items():
         await StockService.actualizar_stock(
-            db,
-            producto,
-            -cantidad,
-            razon="Reserva Orden New"
+            db, producto, -cantidad, razon="Reserva Orden New"
+        )
+
+    for _, (rendimiento, cantidad) in acumulador_trabajado.items():
+        await StockService.descontar_stock_trabajado(
+            db, rendimiento, -cantidad, razon="Reserva Orden New"
         )
 
 
@@ -104,7 +141,7 @@ def _aplicar_filtros_orden(query, status=None, fecha_inicio=None, fecha_fin=None
     return query
 
 
-# ENDPOINTS
+# ─── ENDPOINTS ───────────────────────────────────────────────────────────────
 
 @router.get("/", response_model=List[OrdenOut])
 async def listar_ordenes(
@@ -118,18 +155,14 @@ async def listar_ordenes(
     query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
     query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
 
-    # Filtrado Multi-tenant
     if user.rol == "manager":
-        # Ver sus propias órdenes y las de sus cajeros
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
         cajeros_res = await db.execute(cajeros_sub)
         ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
         query = query.where(Orden.created_by_id.in_(ids_permitidos))
     elif user.rol == "cajero":
-        # Ver solo sus propias órdenes (o las de su manager si se prefiere, pero por ahora solo propias)
         query = query.where(Orden.created_by_id == user.id)
     elif user.rol == "admin" and manager_id is not None:
-        # Admin filtrando por un manager específico
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
         cajeros_res = await db.execute(cajeros_sub)
         ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
@@ -151,13 +184,13 @@ async def crear_orden(
             detail="La orden debe contener al menos un plato"
         )
 
-    acumulador = {}
+    acumulador_bruto = {}      # ← antes era solo "acumulador"
+    acumulador_trabajado = {}  # ← NUEVO
     detalles = []
 
     for item in data.items:
         plato = await _obtener_plato(db, item.plato_id)
-        
-        # Validar que el cajero solo ordene platos de su grupo
+
         if user.rol == "cajero" and user.grupo_id is not None:
             if plato.grupo_id != user.grupo_id:
                 raise HTTPException(
@@ -165,33 +198,22 @@ async def crear_orden(
                     detail=f"El plato '{plato.nombre}' no pertenece a tu grupo"
                 )
 
-        _procesar_ingredientes(plato, item, acumulador)
+        _procesar_ingredientes(plato, item, acumulador_bruto, acumulador_trabajado)
         detalles.append(_crear_detalle(item, plato))
 
-    _validar_stock(acumulador)
-    await _aplicar_stock(db, acumulador)
+    _validar_stock(acumulador_bruto, acumulador_trabajado)
+    await _aplicar_stock(db, acumulador_bruto, acumulador_trabajado)
 
     total = sum(d.cantidad * d.precio_unitario for d in detalles)
-    
-    orden = Orden(
-        status="pending", 
-        total=total,
-        created_by_id=user.id
-    )
+
+    orden = Orden(status="pending", total=total, created_by_id=user.id)
     orden.items = detalles
 
     db.add(orden)
     await db.commit()
     await db.refresh(orden)
 
-    logger.info(
-        "order_created",
-        order_id=orden.id,
-        total=float(total),
-        items=len(detalles),
-        user=user.email
-    )
-
+    logger.info("order_created", order_id=orden.id, total=float(total), items=len(detalles), user=user.email)
     return await _cargar_orden_completa(orden.id, db)
 
 
@@ -203,6 +225,7 @@ async def obtener_reportes(
     fecha_fin: Optional[date] = None,
     manager_id: Optional[int] = None
 ):
+    # Sin cambios — los reportes son de ventas, no de stock
     desde = fecha_inicio or date.today()
     hasta = fecha_fin or date.today()
 
@@ -220,8 +243,7 @@ async def obtener_reportes(
         .where(func.date(Orden.creado_en) >= desde)
         .where(func.date(Orden.creado_en) <= hasta)
     )
-    
-    # Filtrado Multi-tenant para Reportes
+
     if user.rol == "manager":
         cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
         cajeros_res = await db.execute(cajeros_sub)
@@ -243,11 +265,7 @@ async def obtener_reportes(
     filas = resultado.all()
 
     if not filas:
-        return ReportesOut(
-            datos_grafico=[],
-            resumen_platos=[],
-            platos_disponibles=[]
-        )
+        return ReportesOut(datos_grafico=[], resumen_platos=[], platos_disponibles=[])
 
     platos_set = set()
     dias_set = set()
@@ -278,8 +296,8 @@ async def obtener_reportes(
         datos_grafico.append(punto)
 
     resumen_platos = [
-        {"plato": plato, "unidades": datos_platos[plato]["unidades"], "ingresos": datos_platos[plato]["ingresos"]}
-        for plato in platos_ordenados
+        {"plato": p, "unidades": datos_platos[p]["unidades"], "ingresos": datos_platos[p]["ingresos"]}
+        for p in platos_ordenados
     ]
 
     return ReportesOut(
@@ -295,18 +313,15 @@ async def pagar_orden(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
-    """Marca una orden como pagada."""
     orden = await _cargar_orden_completa(orden_id, db)
     if orden.status != "pending":
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST,
             detail=f"No se puede pagar una orden en estado {orden.status}"
         )
-    
     orden.status = "paid"
     await db.commit()
     await db.refresh(orden)
-    
     logger.info("order_paid", order_id=orden.id, user=user.email)
     return orden
 
@@ -317,7 +332,10 @@ async def cancelar_orden(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
-    """Cancela una orden y devuelve el stock al inventario."""
+    """
+    Cancela una orden y devuelve el stock al inventario.
+    CAMBIO: devuelve al stock bruto O trabajado según corresponda.
+    """
     orden = await _cargar_orden_completa(orden_id, db)
     if orden.status == "cancelled":
         raise HTTPException(
@@ -325,28 +343,36 @@ async def cancelar_orden(
             detail="La orden ya está cancelada"
         )
 
-    # Devolver stock
     for item in orden.items:
         plato = await _obtener_plato(db, item.plato_id)
         for receta in plato.ingredientes:
-            producto = receta.producto
+
             cantidad_base = convertir_a_base(
                 cantidad=receta.cantidad,
                 unidad_origen=receta.unidad_receta,
-                unidad_base=producto.unidad
+                unidad_base=receta.producto.unidad
             )
             total_devolver = cantidad_base * Decimal(str(item.cantidad))
-            
-            await StockService.actualizar_stock(
-                db, 
-                producto, 
-                total_devolver, 
-                razon=f"Cancelación Orden {orden.id}"
-            )
+
+            # ── Devolver a stock TRABAJADO ────────────────────────────────────
+            if receta.rendimiento_id and receta.rendimiento:
+                await StockService.descontar_stock_trabajado(
+                    db,
+                    receta.rendimiento,
+                    +total_devolver,  # positivo = devolver
+                    razon=f"Cancelación Orden {orden.id}"
+                )
+            # ── Devolver a stock BRUTO (comportamiento original) ──────────────
+            else:
+                await StockService.actualizar_stock(
+                    db,
+                    receta.producto,
+                    +total_devolver,
+                    razon=f"Cancelación Orden {orden.id}"
+                )
 
     orden.status = "cancelled"
     await db.commit()
     await db.refresh(orden)
-    
     logger.info("order_cancelled", order_id=orden.id, user=user.email)
     return orden

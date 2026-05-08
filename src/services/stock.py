@@ -4,7 +4,7 @@ Maneja actualizaciones de stock y verificación de alertas.
 """
 from datetime import datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.db.models import Producto
+from src.db.models import Producto, RendimientoAlimento
 from src.utils.conversiones import normalizar_cantidad
 from decimal import Decimal
 import structlog
@@ -102,3 +102,75 @@ class StockService:
             logger.info("alert_triggering", product=producto.nombre)
         else:
             logger.info("alert_skipped_cooldown", product=producto.nombre, ultima_alerta=producto.ultima_alerta)
+
+    @staticmethod
+    async def descontar_stock_trabajado(
+        db: AsyncSession,
+        rendimiento: RendimientoAlimento,
+        cantidad_delta: Decimal,
+        razon: str = "Uso en receta"
+    ) -> RendimientoAlimento:
+        """
+        Descuenta stock del producto YA TRABAJADO (limpio/pelado/fileteado).
+        Se llama cuando una orden usa un ingrediente con rendimiento_id.
+
+        Args:
+            db: Sesión de base de datos.
+            rendimiento: Instancia de RendimientoAlimento.
+            cantidad_delta: Valor NEGATIVO a restar (ej: Decimal("-0.2") para 200g).
+            razon: Descripción del movimiento.
+
+        Raises:
+            ValueError: Si el stock trabajado es insuficiente.
+        """
+        stock_actual = Decimal(str(rendimiento.stock_trabajado))
+        nuevo_stock = stock_actual + cantidad_delta  # delta es negativo
+
+        if nuevo_stock < 0:
+            raise ValueError(
+                f"Stock trabajado insuficiente para '{rendimiento.nombre_trabajado}'. "
+                f"Disponible: {float(stock_actual)}, requerido: {float(abs(cantidad_delta))}"
+            )
+
+        rendimiento.stock_trabajado = float(round(nuevo_stock, 4))
+
+        logger.info(
+            "stock_trabajado_updated",
+            rendimiento=rendimiento.nombre_trabajado,
+            anterior=float(stock_actual),
+            nuevo=rendimiento.stock_trabajado,
+            motivo=razon
+        )
+
+        await StockService.verificar_alerta_stock_trabajado(db, rendimiento)
+        return rendimiento
+
+    @staticmethod
+    async def verificar_alerta_stock_trabajado(
+        db: AsyncSession,
+        rendimiento: RendimientoAlimento
+    ):
+        """
+        Verifica si el stock trabajado bajó del mínimo configurado.
+        Misma lógica de cooldown que verificar_alerta_stock.
+        Solo actúa si reposicion_trabajado > 0 (opcional por diseño).
+        """
+        # Si no configuró umbral, no hay alerta
+        if rendimiento.reposicion_trabajado <= 0:
+            return
+
+        if rendimiento.stock_trabajado > rendimiento.reposicion_trabajado:
+            logger.info(
+                "alert_trabajado_skipped_stock_ok",
+                rendimiento=rendimiento.nombre_trabajado,
+                stock=rendimiento.stock_trabajado,
+                reposicion=rendimiento.reposicion_trabajado
+            )
+            return
+
+        logger.info(
+            "alert_trabajado_triggering",
+            rendimiento=rendimiento.nombre_trabajado,
+            stock=rendimiento.stock_trabajado,
+            reposicion=rendimiento.reposicion_trabajado
+        )

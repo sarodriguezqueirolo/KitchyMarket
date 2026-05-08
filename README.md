@@ -18,13 +18,16 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 - **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
 - **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
-- **Sistema de Planes** — Los managers tienen planes asignados (básico: 2 cajeros, profesional: 4, enterprise: 10) que definen el límite de cajeros activos.
+- **Sistema de Planes** — Los managers tienen planes asignados (básico: 2 cajeros, profesional: 4, enterprise: 10) que definen el límite de cajeros activos y grupos de stock (1, 2, 5 respectivamente).
 - **Gestión de Cajeros** — Los managers pueden crear y gestionar cajeros con rol "cajero", validando el límite del plan asignado.
 - **Indicadores Visuales** — Badges de colores en las vistas de cajeros: verde (<75%), naranja (75-99%), rojo (100%).
 - **Desactivación de Usuarios** — El admin puede activar/desactivar usuarios (manager/cajero). El sistema bloquea automáticamente acceso a usuarios desactivados y a cajeros cuyo manager está desactivado.
 - **Desactivación en Cascada** — Al desactivar un manager, todos sus cajeros también se desactivan automáticamente (bulk update).
 - **Listado Jerárquico** — Vista de árbol mostrando managers con sus cajeros indentados.
+- **Grupos de Stock** — Organización de productos y platos en grupos personalizados. Límites según plan (básico: 1, profesional: 2, enterprise: 5). Los managers pueden crear, editar y eliminar sus grupos.
+- **Configuración de Alertas por Manager** — Cada manager configura sus propias alertas de stock (email/WhatsApp) y filtra por grupo de stock específico.
 - **Calidad de Código y A11y** — Refactorización para estándares de accesibilidad (W3C), tipado moderno en backend con `Annotated` y eliminación de código duplicado en frontend.
+- **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 
 ---
 
@@ -94,17 +97,18 @@ docker compose up --build
 inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
-│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros
-│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper
+│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas
+│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal
 │       ├── hooks/     # Hooks personalizados (usePlatos, useOrdenesForm, etc.)
 │       ├── utils/    # conversiones, cálculos, exportación xlsx
 │       └── services/  # Capa de servicios API centralizada (Axios + interceptores + métodos por dominio)
 ├── src/               # FastAPI backend
-│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios
+│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas
 │   ├── services/    # stock, alerts, auth, usuarios (puede_crear_cajero, get_cajero_resumen)
-│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan) y conexión (con rollback en errores)
-│   └── schemas/    # Validaciones Pydantic
-├── migrations/       # Alembic (seed_planes.py incluido)
+│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan, StockGrupo) y conexión (con rollback en errores)
+│   ├── schemas/    # Validaciones Pydantic (incluye StockGrupo, AlertaConfig)
+│   └── utils/      # logging con structlog
+├── migrations/       # Alembic (seed_planes.py, seed_usuario_admin.py, migraciones de grupos y alertas)
 └── tests/          # unit, integration (test_usuarios.py) y conftest
 ```
 
@@ -114,10 +118,14 @@ inventario-restaurante/
 |---|---|
 | `AdminCajeros.jsx` | Vista de gestión de cajeros para admin (tabla agrupada por manager) |
 | `ManagerCajeros.jsx` | Vista de cajeros para manager (con indicador de progreso) |
+| `ManagerAlertas.jsx` | Configuración de alertas de stock para manager (email/WhatsApp) |
+| `GruposModal.jsx` | Modal para gestionar grupos de stock (crear/eliminar con límites de plan) |
 | `ThemeToggle.jsx` | Toggle dark/light mode con hook `useDarkMode` exportable |
 | `AnimatedWrapper.jsx` | Componentes animadas con Framer Motion |
+| `PremiumSelect.jsx` | Select estilizado para planes y grupos con validación visual |
+| `AlertModal.jsx` | Modal de alertas reutilizable (éxito/error) |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
-| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`) |
+| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`) |
 | **Accesibilidad** | Formatos de formulario con etiquetas vinculadas y navegación mejorada |
 
 ---
@@ -156,6 +164,20 @@ inventario-restaurante/
 | PATCH | `/platos/{id}` | Actualizar plato |
 | DELETE | `/platos/{id}` | Soft delete (desactivar) |
 | DELETE | `/platos/{id}/hard` | Hard delete (eliminación física) |
+
+### Stock Grupos
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/stock-grupos/` | Listar grupos (manager: solo los suyos, admin: todos) |
+| POST | `/stock-grupos/` | Crear nuevo grupo (valida límite del plan) |
+| PATCH | `/stock-grupos/{id}` | Actualizar grupo |
+| DELETE | `/stock-grupos/{id}` | Eliminar grupo (productos quedan sin grupo) |
+
+### Manager Alertas
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| GET | `/manager/alertas/` | Obtener configuración de alertas del manager |
+| PATCH | `/manager/alertas/` | Actualizar configuración (email, WhatsApp, grupo filtro) |
 
 ---
 
