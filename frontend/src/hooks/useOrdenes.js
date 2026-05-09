@@ -37,7 +37,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null, selectedG
     }, [cargarDatos]);
 
     const handlePagarOrden = async (id) => {
-        if (!globalThis.window.confirm('¿Confirmar que la orden ha sido pagada?')) return;
+        setError(null); // limpiar error previo
         try {
             await ordenesService.pagar(id);
             await cargarDatos();
@@ -48,7 +48,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null, selectedG
     };
 
     const handleCancelarOrden = async (id) => {
-        if (!globalThis.window.confirm('¿Estás seguro de cancelar esta orden? El stock se devolverá al inventario.')) return;
+        setError(null); // limpiar error previo
         try {
             await ordenesService.cancelar(id);
             await cargarDatos();

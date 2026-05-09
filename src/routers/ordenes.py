@@ -45,7 +45,8 @@ async def _obtener_plato(db, plato_id: int):
             .selectinload(PlatoIngrediente.producto),
             # ↓ NUEVO: carga el rendimiento asociado al ingrediente
             selectinload(Plato.ingredientes)
-            .selectinload(PlatoIngrediente.rendimiento),
+            .selectinload(PlatoIngrediente.rendimiento)
+            .selectinload(RendimientoAlimento.producto),
         )
         .where(Plato.id == plato_id)
     )
@@ -329,7 +330,7 @@ async def pagar_orden(
     await db.commit()
     await db.refresh(orden)
     logger.info("order_paid", order_id=orden.id, user=user.email)
-    return orden
+    return await _cargar_orden_completa(orden.id, db)
 
 
 @router.patch("/{orden_id}/cancelar", response_model=OrdenOut)
@@ -338,10 +339,6 @@ async def cancelar_orden(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
-    """
-    Cancela una orden y devuelve el stock al inventario.
-    CAMBIO: devuelve al stock bruto O trabajado según corresponda.
-    """
     orden = await _cargar_orden_completa(orden_id, db)
     if orden.status == "cancelled":
         raise HTTPException(
@@ -353,22 +350,27 @@ async def cancelar_orden(
         plato = await _obtener_plato(db, item.plato_id)
         for receta in plato.ingredientes:
 
+            # ← CAMBIO: unidad_base correcta según tipo de ingrediente
+            unidad_base = (
+                receta.rendimiento.producto.unidad
+                if receta.rendimiento_id and receta.rendimiento
+                else receta.producto.unidad
+            )
+
             cantidad_base = convertir_a_base(
                 cantidad=receta.cantidad,
                 unidad_origen=receta.unidad_receta,
-                unidad_base=receta.producto.unidad
+                unidad_base=unidad_base  # ← antes era siempre receta.producto.unidad
             )
             total_devolver = cantidad_base * Decimal(str(item.cantidad))
 
-            # ── Devolver a stock TRABAJADO ────────────────────────────────────
             if receta.rendimiento_id and receta.rendimiento:
                 await StockService.descontar_stock_trabajado(
                     db,
                     receta.rendimiento,
-                    +total_devolver,  # positivo = devolver
+                    +total_devolver,
                     razon=f"Cancelación Orden {orden.id}"
                 )
-            # ── Devolver a stock BRUTO (comportamiento original) ──────────────
             else:
                 await StockService.actualizar_stock(
                     db,
@@ -381,4 +383,4 @@ async def cancelar_orden(
     await db.commit()
     await db.refresh(orden)
     logger.info("order_cancelled", order_id=orden.id, user=user.email)
-    return orden
+    return await _cargar_orden_completa(orden.id, db)

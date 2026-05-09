@@ -97,6 +97,9 @@ function Ordenes() {
         value: 0
     })
 
+    const [ordenAAnular, setOrdenAAnular] = useState(null);
+    const [ordenAPagar, setOrdenAPagar] = useState(null);
+
     // Funciones del NumPad
     const abrirNumpad = (index, label, value) => {
         setNumpad({ isOpen: true, index, label, value })
@@ -391,7 +394,7 @@ function Ordenes() {
                                         <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                             {orden.status === 'pending' && (
                                                 <button
-                                                    onClick={() => handlePagarOrden(orden.id)}
+                                                    onClick={() => setOrdenAPagar(orden)}
                                                     className="flex items-center gap-1.5 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-black hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
                                                 >
                                                     <CreditCard size={14} />
@@ -400,7 +403,7 @@ function Ordenes() {
                                             )}
                                             {orden.status !== 'cancelled' && (
                                                 <button
-                                                    onClick={() => handleCancelarOrden(orden.id)}
+                                                    onClick={() => setOrdenAAnular(orden)}
                                                     className="flex items-center gap-1.5 px-4 py-2 bg-red-50 text-red-600 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-all shadow-sm"
                                                 >
                                                     <Ban size={14} />
@@ -452,6 +455,31 @@ function Ordenes() {
                 title="Atención"
                 message={errorOrdenes}
                 type="error"
+            />
+
+            <AlertModal
+                isOpen={!!ordenAPagar}
+                onClose={() => setOrdenAPagar(null)}
+                title="Confirmar Pago"
+                message={`¿Confirmar que la orden #${ordenAPagar?.id} ha sido pagada?`}
+                confirmText="SÍ, CONFIRMAR PAGO"
+                onConfirm={async () => {
+                    await handlePagarOrden(ordenAPagar.id);
+                    setOrdenAPagar(null);
+                }}
+            />
+
+            <AlertModal
+                isOpen={!!ordenAAnular}
+                onClose={() => setOrdenAAnular(null)}
+                title="Anular Orden"
+                message={`¿Estás seguro de anular la orden #${ordenAAnular?.id}? El stock se devolverá al inventario automáticamente.`}
+                confirmText="SÍ, ANULAR"
+                type="error"
+                onConfirm={async () => {
+                    await handleCancelarOrden(ordenAAnular.id);
+                    setOrdenAAnular(null);
+                }}
             />
         </div>
     )

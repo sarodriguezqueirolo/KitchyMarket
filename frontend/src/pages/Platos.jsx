@@ -382,7 +382,14 @@ function Platos() {
             ) : (
                 <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
                     {platos.map((plato) => {
-                        const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => i.producto && !i.producto.esta_activo);
+                        const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => {
+                            // Si el ingrediente usa producto trabajado, evalúa el stock del rendimiento
+                            if (i.rendimiento_id && i.rendimiento) {
+                                return i.rendimiento.stock_trabajado <= 0;
+                            }
+                            // Si usa producto bruto, evalúa si está activo y con stock
+                            return i.producto && !i.producto.esta_activo;
+                        });
                         const estaInactivo = !plato.esta_activo;
                         const costo = calcularCostoPlato(plato, rendimientos);
                         const margen = plato.precio_venta - costo;
@@ -487,7 +494,11 @@ function Platos() {
                                                                 <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
                                                                     {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
                                                                 </span>
-                                                                {i.producto && (
+                                                                {i.rendimiento_id && i.rendimiento ? (
+                                                                    <span className={`text-[9px] font-bold uppercase tracking-tighter ${i.rendimiento.stock_trabajado <= 0 ? 'text-red-500' : 'text-emerald-500'}`}>
+                                                                        Stock trabajado: {i.rendimiento.stock_trabajado} {i.producto?.unidad}
+                                                                    </span>
+                                                                ) : i.producto && (
                                                                     <span className={`text-[9px] font-bold uppercase tracking-tighter ${i.producto.cantidad <= i.producto.reposicion ? 'text-red-500' : 'text-emerald-500'}`}>
                                                                         Stock: {i.producto.cantidad} {i.producto.unidad}
                                                                     </span>

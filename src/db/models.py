@@ -189,7 +189,10 @@ class OrdenDetalle(Base):
     plato: Mapped["Plato"] = relationship(back_populates="items_orden")
 
     def __repr__(self):
-        return f"<OrdenDetalle(orden_id={self.orden_id}, plato_id={self.plato_id}, cantidad={self.cantidad})>"
+        try:
+            return f"<OrdenDetalle id={self.id}>"
+        except Exception:
+            return "<OrdenDetalle (detached)>"
 
 
 # ─── PLAN (Planes de suscripción) ────────────────────────────────────────────
