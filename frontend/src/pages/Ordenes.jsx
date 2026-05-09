@@ -1,32 +1,32 @@
-import React, { useState, useEffect } from 'react';
 import {
-    Receipt,
-    ShoppingBag,
-    Plus,
-    XCircle,
-    Filter,
-    Users,
-    FileSpreadsheet,
-    RefreshCw,
-    Clock,
-    Ban,
-    CreditCard,
-    Trash2,
     ArrowUpDown,
-    ShoppingCart
-} from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
-import { adminService } from '../services/api'
-import NumpadModal from '../components/NumpadModal'
-import NumericNumpad from '../components/NumericNumpad'
-import DateRangeFilter from '../components/DateRangeFilter'
-import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper'
-import AlertModal from '../components/AlertModal'
-import PremiumSelect from '../components/PremiumSelect'
-import useOrdenesFilters from '../hooks/useOrdenesFilters'
-import useOrdenes from '../hooks/useOrdenes'
-import useOrdenesForm from '../hooks/useOrdenesForm'
-import { exportarOrdenesExcel } from '../utils/exportacion'
+    Ban,
+    Clock,
+    CreditCard,
+    FileSpreadsheet,
+    Filter,
+    Plus,
+    Receipt,
+    RefreshCw,
+    ShoppingBag,
+    ShoppingCart,
+    Trash2,
+    Users,
+    XCircle
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import AlertModal from '../components/AlertModal';
+import { AnimatedCard, AnimatedHoverRow, AnimatedTableBody } from '../components/AnimatedWrapper';
+import DateRangeFilter from '../components/DateRangeFilter';
+import NumericNumpad from '../components/NumericNumpad';
+import NumpadModal from '../components/NumpadModal';
+import PremiumSelect from '../components/PremiumSelect';
+import { useAuth } from '../context/AuthContext';
+import useOrdenes from '../hooks/useOrdenes';
+import useOrdenesFilters from '../hooks/useOrdenesFilters';
+import useOrdenesForm from '../hooks/useOrdenesForm';
+import { adminService, stockGruposService } from '../services/api';
+import { exportarOrdenesExcel } from '../utils/exportacion';
 
 function Ordenes() {
     const {
@@ -38,6 +38,8 @@ function Ordenes() {
     const { user } = useAuth()
     const [managers, setManagers] = useState([])
     const [selectedManager, setSelectedManager] = useState('')
+    const [stockGrupos, setStockGrupos] = useState([])
+    const [selectedGrupo, setSelectedGrupo] = useState('')
 
     useEffect(() => {
         if (user?.rol === 'admin') {
@@ -46,6 +48,23 @@ function Ordenes() {
             })
         }
     }, [user])
+
+    useEffect(() => {
+        const fetchGroups = async () => {
+            try {
+                const managerId = user?.rol === 'admin' ? selectedManager : user?.id;
+                if (user?.rol === 'manager' || (user?.rol === 'admin' && selectedManager)) {
+                    const res = await stockGruposService.listar(managerId);
+                    setStockGrupos(res.data);
+                } else {
+                    setStockGrupos([]);
+                }
+            } catch (err) {
+                console.error("Error fetching groups:", err);
+            }
+        };
+        fetchGroups();
+    }, [user, selectedManager]);
 
     const {
         ordenes,
@@ -56,7 +75,7 @@ function Ordenes() {
         handleCancelarOrden,
         error: errorOrdenes,
         setError: setErrorOrdenes
-    } = useOrdenes(filterStatus, filterDates, selectedManager)
+    } = useOrdenes(filterStatus, filterDates, selectedManager, selectedGrupo)
 
     const {
         showForm,
@@ -126,7 +145,7 @@ function Ordenes() {
 
             {/* Formulario de Venta Múltiple */}
             {showForm && (
-                <AnimatedCard 
+                <AnimatedCard
                     id="orden-form"
                     className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-indigo-100 dark:border-indigo-900/30 relative overflow-hidden"
                 >
@@ -252,13 +271,31 @@ function Ordenes() {
                     <div className="flex-1 min-w-[200px]">
                         <PremiumSelect
                             value={selectedManager}
-                            onChange={setSelectedManager}
+                            onChange={(val) => {
+                                setSelectedManager(val);
+                                setSelectedGrupo(''); // Reset group when manager changes
+                            }}
                             options={[
                                 { value: '', label: 'Todos los managers' },
                                 ...managers.map(m => ({ value: m.id, label: m.email }))
                             ]}
                             icon={Users}
                             placeholder="Manager"
+                        />
+                    </div>
+                )}
+
+                {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
+                    <div className="flex-1 min-w-[180px]">
+                        <PremiumSelect
+                            value={selectedGrupo}
+                            onChange={setSelectedGrupo}
+                            options={[
+                                { value: '', label: 'Todos los negocios' },
+                                ...stockGrupos.map(g => ({ value: g.id, label: g.nombre }))
+                            ]}
+                            icon={Filter}
+                            placeholder="Negocio"
                         />
                     </div>
                 )}

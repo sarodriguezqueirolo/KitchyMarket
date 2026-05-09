@@ -99,9 +99,10 @@ export const platosService = {
 
 export const ordenesService = {
     ...createCrudService('ordenes'),
-    listar: (status, fechaInicio, fechaFin, managerId = null) => {
+    listar: (status, fechaInicio, fechaFin, managerId = null, grupoId = null) => {
         const params = { status, fecha_inicio: fechaInicio, fecha_fin: fechaFin };
         if (managerId) params.manager_id = managerId;
+        if (grupoId) params.grupo_id = grupoId;
         return api.get('/ordenes/', { params });
     },
     pagar: (id) => api.patch(`/ordenes/${id}/pagar`),
@@ -155,6 +156,7 @@ export const managerAlertasService = {
 
 export const rendimientosService = {
     ...createCrudService('rendimientos'),
+    eliminar: (id, modo = 'descartar') => api.delete(`/rendimientos/${id}`, { params: { modo } }),
     procesar: (id, cantidadBruta) => api.post(`/rendimientos/${id}/procesar`, { cantidad_bruta: cantidadBruta }),
 }
 

@@ -104,20 +104,22 @@ function Productos() {
                     </h1>
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Gestiona tu stock de materia prima y suministros</p>
                 </div>
-                <button
-                    id="btn-nuevo-producto"
-                    onClick={() => {
-                        if (showForm) resetForm()
-                        else setShowForm(true)
-                    }}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
-                        ? 'bg-gray-500 text-white hover:bg-gray-600'
-                        : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
-                        }`}
-                >
-                    {showForm ? <XCircle size={20} /> : <Plus size={20} />}
-                    {showForm ? 'Cancelar' : 'Nuevo Producto'}
-                </button>
+                {user?.rol !== 'cajero' && (
+                    <button
+                        id="btn-nuevo-producto"
+                        onClick={() => {
+                            if (showForm) resetForm()
+                            else setShowForm(true)
+                        }}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold shadow-lg transition-all active:scale-95 ${showForm
+                            ? 'bg-gray-500 text-white hover:bg-gray-600'
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200 dark:shadow-none'
+                            }`}
+                    >
+                        {showForm ? <XCircle size={20} /> : <Plus size={20} />}
+                        {showForm ? 'Cancelar' : 'Nuevo Producto'}
+                    </button>
+                )}
             </div>
 
             {/* Filters Bar */}
@@ -323,12 +325,17 @@ function Productos() {
                                 <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Stock Disponible</th>
                                 <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Costo Unitario</th>
                                 <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest">Estado</th>
-                                <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest text-right">Acciones</th>
+                                {user?.rol !== 'cajero' && (
+                                    <th className="px-8 py-5 text-xs font-black text-gray-400 uppercase tracking-widest text-right">Acciones</th>
+                                )}
                             </tr>
                         </thead>
                         <AnimatedTableBody className="divide-y divide-gray-50 dark:divide-gray-700">
                             {productos.map((producto, index) => {
                                 const status = getProductoStatus(producto)
+                                const firstActiveIndex = productos.findIndex(p => p.esta_activo)
+                                const firstInactiveIndex = productos.findIndex(p => !p.esta_activo)
+                                
                                 return (
                                     <AnimatedHoverRow
                                         key={producto.id}
@@ -365,47 +372,49 @@ function Productos() {
                                                 {status.text.replace('✅ ', '').replace('⚠️ ', '').replace('🚫 ', '')}
                                             </span>
                                         </td>
-                                        <td className="px-8 py-6">
-                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                                <button
-                                                    id={index === 0 ? "btn-edit-producto" : undefined}
-                                                    onClick={() => handleEditar(producto)}
-                                                    className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
-                                                    title="Editar"
-                                                >
-                                                    <Edit3 size={18} />
-                                                </button>
-
-                                                {producto.esta_activo ? (
+                                        {user?.rol !== 'cajero' && (
+                                            <td className="px-8 py-6">
+                                                <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                     <button
-                                                        id={index === 0 ? "btn-delete-producto" : undefined}
-                                                        onClick={() => handleEliminar(producto.id)}
-                                                        className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
-                                                        title="Desactivar"
+                                                        id={index === firstActiveIndex ? "btn-edit-producto" : undefined}
+                                                        onClick={() => handleEditar(producto)}
+                                                        className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all shadow-sm"
+                                                        title="Editar"
                                                     >
-                                                        <Trash2 size={18} />
+                                                        <Edit3 size={18} />
                                                     </button>
-                                                ) : (
-                                                    <>
+
+                                                    {producto.esta_activo ? (
                                                         <button
-                                                            onClick={() => handleReactivar(producto)}
-                                                            className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
-                                                            title="Reactivar"
-                                                        >
-                                                            <RotateCcw size={18} />
-                                                        </button>
-                                                        <button
-                                                            id={index === 0 ? "btn-delete-permanent-producto" : undefined}
-                                                            onClick={() => handleBorradoCompleto(producto.id)}
-                                                            className="p-2.5 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-sm"
-                                                            title="Borrar Permanentemente"
+                                                            id={index === firstActiveIndex ? "btn-delete-producto" : undefined}
+                                                            onClick={() => handleEliminar(producto.id)}
+                                                            className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                                            title="Desactivar"
                                                         >
                                                             <Trash2 size={18} />
                                                         </button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </td>
+                                                    ) : (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleReactivar(producto)}
+                                                                className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                                                                title="Reactivar"
+                                                            >
+                                                                <RotateCcw size={18} />
+                                                            </button>
+                                                            <button
+                                                                id={index === firstInactiveIndex ? "btn-delete-permanent-producto" : undefined}
+                                                                onClick={() => handleBorradoCompleto(producto.id)}
+                                                                className="p-2.5 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-sm"
+                                                                title="Borrar Permanentemente"
+                                                            >
+                                                                <Trash2 size={18} />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        )}
                                     </AnimatedHoverRow>
                                 )
                             })}

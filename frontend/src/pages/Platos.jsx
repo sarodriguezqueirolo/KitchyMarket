@@ -483,9 +483,16 @@ function Platos() {
                                                                     </span>
                                                                 )}
                                                             </span>
-                                                            <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
-                                                                {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
-                                                            </span>
+                                                            <div className="flex flex-col items-end gap-1">
+                                                                <span className="font-black text-gray-900 dark:text-gray-100 px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-lg text-xs">
+                                                                    {i.cantidad} <span className="text-gray-400">{i.unidad_receta || (i.producto ? i.producto.unidad : '')}</span>
+                                                                </span>
+                                                                {i.producto && (
+                                                                    <span className={`text-[9px] font-bold uppercase tracking-tighter ${i.producto.cantidad <= i.producto.reposicion ? 'text-red-500' : 'text-emerald-500'}`}>
+                                                                        Stock: {i.producto.cantidad} {i.producto.unidad}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     ))}
                                                 </div>

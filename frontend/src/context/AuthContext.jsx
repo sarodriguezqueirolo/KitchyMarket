@@ -58,8 +58,12 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('user', JSON.stringify(userData));
         setToken(newToken);
         setUser(userData);
-        // Redirige a la página principal tras el éxito
-        navigate('/');
+        // Redirige según el rol
+        if (userData.rol === 'cajero') {
+            navigate('/platos');
+        } else {
+            navigate('/');
+        }
     };
 
     /**

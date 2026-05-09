@@ -21,6 +21,8 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Inducción Interactiva (Tutorial)** — Sistema de onboarding guiado paso a paso que enseña a usar el sistema mediante acciones reales. Incluye popovers arrastrables (drag & drop), resaltado dinámico con "agujeros" SVG y progresión basada en eventos de negocio (ej: avanzar tras crear un producto).
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 - **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
+- **Reposición Inteligente de Merma** — Al eliminar un rendimiento con stock trabajado, el sistema ofrece un modal interactivo para decidir el destino del inventario: reconvertir (aplicando la inversa del porcentaje para recuperar el bruto), reponer directamente, o descartar el stock.
+- **Tutorial Interactivo Resiliente** — Onboarding paso a paso con asignación dinámica de selectores DOM (evita race conditions causadas por el reordenamiento automático de PostgreSQL tras soft-deletes).
 - **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
 - **Sistema de Planes** — Los managers tienen planes asignados (básico: 2 cajeros, profesional: 4, enterprise: 10) que definen el límite de cajeros activos y grupos de stock (1, 2, 5 respectivamente).
 - **Gestión de Cajeros** — Los managers pueden crear y gestionar cajeros con rol "cajero", validando el límite del plan asignado.

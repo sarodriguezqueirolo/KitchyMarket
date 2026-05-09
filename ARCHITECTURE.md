@@ -822,6 +822,45 @@ await stockGruposService.eliminar(id)
 
 ---
 
+## Gestión de Rendimientos y Reposición Inteligente de Merma
+
+### Concepto
+
+Un **rendimiento** representa la transformación de un producto bruto en un producto trabajado con merma.
+Ejemplo: "Papa con cáscara" (stock bruto) -> "Papa pelada" al 75% (stock trabajado).
+
+El sistema permite "procesar" el stock bruto:
+1. Se descuenta la cantidad procesada del stock bruto (`Producto.cantidad`).
+2. Se acumula el producto útil en `RendimientoAlimento.stock_trabajado`.
+
+### Reposición Interactiva al Eliminar
+
+Cuando un usuario decide eliminar una definición de rendimiento que contiene `stock_trabajado` acumulado, el sistema NO lo descarta automáticamente para evitar pérdida de inventario. En su lugar, el frontend despliega un **Modal de Opciones de Eliminación** con 3 decisiones:
+
+1. **RECONVERTIR (Recomendado)**: El sistema aplica la inversa del porcentaje de rendimiento (`stock_trabajado / porcentaje_rendimiento`) para calcular el peso bruto original y lo suma de vuelta a `Producto.cantidad`.
+2. **REPONER DIRECTO**: El sistema toma el valor de `stock_trabajado` tal cual y lo suma a `Producto.cantidad` sin aplicar matemática inversa.
+3. **DESCARTAR**: El `stock_trabajado` se elimina por completo sin devolver nada al stock bruto.
+
+### Endpoint de Eliminación
+
+```python
+# src/routers/rendimientos.py
+@router.delete("/{rendimiento_id}")
+async def eliminar_rendimiento(
+    rendimiento_id: int, 
+    modo: str = Query(default='descartar', description="reconvertir | reponer | descartar"),
+):
+    # Lógica de reposición...
+    if modo == 'reconvertir':
+        producto.cantidad += round(rend.stock_trabajado / rend.porcentaje_rendimiento, 4)
+    elif modo == 'reponer':
+        producto.cantidad += rend.stock_trabajado
+    
+    await db.delete(rend)
+```
+
+---
+
 ## Configuración de Alertas por Manager
 
 ### Introducción

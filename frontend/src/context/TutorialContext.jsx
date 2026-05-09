@@ -296,6 +296,11 @@ export const TutorialProvider = ({ children }) => {
         setIsActive(true);
     };
 
+    // Función de escape para saltar pasos requeridos si el usuario ya los cumplió antes del tutorial
+    const advanceIfBlocked = () => {
+        nextStep();
+    };
+
     return (
         <TutorialContext.Provider value={{
             isActive,
@@ -306,6 +311,7 @@ export const TutorialProvider = ({ children }) => {
             skipTutorial,
             startTutorial,
             restartTutorial,
+            advanceIfBlocked,
             steps: filteredSteps
         }}>
             {children}

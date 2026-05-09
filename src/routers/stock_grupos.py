@@ -25,12 +25,14 @@ GRUPO_NO_ENCONTRADO = "Grupo de stock no encontrado"
 @router.get("/", response_model=List[StockGrupoOut])
 async def listar_grupos(db: DbSession, user: CurrentUser, manager_id: Optional[int] = Query(default=None)):
     """Lista los grupos de stock. Manager solo ve los suyos, admin los ve todos."""
-    if user.rol not in ("manager", "admin"):
+    if user.rol not in ("manager", "admin", "cajero"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
 
     query = select(StockGrupo)
     if user.rol == "manager":
         query = query.where(StockGrupo.created_by_id == user.id)
+    elif user.rol == "cajero":
+        query = query.where(StockGrupo.created_by_id == user.manager_id)
     elif user.rol == "admin" and manager_id is not None:
         query = query.where(StockGrupo.created_by_id == manager_id)
 

@@ -3,7 +3,7 @@ Este módulo define los endpoints para la gestión de productos (materias primas
 """
 # Importamos herramientas de FastAPI para rutas, dependencias y manejo de errores
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from src.db.connection import get_current_user, get_db
 from src.db.models import Producto, Usuario
 from src.schemas.schemas import ProductoCreate, ProductoUpdate, ProductoOut
@@ -41,6 +41,15 @@ async def listar_productos(
 
     if user.rol == "manager":
         query = query.where(Producto.created_by_id == user.id)
+    elif user.rol == "cajero":
+        # Solo ve productos de su manager o globales
+        query = query.where(or_(Producto.created_by_id == user.manager_id, Producto.created_by_id == None))
+        # Si el cajero tiene un grupo, ve los de su grupo + los globales del manager/admin
+        if user.grupo_id:
+            query = query.where(or_(Producto.grupo_id == user.grupo_id, Producto.grupo_id == None))
+        else:
+            # Si no tiene grupo, solo ve los globales
+            query = query.where(Producto.grupo_id == None)
     elif user.rol == "admin" and manager_id is not None:
         query = query.where(Producto.created_by_id == manager_id)
 

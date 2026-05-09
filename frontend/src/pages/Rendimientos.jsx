@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { rendimientosService, productosService, stockGruposService, adminService } from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Edit2, Play, RefreshCw, Scale, ArrowRight, Save, Info } from 'lucide-react';
+import { Plus, Trash2, Edit2, Play, RefreshCw, Scale, ArrowRight, Save, Info, AlertTriangle } from 'lucide-react';
 import Modal from '../components/Modal';
 import PremiumSelect from '../components/PremiumSelect';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +21,9 @@ const Rendimientos = () => {
     // UI States
     const [showModal, setShowModal] = useState(false);
     const [showProcesarModal, setShowProcesarModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [rendimientoAEliminar, setRendimientoAEliminar] = useState(null);
+    const [modoReposicion, setModoReposicion] = useState('descartar');
     const [editingRendimiento, setEditingRendimiento] = useState(null);
     const [processingRendimiento, setProcessingRendimiento] = useState(null);
     
@@ -108,10 +111,29 @@ const Rendimientos = () => {
         }
     };
 
-    const handleEliminar = async (id) => {
-        if (!confirm("¿Eliminar este rendimiento?")) return;
+    // Función intermedia que comprueba el stock trabajado antes de eliminar
+    const handleEliminarClick = (rend) => {
+        if (rend.stock_trabajado > 0) {
+            setRendimientoAEliminar(rend);
+            setModoReposicion('descartar');
+            setShowDeleteModal(true);
+        } else {
+            handleEliminar(rend.id, 'descartar');
+        }
+    };
+
+    // Confirmación final desde el modal
+    const handleConfirmarEliminacion = async () => {
+        if (!rendimientoAEliminar) return;
+        await handleEliminar(rendimientoAEliminar.id, modoReposicion);
+        setShowDeleteModal(false);
+        setRendimientoAEliminar(null);
+    };
+
+    // Ejecuta la petición al servidor con el modo seleccionado
+    const handleEliminar = async (id, modo = 'descartar') => {
         try {
-            await rendimientosService.eliminar(id);
+            await rendimientosService.eliminar(id, modo);
             cargarDatos();
             window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'yield-deleted' } }));
         } catch (error) {
@@ -266,7 +288,7 @@ const Rendimientos = () => {
                                 </button>
                                 <button 
                                     id={index === 0 ? "btn-delete-rendimiento" : undefined}
-                                    onClick={() => handleDelete(rend.id)}
+                                    onClick={() => handleEliminarClick(rend)}
                                     className="p-3 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl transition-all"
                                 >
                                     <Trash2 size={24} />
@@ -426,6 +448,108 @@ const Rendimientos = () => {
                         CONFIRMAR PROCESO
                     </button>
                 </form>
+            </Modal>
+
+            {/* Modal de Opciones de Eliminación */}
+            <Modal
+                isOpen={showDeleteModal}
+                onClose={() => setShowDeleteModal(false)}
+                title={
+                    <div className="flex items-center gap-3 text-orange-600 dark:text-orange-400">
+                        <AlertTriangle size={24} />
+                        ¿Qué hacemos con el stock trabajado?
+                    </div>
+                }
+                maxWidth="max-w-lg"
+            >
+                {rendimientoAEliminar && (
+                    <div className="space-y-6">
+                        <div className="bg-orange-50 dark:bg-orange-900/20 p-6 rounded-3xl border border-orange-100 dark:border-orange-800/30">
+                            <p className="text-sm font-bold text-orange-800 dark:text-orange-300 mb-2">
+                                El rendimiento <span className="font-black">"{rendimientoAEliminar.nombre_trabajado}"</span> tiene stock acumulado.
+                            </p>
+                            <div className="flex items-end gap-2">
+                                <span className="text-3xl font-black text-orange-600 dark:text-orange-400">
+                                    {rendimientoAEliminar.stock_trabajado}
+                                </span>
+                                <span className="text-sm font-bold uppercase text-orange-500 mb-1">
+                                    {rendimientoAEliminar.producto?.unidad}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3">
+                            {/* Opción 1: Reconvertir */}
+                            <button
+                                onClick={() => setModoReposicion('reconvertir')}
+                                className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                    modoReposicion === 'reconvertir'
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                        : 'border-gray-100 dark:border-gray-700 hover:border-blue-300 dark:hover:border-gray-600'
+                                }`}
+                            >
+                                <div className="font-black text-gray-900 dark:text-gray-100 mb-1 flex items-center justify-between">
+                                    RECONVERTIR (Recomendado)
+                                    {modoReposicion === 'reconvertir' && <div className="w-3 h-3 bg-blue-500 rounded-full" />}
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    Devolver <span className="font-bold">{(rendimientoAEliminar.stock_trabajado / rendimientoAEliminar.porcentaje_rendimiento).toFixed(2)} {rendimientoAEliminar.producto?.unidad}</span> de <span className="font-bold">{rendimientoAEliminar.producto?.nombre}</span> al almacén aplicando la inversa del rendimiento ({(rendimientoAEliminar.porcentaje_rendimiento * 100).toFixed(0)}%).
+                                </p>
+                            </button>
+
+                            {/* Opción 2: Reponer directo */}
+                            <button
+                                onClick={() => setModoReposicion('reponer')}
+                                className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                    modoReposicion === 'reponer'
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                        : 'border-gray-100 dark:border-gray-700 hover:border-blue-300 dark:hover:border-gray-600'
+                                }`}
+                            >
+                                <div className="font-black text-gray-900 dark:text-gray-100 mb-1 flex items-center justify-between">
+                                    REPONER DIRECTO
+                                    {modoReposicion === 'reponer' && <div className="w-3 h-3 bg-blue-500 rounded-full" />}
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    Devolver <span className="font-bold">{rendimientoAEliminar.stock_trabajado} {rendimientoAEliminar.producto?.unidad}</span> directamente al stock de <span className="font-bold">{rendimientoAEliminar.producto?.nombre}</span> sin calcular inversa.
+                                </p>
+                            </button>
+
+                            {/* Opción 3: Descartar */}
+                            <button
+                                onClick={() => setModoReposicion('descartar')}
+                                className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                    modoReposicion === 'descartar'
+                                        ? 'border-red-500 bg-red-50 dark:bg-red-900/20'
+                                        : 'border-gray-100 dark:border-gray-700 hover:border-red-300 dark:hover:border-gray-600'
+                                }`}
+                            >
+                                <div className="font-black text-gray-900 dark:text-gray-100 mb-1 flex items-center justify-between">
+                                    DESCARTAR
+                                    {modoReposicion === 'descartar' && <div className="w-3 h-3 bg-red-500 rounded-full" />}
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    No reponer nada. El stock trabajado se da por perdido.
+                                </p>
+                            </button>
+                        </div>
+
+                        <div className="flex gap-4 pt-4">
+                            <button
+                                onClick={() => setShowDeleteModal(false)}
+                                className="flex-1 px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 dark:hover:bg-gray-600 transition-all"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                onClick={handleConfirmarEliminacion}
+                                className="flex-1 px-6 py-4 bg-red-600 text-white rounded-2xl font-black shadow-xl shadow-red-200 dark:shadow-none hover:bg-red-700 transition-all"
+                            >
+                                Confirmar Eliminación
+                            </button>
+                        </div>
+                    </div>
+                )}
             </Modal>
         </div>
     );

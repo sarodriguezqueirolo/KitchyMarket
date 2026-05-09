@@ -329,3 +329,14 @@ class RendimientoOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
+class EliminarRendimientoRequest(BaseModel):
+    """
+    Opciones de reposición al eliminar un rendimiento con stock trabajado.
+    modo: 'reconvertir' | 'reponer' | 'descartar'
+    """
+    modo: str = Field(
+        default='descartar',
+        description="'reconvertir' aplica porcentaje inverso, 'reponer' suma directo, 'descartar' no repone nada"
+    )
+

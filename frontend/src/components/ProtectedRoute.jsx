@@ -13,9 +13,9 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
         return <Navigate to="/login" replace />;
     }
 
-    // Si la ruta requiere roles específicos y el usuario no los tiene -> Redirigir al Home
+    // Si la ruta requiere roles específicos y el usuario no los tiene -> Redirigir a su vista principal
     if (allowedRoles && (!user || !allowedRoles.includes(user.rol))) {
-        return <Navigate to="/" replace />;
+        return <Navigate to={user?.rol === 'cajero' ? '/platos' : '/'} replace />;
     }
 
     return children;

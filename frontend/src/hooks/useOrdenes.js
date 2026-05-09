@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ordenesService, platosService } from '../services/api';
 
-const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
+const useOrdenes = (filterStatus, filterDates, selectedManager = null, selectedGrupo = null) => {
     const [ordenes, setOrdenes] = useState([]);
     const [platos, setPlatos] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -15,9 +15,13 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
                     filterStatus || undefined,
                     filterDates.inicio || undefined,
                     filterDates.fin || undefined,
-                    selectedManager === '' ? null : selectedManager
+                    selectedManager === '' ? null : selectedManager,
+                    selectedGrupo === '' ? null : selectedGrupo
                 ),
-                platosService.listar(selectedManager === '' ? null : selectedManager)
+                platosService.listar(
+                    selectedManager === '' ? null : selectedManager,
+                    selectedGrupo === '' ? null : selectedGrupo
+                )
             ]);
             setOrdenes(ordenesRes.data);
             setPlatos(platosRes.data);
@@ -26,7 +30,7 @@ const useOrdenes = (filterStatus, filterDates, selectedManager = null) => {
         } finally {
             setLoading(false);
         }
-    }, [filterStatus, filterDates.inicio, filterDates.fin]);
+    }, [filterStatus, filterDates.inicio, filterDates.fin, selectedManager, selectedGrupo]);
 
     useEffect(() => {
         cargarDatos();

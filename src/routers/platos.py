@@ -1,8 +1,8 @@
 """
 Este módulo define los endpoints para la gestión de platos y sus recetas.
 """
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, delete
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import select, delete, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload, joinedload
 from src.db.connection import SessionDep, get_current_user
@@ -23,7 +23,8 @@ router = APIRouter(
 async def listar_platos(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)],
-    manager_id: Optional[int] = None
+    manager_id: Optional[int] = Query(default=None),
+    grupo_id: Optional[int] = Query(default=None)
 ):
     """Retorna todos los platos con su receta completa."""
     query = select(Plato).options(
@@ -37,11 +38,15 @@ async def listar_platos(
     if user.rol == "manager":
         query = query.where(Plato.created_by_id == user.id)
     elif user.rol == "cajero":
-        # Solo ve platos de su manager y de su grupo
-        query = query.where(
-            Plato.created_by_id == user.manager_id,
-            Plato.grupo_id == user.grupo_id
-        )
+        # El cajero ve platos de su manager o globales del sistema
+        query = query.where(or_(Plato.created_by_id == user.manager_id, Plato.created_by_id == None))
+        # Eliminamos la restricción obligatoria de grupo_id para evitar que el menú aparezca vacío 
+        # si los platos no están perfectamente asignados al grupo del cajero.
+        # Si se desea filtrar por grupo, se puede hacer mediante el parámetro grupo_id explícito.
+    
+    # Filtro explícito por grupo si se proporciona (para admin/manager o refinamiento)
+    if grupo_id is not None:
+        query = query.where(Plato.grupo_id == grupo_id)
     elif user.rol == "admin" and manager_id is not None:
         query = query.where(Plato.created_by_id == manager_id)
 

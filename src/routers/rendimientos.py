@@ -2,7 +2,7 @@
 Endpoints para gestión de rendimientos de alimentos (merma y producto trabajado).
 """
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from typing import Annotated, List, Optional
@@ -60,8 +60,15 @@ async def listar_rendimientos(
         q = q.where(RendimientoAlimento.created_by_id == user.id)
     elif user.rol == "admin" and manager_id:
         q = q.where(RendimientoAlimento.created_by_id == manager_id)
-    elif user.rol == "cajero" and user.grupo_id:
-        q = q.where(RendimientoAlimento.grupo_id == user.grupo_id)
+    elif user.rol == "cajero":
+        # Solo ve rendimientos de su manager o globales
+        q = q.where(or_(RendimientoAlimento.created_by_id == user.manager_id, RendimientoAlimento.created_by_id == None))
+        if user.grupo_id:
+            # Ve los de su grupo + globales del manager/admin
+            q = q.where(or_(RendimientoAlimento.grupo_id == user.grupo_id, RendimientoAlimento.grupo_id == None))
+        else:
+            # Solo ve globales
+            q = q.where(RendimientoAlimento.grupo_id == None)
 
     if producto_id is not None:
         q = q.where(RendimientoAlimento.producto_id == producto_id)
@@ -157,8 +164,24 @@ async def procesar_alimento(
 
 # ─── ELIMINAR ────────────────────────────────────────────────────────────────
 @router.delete("/{rendimiento_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def eliminar_rendimiento(rendimiento_id: int, db: DbSession, user: CurrentUser):
+async def eliminar_rendimiento(
+    rendimiento_id: int, 
+    db: DbSession, 
+    user: CurrentUser,
+    modo: str = Query(default='descartar', description="reconvertir | reponer | descartar"),
+):
     rend = await _get_rendimiento_o_404(rendimiento_id, db)
     _check_permiso(rend, user)
+
+    if rend.stock_trabajado > 0 and modo != 'descartar':
+        res = await db.execute(select(Producto).where(Producto.id == rend.producto_id))
+        producto = res.scalar_one_or_none()
+        if producto:
+            if modo == 'reconvertir':
+                cantidad_a_reponer = round(rend.stock_trabajado / rend.porcentaje_rendimiento, 4)
+            elif modo == 'reponer':
+                cantidad_a_reponer = rend.stock_trabajado
+            producto.cantidad += cantidad_a_reponer
+
     await db.delete(rend)
     await db.commit()

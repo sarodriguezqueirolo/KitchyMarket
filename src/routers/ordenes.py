@@ -150,7 +150,8 @@ async def listar_ordenes(
     status: Optional[str] = None,
     fecha_inicio: Optional[date] = None,
     fecha_fin: Optional[date] = None,
-    manager_id: Optional[int] = None
+    manager_id: Optional[int] = None,
+    grupo_id: Optional[int] = None
 ):
     query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
     query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
@@ -167,6 +168,10 @@ async def listar_ordenes(
         cajeros_res = await db.execute(cajeros_sub)
         ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
         query = query.where(Orden.created_by_id.in_(ids_permitidos))
+
+    # Filtro por grupo (unimos con el usuario creador)
+    if grupo_id is not None:
+        query = query.join(Usuario, Orden.created_by_id == Usuario.id).where(Usuario.grupo_id == grupo_id)
 
     result = await db.execute(query.order_by(Orden.creado_en.desc()))
     return result.scalars().all()
@@ -192,7 +197,8 @@ async def crear_orden(
         plato = await _obtener_plato(db, item.plato_id)
 
         if user.rol == "cajero" and user.grupo_id is not None:
-            if plato.grupo_id != user.grupo_id:
+            # Puede pedir platos de su grupo o platos globales (sin grupo)
+            if plato.grupo_id is not None and plato.grupo_id != user.grupo_id:
                 raise HTTPException(
                     status_code=http_status.HTTP_403_FORBIDDEN,
                     detail=f"El plato '{plato.nombre}' no pertenece a tu grupo"

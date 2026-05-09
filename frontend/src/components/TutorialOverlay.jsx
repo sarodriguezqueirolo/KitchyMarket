@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X, Play, Hand } from 'lucide-react';
 
 const TutorialOverlay = () => {
-    const { isActive, currentStep, currentStepIndex, nextStep, prevStep, skipTutorial, steps } = useTutorial();
+    const { isActive, currentStep, currentStepIndex, nextStep, prevStep, skipTutorial, steps, advanceIfBlocked } = useTutorial();
     const [targetRect, setTargetRect] = useState(null);
     const navigate = useNavigate();
 
@@ -30,7 +30,8 @@ const TutorialOverlay = () => {
             navigate(currentStep.route);
         }
 
-        const timer = setTimeout(updateRect, 500); // Wait for DOM/Route
+        // Aumentado a 800ms para asegurar renderizados y transiciones de React Router
+        const timer = setTimeout(updateRect, 800);
         window.addEventListener('resize', updateRect);
         window.addEventListener('scroll', updateRect);
 
@@ -72,7 +73,8 @@ const TutorialOverlay = () => {
         };
     }, [currentStep, isActive, navigate, updateRect, nextStep]);
 
-    if (!isActive) return null;
+    // Guarda defensiva para prevenir popovers vacíos si currentStep pierde sincronía
+    if (!isActive || !currentStep || !currentStep.id) return null;
 
     const isLastStep = currentStepIndex === steps.length - 1;
     const isFirstStep = currentStepIndex === 0;
@@ -183,7 +185,7 @@ const TutorialOverlay = () => {
             {/* Content Popover */}
             <AnimatePresence mode="wait">
                 <motion.div
-                    key={currentStep.id}
+                    key={currentStep?.id ?? 'loading'}
                     drag
                     dragMomentum={false}
                     initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -242,6 +244,16 @@ const TutorialOverlay = () => {
                             >
                                 <ChevronLeft size={18} />
                                 Volver
+                            </button>
+                        )}
+                        
+                        {/* Botón de escape para casos donde el usuario ya cumplió el requerimiento antes del tutorial */}
+                        {currentStep.requiredAction && (
+                            <button
+                                onClick={advanceIfBlocked}
+                                className="text-[10px] font-bold text-gray-400 hover:text-blue-500 underline decoration-dotted transition-colors ml-2 px-2 py-1"
+                            >
+                                Ya lo hice / Saltar
                             </button>
                         )}
                         
