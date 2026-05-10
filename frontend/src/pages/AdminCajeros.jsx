@@ -8,7 +8,9 @@ import {
     Monitor,
     User,
     UserPlus,
-    X
+    X,
+    Edit3,
+    Trash2
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +32,13 @@ export default function AdminCajeros() {
     const [error, setError] = useState(null);
     const [grupos, setGrupos] = useState([]);
     const [newGrupoId, setNewGrupoId] = useState('');
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [cajeroEditando, setCajeroEditando] = useState(null);
+    const [editEmail, setEditEmail] = useState('');
+    const [editPassword, setEditPassword] = useState('');
+    const [editGrupoId, setEditGrupoId] = useState('');
+    const [editGrupos, setEditGrupos] = useState([]);
+    const [cajeroAEliminar, setCajeroAEliminar] = useState(null);
 
     useEffect(() => {
         if (!token) {
@@ -108,6 +117,38 @@ export default function AdminCajeros() {
             fetchManagers();
         } catch (err) {
             setError(err.response?.data?.detail || 'Error al crear cajero');
+        }
+    };
+
+    const abrirEditModal = async (cajero, managerId) => {
+        setCajeroEditando({ ...cajero, managerId });
+        setEditEmail(cajero.email);
+        setEditPassword('');
+        setEditGrupoId(cajero.grupo?.id || '');
+        try {
+            const res = await stockGruposService.listar(managerId);
+            setEditGrupos(res.data);
+        } catch {
+            setEditGrupos([]);
+        }
+        setShowEditModal(true);
+    };
+
+    const editarCajero = async (e) => {
+        e.preventDefault();
+        const payload = {};
+        if (editEmail !== cajeroEditando.email) payload.email = editEmail;
+        if (editPassword) payload.password = editPassword;
+        if (editGrupoId !== String(cajeroEditando.grupo?.id || '')) {
+            payload.grupo_id = editGrupoId ? Number(editGrupoId) : 0;
+        }
+        try {
+            await adminCajerosService.editarCajero(cajeroEditando.managerId, cajeroEditando.id, payload);
+            setShowEditModal(false);
+            const res = await adminCajerosService.listarPorManager(cajeroEditando.managerId);
+            setCajerosExpanded(prev => ({ ...prev, [cajeroEditando.managerId]: res.data }));
+        } catch (err) {
+            setError(err.response?.data?.detail || 'Error al editar cajero');
         }
     };
 
@@ -207,12 +248,30 @@ export default function AdminCajeros() {
                                                                         </div>
                                                                         <div>
                                                                             <p className="text-sm font-bold text-gray-700 dark:text-gray-300">{cajero.email}</p>
-                                                                            <p className="text-[9px] font-black text-gray-400 uppercase">Terminal Activo</p>
+                                                                            <p className="text-[9px] font-black text-gray-400 uppercase">
+                                                                                {cajero.grupo ? cajero.grupo.nombre : '⚠ Sin grupo asignado'}
+                                                                            </p>
                                                                         </div>
                                                                     </div>
-                                                                    <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${cajero.esta_activo ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                                                                        {cajero.esta_activo ? 'Activo' : 'Inactivo'}
-                                                                    </span>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${cajero.esta_activo ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                                                                            {cajero.esta_activo ? 'Activo' : 'Inactivo'}
+                                                                        </span>
+                                                                        <button
+                                                                            onClick={() => abrirEditModal(cajero, manager.manager_id)}
+                                                                            className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-all"
+                                                                            title="Editar"
+                                                                        >
+                                                                            <Edit3 size={14} />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => setCajeroAEliminar({ ...cajero, managerId: manager.manager_id })}
+                                                                            className="p-1.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-500 hover:text-white transition-all"
+                                                                            title="Eliminar"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -313,6 +372,110 @@ export default function AdminCajeros() {
                     </AnimatedCard>
                 </div>
             )}
+
+            {showEditModal && (
+                <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+                    <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] w-full max-w-md shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-5">
+                            <Monitor size={100} className="text-blue-600" />
+                        </div>
+
+                        <div className="flex justify-between items-center mb-8 relative z-10">
+                            <div>
+                                <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-2">
+                                    <Edit3 className="text-blue-600" />
+                                    Editar Cajero
+                                </h2>
+                            </div>
+                            <button onClick={() => setShowEditModal(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={editarCajero} className="space-y-6 relative z-10">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Mail size={10} /> Email del Terminal
+                                </label>
+                                <input
+                                    type="email"
+                                    value={editEmail}
+                                    onChange={(e) => setEditEmail(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Lock size={10} /> Contraseña
+                                </label>
+                                <input
+                                    type="password"
+                                    value={editPassword}
+                                    onChange={(e) => setEditPassword(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                    placeholder="Dejar vacío para no cambiar"
+                                    minLength={4}
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Monitor size={10} /> Grupo asignado
+                                </label>
+                                <select
+                                    value={editGrupoId}
+                                    onChange={(e) => setEditGrupoId(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all shadow-sm"
+                                >
+                                    <option value="">Sin grupo asignado</option>
+                                    {editGrupos.map(g => (
+                                        <option key={g.id} value={g.id}>{g.nombre}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="pt-4 flex gap-3">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-lg shadow-blue-100 dark:shadow-none hover:bg-blue-700 transition-all active:scale-[0.98]"
+                                >
+                                    GUARDAR CAMBIOS
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEditModal(false)}
+                                    className="px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 transition-all"
+                                >
+                                    CANCELAR
+                                </button>
+                            </div>
+                        </form>
+                    </AnimatedCard>
+                </div>
+            )}
+
+            <AlertModal
+                isOpen={!!cajeroAEliminar}
+                onClose={() => setCajeroAEliminar(null)}
+                title="Eliminar Cajero"
+                message={`¿Estás seguro de eliminar permanentemente al cajero ${cajeroAEliminar?.email}? Esta acción no se puede deshacer.`}
+                confirmText="SÍ, ELIMINAR"
+                type="error"
+                onConfirm={async () => {
+                    try {
+                        await adminCajerosService.eliminarCajero(cajeroAEliminar.managerId, cajeroAEliminar.id);
+                        const res = await adminCajerosService.listarPorManager(cajeroAEliminar.managerId);
+                        setCajerosExpanded(prev => ({ ...prev, [cajeroAEliminar.managerId]: res.data }));
+                        await fetchManagers();
+                    } catch (err) {
+                        setError(err.response?.data?.detail || 'Error al eliminar cajero');
+                    } finally {
+                        setCajeroAEliminar(null);
+                    }
+                }}
+            />
 
             <AlertModal
                 isOpen={!!error}

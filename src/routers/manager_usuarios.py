@@ -4,7 +4,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep
 from src.db.models import Usuario
-from src.schemas.schemas import CajeroManagerCreate, UsuarioOut, UsuarioUpdateActivo, CajeroOut
+from src.schemas.schemas import CajeroManagerCreate, UsuarioOut, UsuarioUpdateActivo, CajeroOut, CajeroUpdate
 from src.db.connection import require_rol
 from src.services.auth import hash_password
 from src.services.usuarios import puede_crear_cajero, get_cajero_resumen
@@ -126,3 +126,72 @@ async def cajeros_resumen(
     manager: ManagerDep
 ):
     return await get_cajero_resumen(manager.id, db)
+
+
+@router.patch("/{cajero_id}/editar",
+              response_model=CajeroOut,
+              responses={404: {"description": "Cajero no encontrado"}})
+async def editar_cajero(
+    cajero_id: int,
+    data: CajeroUpdate,
+    db: SessionDep,
+    manager: ManagerDep
+):
+    """Edita un cajero del manager autenticado."""
+    result = await db.execute(
+        select(Usuario)
+        .where(Usuario.id == cajero_id)
+        .where(Usuario.manager_id == manager.id)
+        .options(selectinload(Usuario.grupo))
+    )
+    cajero = result.scalar_one_or_none()
+    if not cajero:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
+
+    if data.email is not None:
+        res = await db.execute(
+            select(Usuario).where(Usuario.email == data.email).where(Usuario.id != cajero_id)
+        )
+        if res.scalar_one_or_none():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El email ya está registrado")
+        cajero.email = data.email
+
+    if data.password is not None:
+        cajero.hashed_pwd = hash_password(data.password)
+
+    if data.grupo_id is not None:
+        cajero.grupo_id = data.grupo_id
+    elif data.grupo_id == 0:
+        cajero.grupo_id = None
+
+    if data.esta_activo is not None:
+        cajero.esta_activo = data.esta_activo
+
+    await db.commit()
+    res = await db.execute(
+        select(Usuario).options(selectinload(Usuario.grupo)).where(Usuario.id == cajero_id)
+    )
+    return res.scalar_one()
+
+
+@router.delete("/{cajero_id}",
+               status_code=status.HTTP_204_NO_CONTENT,
+               responses={404: {"description": "Cajero no encontrado"}})
+async def eliminar_cajero(
+    cajero_id: int,
+    db: SessionDep,
+    manager: ManagerDep
+):
+    """Elimina físicamente un cajero del manager autenticado."""
+    result = await db.execute(
+        select(Usuario)
+        .where(Usuario.id == cajero_id)
+        .where(Usuario.manager_id == manager.id)
+        .where(Usuario.rol == "cajero")
+    )
+    cajero = result.scalar_one_or_none()
+    if not cajero:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
+
+    await db.delete(cajero)
+    await db.commit()

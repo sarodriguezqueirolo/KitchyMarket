@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { platosService } from '../services/api';
 
-const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
+const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupos = []) => {
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
-    const [form, setForm] = useState({ nombre: '', precio_venta: 0, ingredientes: [] });
+    const [form, setForm] = useState({ nombre: '', precio_venta: 0, grupo_id: null, ingredientes: [] });
     const [showZeroPriceModal, setShowZeroPriceModal] = useState(false);
     const [error, setError] = useState(null);
 
@@ -43,7 +43,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
     };
 
     const resetForm = () => {
-        setForm({ nombre: '', precio_venta: 0, ingredientes: [] });
+        setForm({ nombre: '', precio_venta: 0, grupo_id: null, ingredientes: [] });
         setEditingId(null);
         setShowForm(false);
         setShowZeroPriceModal(false);
@@ -95,6 +95,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
             setForm({
                 nombre: plato.nombre,
                 precio_venta: plato.precio_venta || 0,
+                grupo_id: plato.grupo_id || null, // ← añadir esta línea
                 // Incluir unidad_receta guardada para cada ingrediente
                 ingredientes: plato.ingredientes.map(i => ({
                     producto_id: i.producto_id,

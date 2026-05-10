@@ -8,10 +8,11 @@ import asyncio
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 import structlog
 
 from src.db.connection import AsyncSessionLocal
-from src.db.models import Producto, Usuario
+from src.db.models import Producto, Usuario, RendimientoAlimento
 from src.services.alerts import AlertService
 
 logger = structlog.get_logger()
@@ -78,6 +79,49 @@ async def verificar_stock_todos_productos():
                     )
                 else:
                     logger.info("sin_productos_bajo_stock", manager_id=manager.id)
+
+                # ── NUEVO: Verificar stock trabajado de rendimientos ──────────────────────
+                query_rendimientos = (
+                    select(RendimientoAlimento)
+                    .options(selectinload(RendimientoAlimento.producto))
+                    .where(RendimientoAlimento.created_by_id == manager.id)
+                    .where(RendimientoAlimento.reposicion_trabajado > 0)  # solo si tiene nivel mínimo configurado
+                )
+
+                # Filtrar por grupo si el manager tiene alerta_grupo_id configurado
+                if manager.alerta_grupo_id is not None:
+                    query_rendimientos = query_rendimientos.where(
+                        RendimientoAlimento.grupo_id == manager.alerta_grupo_id
+                    )
+
+                resultado_rendimientos = await db.execute(query_rendimientos)
+                rendimientos = resultado_rendimientos.scalars().all()
+
+                rendimientos_con_stock_bajo = []
+                for rendimiento in rendimientos:
+                    if rendimiento.stock_trabajado <= rendimiento.reposicion_trabajado:
+                        rendimientos_con_stock_bajo.append(rendimiento)
+                        logger.info(
+                            "rendimiento_con_stock_trabajado_bajo",
+                            manager_id=manager.id,
+                            nombre=rendimiento.nombre_trabajado,
+                            stock=rendimiento.stock_trabajado,
+                            reposicion=rendimiento.reposicion_trabajado
+                        )
+
+                if rendimientos_con_stock_bajo:
+                    logger.info(
+                        "enviando_alerta_rendimientos_batch",
+                        manager_id=manager.id,
+                        cantidad=len(rendimientos_con_stock_bajo)
+                    )
+                    await asyncio.to_thread(
+                        AlertService.enviar_alerta_rendimientos_batch_manager,
+                        rendimientos_con_stock_bajo,
+                        manager
+                    )
+                else:
+                    logger.info("sin_rendimientos_bajo_stock_trabajado", manager_id=manager.id)
 
         logger.info("scheduled_stock_check_completed")
 

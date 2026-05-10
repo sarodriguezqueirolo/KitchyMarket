@@ -5,15 +5,18 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.exc import IntegrityError
 from typing import Annotated, List, Optional
 
 from src.db.connection import get_current_user, get_db
-from src.db.models import Producto, RendimientoAlimento, Usuario
+from src.db.models import Producto, RendimientoAlimento, Usuario, PlatoIngrediente, Plato, StockGrupo
 from src.schemas.schemas import (
     ProcesarRequest,
     RendimientoCreate,
     RendimientoOut,
     RendimientoUpdate,
+    EliminarRendimientoImpactoOut, 
+    PlatoAfectadoOut
 )
 
 RENDIMIENTO_NO_ENCONTRADO = "Rendimiento no encontrado"
@@ -162,6 +165,50 @@ async def procesar_alimento(
     return await _get_rendimiento_o_404(rendimiento_id, db)
 
 
+# ─── IMPACTO DE ELIMINAR ─────────────────────────────────────────────────────
+@router.get("/{rendimiento_id}/impacto", response_model=EliminarRendimientoImpactoOut)
+async def consultar_impacto_eliminacion(
+    rendimiento_id: int,
+    db: DbSession,
+    user: CurrentUser
+):
+    """
+    Consulta qué platos se verán afectados si se elimina este rendimiento.
+    Llamar antes de confirmar la eliminación para informar al usuario.
+    """
+    rend = await _get_rendimiento_o_404(rendimiento_id, db)
+    _check_permiso(rend, user)
+
+    # Buscar platos que usan este rendimiento en sus ingredientes
+    res = await db.execute(
+        select(Plato)
+        .join(PlatoIngrediente, PlatoIngrediente.plato_id == Plato.id)
+        .options(selectinload(Plato.grupo))
+        .where(PlatoIngrediente.rendimiento_id == rendimiento_id)
+        .where(Plato.esta_activo == True)
+        .distinct()
+    )
+    platos = res.scalars().all()
+
+    platos_afectados = [
+        PlatoAfectadoOut(
+            id=p.id,
+            nombre=p.nombre,
+            grupo_id=p.grupo_id,
+            grupo_nombre=p.grupo.nombre if p.grupo else None
+        )
+        for p in platos
+    ]
+
+    return EliminarRendimientoImpactoOut(
+        rendimiento_id=rendimiento_id,
+        nombre_trabajado=rend.nombre_trabajado,
+        stock_trabajado=rend.stock_trabajado,
+        platos_afectados=platos_afectados,
+        tiene_impacto=len(platos_afectados) > 0
+    )
+
+
 # ─── ELIMINAR ────────────────────────────────────────────────────────────────
 @router.delete("/{rendimiento_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def eliminar_rendimiento(
@@ -183,5 +230,12 @@ async def eliminar_rendimiento(
                 cantidad_a_reponer = rend.stock_trabajado
             producto.cantidad += cantidad_a_reponer
 
-    await db.delete(rend)
-    await db.commit()
+    try:
+        await db.delete(rend)
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar este rendimiento porque está siendo usado en una o más recetas. Edita las recetas afectadas primero."
+        )

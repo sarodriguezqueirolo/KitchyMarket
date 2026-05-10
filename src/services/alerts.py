@@ -331,3 +331,91 @@ class AlertService:
         """
         cls.enviar_email(producto)
         cls.enviar_whatsapp(producto)
+
+    @classmethod
+    def enviar_alerta_rendimientos_batch_manager(cls, rendimientos: list, manager):
+        """
+        Envía alertas batch de stock trabajado bajo para un manager específico.
+        Reutiliza la misma configuración de canales que las alertas de productos brutos.
+        """
+        logger.info("sending_rendimientos_alert_manager", manager_id=manager.id, cantidad=len(rendimientos))
+
+        if manager.alerta_email_activo:
+            config = cls._get_email_config_para_manager(manager)
+            cls._enviar_email_rendimientos_batch(rendimientos, config)
+
+        if manager.alerta_whatsapp_activo:
+            config = cls._get_whatsapp_config_para_manager(manager)
+            cls._enviar_whatsapp_rendimientos_batch(rendimientos, config)
+
+    @staticmethod
+    def _enviar_email_rendimientos_batch(rendimientos: list, config: dict):
+        """Envía email batch para rendimientos con stock trabajado bajo."""
+        if not all([config["host"], config["user"], config["pass"], config["to"]]):
+            logger.warning("email_rendimientos_batch_config_incomplete")
+            return
+
+        cantidad = len(rendimientos)
+        asunto = f"⚠️ ALERTA: Stock trabajado bajo en {cantidad} producto{'s' if cantidad > 1 else ''}"
+
+        # Construir línea por rendimiento: nombre_trabajado (de producto_bruto) + stock/mínimo
+        productos_texto = "\n".join([
+            f"• {r.nombre_trabajado} (de {r.producto.nombre}): "
+            f"{r.stock_trabajado:.2f} {r.producto.unidad} "
+            f"(mín: {r.reposicion_trabajado:.2f} {r.producto.unidad})"
+            for r in rendimientos
+        ])
+
+        cuerpo = (
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} trabajados "
+            f"tienen stock por debajo del nivel de reposición:\n\n"
+            f"{productos_texto}\n\n"
+            f"Recuerda que puedes procesar más producto bruto para reponer el stock trabajado."
+        )
+
+        msg = MIMEText(cuerpo)
+        msg["Subject"] = asunto
+        msg["From"] = config["user"]
+        msg["To"] = config["to"]
+
+        try:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
+                server.login(config["user"], config["pass"])
+                server.send_message(msg)
+            logger.info("rendimientos_alert_batch_sent", channel="email", cantidad=cantidad)
+        except Exception as e:
+            logger.error("email_rendimientos_batch_send_failed", error=str(e))
+
+    @staticmethod
+    def _enviar_whatsapp_rendimientos_batch(rendimientos: list, config: dict):
+        """Envía WhatsApp batch para rendimientos con stock trabajado bajo."""
+        if not all([config["phone"], config["apikey"]]):
+            logger.warning("whatsapp_rendimientos_batch_config_incomplete")
+            return
+
+        cantidad = len(rendimientos)
+        productos_texto = "\n".join([
+            f"• {r.nombre_trabajado}: {r.stock_trabajado:.2f} {r.producto.unidad} "
+            f"(mín: {r.reposicion_trabajado:.2f})"
+            for r in rendimientos
+        ])
+
+        mensaje = (
+            f"⚠️ *ALERTA STOCK TRABAJADO BAJO*\n\n"
+            f"Los siguientes {cantidad} producto{'s' if cantidad > 1 else ''} trabajados tienen stock bajo:\n\n"
+            f"{productos_texto}\n\n"
+            f"Procesa más producto bruto para reponer."
+        )
+
+        try:
+            response = requests.get(
+                CALLMEBOT_URL,
+                params={"phone": config["phone"], "text": mensaje, "apikey": config["apikey"]}
+            )
+            if response.status_code == 200:
+                logger.info("rendimientos_alert_batch_sent", channel="whatsapp", cantidad=cantidad)
+            else:
+                logger.error("whatsapp_rendimientos_callmebot_error", status=response.status_code)
+        except Exception as e:
+            logger.error("whatsapp_rendimientos_batch_send_failed", error=str(e))

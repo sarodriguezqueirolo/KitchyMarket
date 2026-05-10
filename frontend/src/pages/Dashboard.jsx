@@ -1,29 +1,29 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import {
-    ComposedChart,
-    Bar,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-    Area
-} from 'recharts';
-import { ordenesService, adminService } from '../services/api';
-import {
-    TrendingUp,
-    Package,
-    DollarSign,
-    ChevronRight,
     ArrowUpRight,
+    ChevronRight,
+    DollarSign,
+    Package,
+    TrendingUp,
     Users
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import PropTypes from 'prop-types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    Area,
+    Bar,
+    CartesianGrid,
+    ComposedChart,
+    Legend,
+    Line,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis
+} from 'recharts';
+import { AnimatedCard, AnimatedList, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
 import DateRangeFilter from '../components/DateRangeFilter';
-import { AnimatedList, AnimatedCard, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
+import { useAuth } from '../context/AuthContext';
+import { adminService, ordenesService } from '../services/api';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
     <AnimatedCard className="p-8 flex items-center gap-6 relative overflow-hidden group">
@@ -198,8 +198,8 @@ const Dashboard = () => {
                     </div>
                 </div>
 
-                <div className="h-[450px] w-full relative z-10 min-h-[450px]">
-                    <ResponsiveContainer width="100%" height="100%">
+                <div className="h-[450px] w-full relative z-10 min-h-[450px] min-w-0">
+                    <ResponsiveContainer width="100%" height={450}>
                         <ComposedChart data={data.datos_grafico}>
                             <defs>
                                 <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">

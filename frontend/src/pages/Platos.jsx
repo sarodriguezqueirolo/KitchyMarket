@@ -42,8 +42,9 @@ const SkeletonCard = () => (
     </div>
 )
 
-const getPlatoCardClass = (estaInactivo, tieneIngredientesInactivos) => {
+const getPlatoCardClass = (estaInactivo, tieneIngredientesInactivos, tieneHuerfanos) => {
     if (estaInactivo) return 'bg-gray-50 dark:bg-gray-800 opacity-60';
+    if (tieneHuerfanos) return 'bg-white dark:bg-gray-800 border-orange-200 dark:border-orange-900/30 ring-2 ring-orange-50 dark:ring-0';
     if (tieneIngredientesInactivos) return 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-900/30 ring-2 ring-red-50 dark:ring-0';
     return 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 shadow-sm';
 };
@@ -94,7 +95,7 @@ function Platos() {
         handleEditar,
         ejecutarGuardado,
         resetForm
-    } = usePlatoForm(productos, cargarDatos, selectedManager)
+    } = usePlatoForm(productos, cargarDatos, selectedManager, stockGrupos)
 
     // Estado para el acordeón
     const [expandedId, setExpandedId] = useState(null)
@@ -216,7 +217,7 @@ function Platos() {
                     </h3>
 
                     <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                             <div className="space-y-2">
                                 <label htmlFor="nombrePlato" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre del Plato</label>
                                 <input
@@ -240,6 +241,20 @@ function Platos() {
                                         {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                     </span>
                                 </button>
+                            </div>
+                            <div className="space-y-2 flex flex-col justify-end">
+                                <label htmlFor="grupo_id" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">
+                                    Grupo / Negocio
+                                </label>
+                                <PremiumSelect
+                                    value={form.grupo_id || ''}
+                                    onChange={(val) => setForm({ ...form, grupo_id: val === '' ? null : Number(val) })}
+                                    options={[
+                                        { value: '', label: 'Sin grupo específico' },
+                                        ...stockGrupos.map(g => ({ value: g.id, label: g.nombre }))
+                                    ]}
+                                    placeholder="Seleccionar grupo..."
+                                />
                             </div>
                         </div>
 
@@ -383,19 +398,24 @@ function Platos() {
                 <AnimatedList keyProp="platos-list" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
                     {platos.map((plato) => {
                         const tieneIngredientesInactivos = (plato.ingredientes || []).some(i => {
-                            // Si el ingrediente usa producto trabajado, evalúa el stock del rendimiento
+                            // Ingrediente huérfano: tenía rendimiento pero fue eliminado
+                            if (i.rendimiento_id && !i.rendimiento) return true;
+                            // Ingrediente con rendimiento activo: evalúa stock trabajado
                             if (i.rendimiento_id && i.rendimiento) {
                                 return i.rendimiento.stock_trabajado <= 0;
                             }
-                            // Si usa producto bruto, evalúa si está activo y con stock
+                            // Ingrediente bruto: evalúa si producto está activo
                             return i.producto && !i.producto.esta_activo;
                         });
+                        const tieneHuerfanos = (plato.ingredientes || []).some(
+                            i => i.rendimiento_id && !i.rendimiento
+                        );
                         const estaInactivo = !plato.esta_activo;
                         const costo = calcularCostoPlato(plato, rendimientos);
                         const margen = plato.precio_venta - costo;
                         const porcMargen = plato.precio_venta > 0 ? Math.round((margen / plato.precio_venta) * 100) : 0;
 
-                        const cardBgClass = getPlatoCardClass(estaInactivo, tieneIngredientesInactivos);
+                        const cardBgClass = getPlatoCardClass(estaInactivo, tieneIngredientesInactivos, tieneHuerfanos);
 
                         return (
                             <AnimatedCard
@@ -454,7 +474,13 @@ function Platos() {
                                         )}
                                     </div>
 
-                                    {tieneIngredientesInactivos && !estaInactivo && (
+                                    {tieneHuerfanos && !estaInactivo && (
+                                        <div className="mb-6 flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded-2xl border border-orange-100 dark:border-orange-800/30">
+                                            <AlertTriangle size={16} />
+                                            <span className="text-[10px] font-black uppercase">Rendimiento eliminado — Actualiza la receta</span>
+                                        </div>
+                                    )}
+                                    {tieneIngredientesInactivos && !tieneHuerfanos && !estaInactivo && (
                                         <div className="mb-6 flex items-center gap-2 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-2xl border border-red-100 dark:border-red-800/30">
                                             <AlertTriangle size={16} />
                                             <span className="text-[10px] font-black uppercase">Ingredientes Faltantes en Stock</span>
@@ -487,6 +513,12 @@ function Platos() {
                                                                 {i.rendimiento && (
                                                                     <span className="ml-2 text-[10px] bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 px-2 py-0.5 rounded-lg font-black uppercase tracking-tighter">
                                                                         {i.rendimiento.nombre_trabajado}
+                                                                    </span>
+                                                                )}
+                                                                {/* Huérfano: rendimiento_id existe pero rendimiento fue eliminado */}
+                                                                {i.rendimiento_id && !i.rendimiento && (
+                                                                    <span className="ml-2 text-[10px] bg-orange-50 dark:bg-orange-900/40 text-orange-600 dark:text-orange-300 px-2 py-0.5 rounded-lg font-black uppercase tracking-tighter">
+                                                                        ⚠ Rendimiento eliminado
                                                                     </span>
                                                                 )}
                                                             </span>

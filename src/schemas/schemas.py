@@ -245,6 +245,14 @@ class CajeroManagerCreate(BaseModel):
     grupo_id: Optional[int] = None
 
 
+class CajeroUpdate(BaseModel):
+    """Actualización parcial de un cajero. Todos los campos son opcionales."""
+    email: Optional[EmailStr] = None
+    password: Optional[str] = Field(default=None, min_length=4)
+    grupo_id: Optional[int] = None
+    esta_activo: Optional[bool] = None
+
+
 class CajeroOut(BaseModel):
     """Esquema de salida para un cajero."""
     id: int
@@ -339,4 +347,22 @@ class EliminarRendimientoRequest(BaseModel):
         default='descartar',
         description="'reconvertir' aplica porcentaje inverso, 'reponer' suma directo, 'descartar' no repone nada"
     )
+
+class PlatoAfectadoOut(BaseModel):
+    """Plato que será afectado al eliminar un rendimiento."""
+    id: int
+    nombre: str
+    grupo_id: Optional[int] = None
+    grupo_nombre: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+class EliminarRendimientoImpactoOut(BaseModel):
+    """Respuesta del endpoint de consulta de impacto antes de eliminar."""
+    rendimiento_id: int
+    nombre_trabajado: str
+    stock_trabajado: float
+    platos_afectados: List[PlatoAfectadoOut]
+    tiene_impacto: bool
 

@@ -65,6 +65,16 @@ def _procesar_ingredientes(plato, item, acumulador_bruto, acumulador_trabajado):
     """
     for receta in plato.ingredientes:
 
+        # ── NUEVO: detectar rendimiento huérfano ─────────────────────────────
+        if receta.rendimiento_id and not receta.rendimiento:
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"El plato '{plato.nombre}' tiene un ingrediente con un rendimiento "
+                    f"eliminado. Actualiza la receta antes de realizar la venta."
+                )
+            )
+
         # ── Ingrediente usa producto TRABAJADO (nuevo flujo) ──────────────────
         if receta.rendimiento_id and receta.rendimiento:
             rendimiento = receta.rendimiento

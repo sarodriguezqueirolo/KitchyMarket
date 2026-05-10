@@ -123,7 +123,7 @@ class PlatoIngrediente(Base):
     plato_id: Mapped[int] = mapped_column(ForeignKey("platos.id", ondelete="CASCADE"))
     producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id", ondelete="CASCADE"))
     rendimiento_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("rendimientos_alimento.id", ondelete="SET NULL"), nullable=True, default=None
+        ForeignKey("rendimientos_alimento.id", ondelete="RESTRICT"), nullable=True, default=None
     )
     rendimiento: Mapped[Optional["RendimientoAlimento"]] = relationship(back_populates="en_platos")
 

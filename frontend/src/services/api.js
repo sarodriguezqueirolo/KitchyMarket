@@ -127,7 +127,11 @@ export const adminService = {
 export const adminCajerosService = {
     resumen: () => api.get('/admin/cajeros/resumen'),
     listarPorManager: (managerId) => api.get(`/admin/cajeros/managers/${managerId}/cajeros`),
-    crear: (data) => api.post('/admin/cajeros', data)
+    crear: (data) => api.post('/admin/cajeros', data),
+    editarCajero: (managerId, cajeroId, data) =>
+        api.patch(`/admin/cajeros/managers/${managerId}/cajeros/${cajeroId}`, data),
+    eliminarCajero: (managerId, cajeroId) =>
+        api.delete(`/admin/cajeros/managers/${managerId}/cajeros/${cajeroId}`)
 }
 
 export const managerService = {
@@ -135,7 +139,11 @@ export const managerService = {
     getMiPlan: () => api.get('/manager/usuarios/mi-plan'),
     getResumen: () => api.get('/manager/usuarios/resumen'),
     crearCajero: (data) => api.post('/manager/usuarios', data),
-    toggleActivo: (id, estaActivo) => api.patch(`/manager/usuarios/${id}`, { esta_activo: estaActivo })
+    toggleActivo: (id, estaActivo) => api.patch(`/manager/usuarios/${id}`, { esta_activo: estaActivo }),
+    editarCajero: (cajeroId, data) =>
+        api.patch(`/manager/usuarios/${cajeroId}/editar`, data),
+    eliminarCajero: (cajeroId) =>
+        api.delete(`/manager/usuarios/${cajeroId}`)
 }
 
 export const stockGruposService = {
@@ -158,6 +166,7 @@ export const rendimientosService = {
     ...createCrudService('rendimientos'),
     eliminar: (id, modo = 'descartar') => api.delete(`/rendimientos/${id}`, { params: { modo } }),
     procesar: (id, cantidadBruta) => api.post(`/rendimientos/${id}/procesar`, { cantidad_bruta: cantidadBruta }),
+    consultarImpacto: (id) => api.get(`/rendimientos/${id}/impacto`),
 }
 
 export default api

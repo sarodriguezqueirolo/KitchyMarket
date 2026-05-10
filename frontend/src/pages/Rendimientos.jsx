@@ -4,9 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Trash2, Edit2, Play, RefreshCw, Scale, ArrowRight, Save, Info, AlertTriangle } from 'lucide-react';
 import Modal from '../components/Modal';
 import PremiumSelect from '../components/PremiumSelect';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Rendimientos = () => {
+    const navigate = useNavigate();
     const { user } = useAuth();
     const [rendimientos, setRendimientos] = useState([]);
     const [productos, setProductos] = useState([]);
@@ -26,6 +28,8 @@ const Rendimientos = () => {
     const [modoReposicion, setModoReposicion] = useState('descartar');
     const [editingRendimiento, setEditingRendimiento] = useState(null);
     const [processingRendimiento, setProcessingRendimiento] = useState(null);
+    const [impactoEliminacion, setImpactoEliminacion] = useState(null);
+    const [loadingImpacto, setLoadingImpacto] = useState(false);
     
     // Form States
     const [form, setForm] = useState({
@@ -112,13 +116,25 @@ const Rendimientos = () => {
     };
 
     // Función intermedia que comprueba el stock trabajado antes de eliminar
-    const handleEliminarClick = (rend) => {
+    const handleEliminarClick = async (rend) => {
+        setLoadingImpacto(true);
+        try {
+            const res = await rendimientosService.consultarImpacto(rend.id);
+            setImpactoEliminacion(res.data);
+        } catch (error) {
+            console.error('Error consultando impacto:', error);
+            setImpactoEliminacion({ tiene_impacto: false, platos_afectados: [] });
+        } finally {
+            setLoadingImpacto(false);
+        }
+
         if (rend.stock_trabajado > 0) {
             setRendimientoAEliminar(rend);
             setModoReposicion('descartar');
             setShowDeleteModal(true);
         } else {
-            handleEliminar(rend.id, 'descartar');
+            setRendimientoAEliminar(rend);
+            setShowDeleteModal(true);
         }
     };
 
@@ -464,6 +480,55 @@ const Rendimientos = () => {
             >
                 {rendimientoAEliminar && (
                     <div className="space-y-6">
+                        {/* Contenido del modal según impacto */}
+                        {impactoEliminacion?.tiene_impacto ? (
+                            // BLOQUEADO — hay recetas afectadas
+                            <>
+                                <div className="bg-orange-50 dark:bg-orange-900/20 p-6 rounded-3xl border border-orange-200 dark:border-orange-800/30 mb-6">
+                                    <div className="flex items-center gap-2 text-orange-800 dark:text-orange-300 mb-4">
+                                        <AlertTriangle size={20} className="text-orange-600 dark:text-orange-400" />
+                                        <h4 className="font-black">Debes actualizar estas recetas primero</h4>
+                                    </div>
+                                    <ul className="space-y-2 mb-4">
+                                        {impactoEliminacion.platos_afectados.map(plato => (
+                                            <li key={plato.id} className="flex justify-between items-center text-sm p-3 bg-white/50 dark:bg-gray-800/50 rounded-xl">
+                                                <span className="font-bold text-gray-800 dark:text-gray-200">{plato.nombre}</span>
+                                                {plato.grupo_nombre && (
+                                                    <span className="text-xs font-bold uppercase tracking-tighter text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-2 py-1 rounded-lg">
+                                                        {plato.grupo_nombre}
+                                                    </span>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="text-xs font-bold text-orange-700 dark:text-orange-400 uppercase tracking-tighter">
+                                        Edita cada receta y elimina o reemplaza el ingrediente que usa este rendimiento. Luego vuelve aquí para eliminarlo.
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-col gap-3 pt-4">
+                                    <button
+                                        onClick={() => navigate('/platos')}
+                                        className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                                    >
+                                        Ir a Menú para editar recetas
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setShowDeleteModal(false);
+                                            setRendimientoAEliminar(null);
+                                            setImpactoEliminacion(null);
+                                        }}
+                                        className="px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 transition-all"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            // LIBRE — no hay recetas afectadas, mostrar opciones de reposición normales
+                            <>
+                        {rendimientoAEliminar.stock_trabajado > 0 && (
                         <div className="bg-orange-50 dark:bg-orange-900/20 p-6 rounded-3xl border border-orange-100 dark:border-orange-800/30">
                             <p className="text-sm font-bold text-orange-800 dark:text-orange-300 mb-2">
                                 El rendimiento <span className="font-black">"{rendimientoAEliminar.nombre_trabajado}"</span> tiene stock acumulado.
@@ -477,6 +542,7 @@ const Rendimientos = () => {
                                 </span>
                             </div>
                         </div>
+                        )}
 
                         <div className="space-y-3">
                             {/* Opción 1: Reconvertir */}
@@ -548,6 +614,8 @@ const Rendimientos = () => {
                                 Confirmar Eliminación
                             </button>
                         </div>
+                            </>
+                        )}
                     </div>
                 )}
             </Modal>
