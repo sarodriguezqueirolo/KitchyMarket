@@ -19,7 +19,8 @@ export const TUTORIAL_STEPS = [
         content: 'Primero, vamos a la pestaña de Inventario para organizar tus sedes.',
         target: '#nav-link-inventario',
         position: 'bottom',
-        route: '/'
+        route: '/',
+        role: 'manager'
     },
     {
         id: 'gestionar-grupos',
@@ -27,7 +28,8 @@ export const TUTORIAL_STEPS = [
         content: 'Haz clic en "Gestionar" para crear tu primer grupo de stock (ej: Cocina Central).',
         target: '#btn-gestionar-grupos',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'crear-grupo-form',
@@ -35,7 +37,8 @@ export const TUTORIAL_STEPS = [
         content: 'Escribe el nombre de tu sede y pulsa "CREAR GRUPO". El tutorial avanzará cuando lo logres.',
         target: '#grupos-modal-content',
         position: 'right',
-        requiredAction: 'group-created'
+        requiredAction: 'group-created',
+        role: 'manager'
     },
     // INVENTARIO - PRODUCTOS
     {
@@ -44,7 +47,8 @@ export const TUTORIAL_STEPS = [
         content: '¡Genial! Ahora registra tu primer ingrediente bruto (ej: Papa con cáscara).',
         target: '#btn-nuevo-producto',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-producto-save',
@@ -52,7 +56,8 @@ export const TUTORIAL_STEPS = [
         content: 'Completa el nombre, unidad y costo. Luego pulsa "GUARDAR PRODUCTO".',
         target: '#producto-form',
         position: 'top',
-        requiredAction: 'product-created'
+        requiredAction: 'product-created',
+        role: 'manager'
     },
     {
         id: 'edit-producto-btn',
@@ -60,7 +65,8 @@ export const TUTORIAL_STEPS = [
         content: 'Si te equivocaste, puedes editar cualquier producto pulsando el lápiz azul.',
         target: '#btn-edit-producto',
         position: 'left',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-producto-edit-save',
@@ -68,7 +74,8 @@ export const TUTORIAL_STEPS = [
         content: 'Cambia lo que necesites y vuelve a guardar para aplicar los cambios.',
         target: '#producto-form',
         position: 'top',
-        requiredAction: 'product-created'
+        requiredAction: 'product-created',
+        role: 'manager'
     },
     {
         id: 'delete-producto-btn',
@@ -76,7 +83,8 @@ export const TUTORIAL_STEPS = [
         content: 'Si un producto ya no se usa, puedes desactivarlo. Pulsa la papelera roja.',
         target: '#btn-delete-producto',
         position: 'left',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'wait-product-deleted',
@@ -84,7 +92,8 @@ export const TUTORIAL_STEPS = [
         content: 'El producto ahora está inactivo. No aparecerá en recetas nuevas pero conservas su historial.',
         target: 'body',
         position: 'center',
-        requiredAction: 'product-deleted'
+        requiredAction: 'product-deleted',
+        role: 'manager'
     },
     {
         id: 'delete-permanent-producto-btn',
@@ -92,7 +101,8 @@ export const TUTORIAL_STEPS = [
         content: 'Si quieres borrarlo para siempre de la base de datos, usa el botón negro de papelera.',
         target: '#btn-delete-permanent-producto',
         position: 'left',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'wait-product-permanent-deleted',
@@ -100,7 +110,8 @@ export const TUTORIAL_STEPS = [
         content: '¡Listo! El producto ha sido eliminado permanentemente.',
         target: 'body',
         position: 'center',
-        requiredAction: 'product-permanent-deleted'
+        requiredAction: 'product-permanent-deleted',
+        role: 'manager'
     },
     // RENDIMIENTOS
     {
@@ -109,7 +120,8 @@ export const TUTORIAL_STEPS = [
         content: 'Ahora vamos a definir cuánto rinden tus productos en la pestaña Rendimientos.',
         target: '#nav-link-rendimientos',
         position: 'bottom',
-        route: '/rendimientos'
+        route: '/rendimientos',
+        role: 'manager'
     },
     {
         id: 'crear-rendimiento-btn',
@@ -117,7 +129,8 @@ export const TUTORIAL_STEPS = [
         content: 'Pulsa aquí para crear un vínculo de aprovechamiento.',
         target: '#btn-nuevo-rendimiento',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-rendimiento-save',
@@ -125,7 +138,8 @@ export const TUTORIAL_STEPS = [
         content: 'Elige el producto bruto y ponle nombre al trabajado (ej: Papa Pelada). Pulsa "GUARDAR".',
         target: '#rendimiento-form',
         position: 'top',
-        requiredAction: 'yield-created'
+        requiredAction: 'yield-created',
+        role: 'manager'
     },
     {
         id: 'edit-rendimiento-btn',
@@ -133,7 +147,8 @@ export const TUTORIAL_STEPS = [
         content: 'Si necesitas cambiar el porcentaje de merma, pulsa "Editar" en la tarjeta.',
         target: '#btn-edit-rendimiento',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-rendimiento-edit-save',
@@ -141,7 +156,8 @@ export const TUTORIAL_STEPS = [
         content: 'Ajusta los valores y guarda para que tus costos se actualicen automáticamente.',
         target: '#rendimiento-form',
         position: 'top',
-        requiredAction: 'yield-created'
+        requiredAction: 'yield-created',
+        role: 'manager'
     },
     {
         id: 'delete-rendimiento-btn',
@@ -149,7 +165,8 @@ export const TUTORIAL_STEPS = [
         content: 'Si ya no fabricas este producto trabajado, puedes eliminarlo aquí.',
         target: '#btn-delete-rendimiento',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'wait-yield-deleted',
@@ -157,7 +174,8 @@ export const TUTORIAL_STEPS = [
         content: 'El vínculo ha sido eliminado correctamente.',
         target: 'body',
         position: 'center',
-        requiredAction: 'yield-deleted'
+        requiredAction: 'yield-deleted',
+        role: 'manager'
     },
     {
         id: 'procesar-stock-btn',
@@ -165,7 +183,8 @@ export const TUTORIAL_STEPS = [
         content: 'Cuando peles las papas, usa este botón para transformar el stock.',
         target: '#btn-procesar-stock',
         position: 'left',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'procesar-stock-action',
@@ -173,16 +192,36 @@ export const TUTORIAL_STEPS = [
         content: 'Pon la cantidad bruta y dale a "PROCESAR". Verás cómo se descuenta el bruto y suma el neto.',
         target: '#procesar-modal-content',
         position: 'top',
-        requiredAction: 'yield-processed'
+        requiredAction: 'yield-processed',
+        role: 'manager'
     },
-    // MENU
+    // CAJERO - BIENVENIDA AL MENÚ
+    {
+        id: 'cajero-nav-menu',
+        title: '🍽️ Tu Menú',
+        content: 'Aquí puedes consultar todos los platos disponibles con sus precios e ingredientes. Es tu referencia antes de atender a un cliente.',
+        target: '#nav-link-platos',
+        position: 'bottom',
+        route: '/platos',
+        role: 'cajero'
+    },
+    {
+        id: 'cajero-ver-plato',
+        title: 'Detalle de un Plato',
+        content: 'Pulsa "Ver Detalle Receta" en cualquier tarjeta para ver los ingredientes, el precio y el margen del plato.',
+        target: '#btn-nuevo-plato',  // No existe para cajero, apunta a body como fallback
+        position: 'center',
+        role: 'cajero'
+    },
+    // MENU (MANAGER)
     {
         id: 'nav-menu',
         title: '3. Tu Menú',
         content: '¡Ya casi eres un experto! Vamos a crear una receta en el Menú.',
         target: '#nav-link-platos',
         position: 'bottom',
-        route: '/platos'
+        route: '/platos',
+        role: 'manager'
     },
     {
         id: 'crear-plato-btn',
@@ -190,7 +229,8 @@ export const TUTORIAL_STEPS = [
         content: 'Pulsa para abrir el creador de platos.',
         target: '#btn-nuevo-plato',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-plato-save',
@@ -198,16 +238,54 @@ export const TUTORIAL_STEPS = [
         content: 'Añade los ingredientes (¡usa los trabajados para ver el costo real!). Pulsa "GUARDAR" al terminar.',
         target: '#plato-form',
         position: 'top',
-        requiredAction: 'plato-created'
+        requiredAction: 'plato-created',
+        role: 'manager'
     },
-    // ORDENES
+    // CAJERO - VENTAS
+    {
+        id: 'cajero-nav-ordenes',
+        title: '🧾 Registrar una Venta',
+        content: 'Aquí gestionas todas las ventas del negocio. Puedes registrar nuevas órdenes y consultar el historial.',
+        target: '#nav-link-ordenes',
+        position: 'bottom',
+        route: '/ordenes',
+        role: 'cajero'
+    },
+    {
+        id: 'cajero-nueva-orden-btn',
+        title: 'Nueva Venta',
+        content: 'Pulsa "Registrar Venta" para abrir el panel de ventas.',
+        target: '#btn-nueva-orden',
+        position: 'bottom',
+        interaction: 'click',
+        role: 'cajero'
+    },
+    {
+        id: 'cajero-form-orden',
+        title: 'Añade los Platos',
+        content: 'Selecciona el plato y la cantidad. Puedes añadir varios platos a la misma venta pulsando "Añadir Plato". Cuando termines pulsa "CONFIRMAR Y PAGAR".',
+        target: '#orden-form',
+        position: 'top',
+        requiredAction: 'order-created',
+        role: 'cajero'
+    },
+    {
+        id: 'cajero-estados-orden',
+        title: 'Estados de una Orden',
+        content: 'Cada venta puede estar Pendiente, Pagada o Anulada. Usa los botones "PAGAR" para cobrar y "ANULAR" para cancelar si hubo un error. El stock se devuelve automáticamente al anular.',
+        target: '#nav-link-ordenes',
+        position: 'bottom',
+        role: 'cajero'
+    },
+    // ORDENES (MANAGER)
     {
         id: 'nav-ordenes',
         title: '4. Ventas',
         content: 'Por último, registra una venta en la pestaña Órdenes.',
         target: '#nav-link-ordenes',
         position: 'bottom',
-        route: '/ordenes'
+        route: '/ordenes',
+        role: 'manager'
     },
     {
         id: 'nueva-orden-btn',
@@ -215,7 +293,8 @@ export const TUTORIAL_STEPS = [
         content: 'Pulsa para abrir el panel de ventas.',
         target: '#btn-nueva-orden',
         position: 'bottom',
-        interaction: 'click'
+        interaction: 'click',
+        role: 'manager'
     },
     {
         id: 'form-orden-save',
@@ -223,7 +302,8 @@ export const TUTORIAL_STEPS = [
         content: 'Elige el plato y pulsa "CONFIRMAR Y PAGAR". Esto descontará el stock automáticamente.',
         target: '#orden-form',
         position: 'top',
-        requiredAction: 'order-created'
+        requiredAction: 'order-created',
+        role: 'manager'
     },
     {
         id: 'tutorial-fin',
@@ -236,25 +316,43 @@ export const TUTORIAL_STEPS = [
 ];
 
 export const TutorialProvider = ({ children }) => {
+    const { user } = useAuth();
     const [isActive, setIsActive] = useState(false);
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
-    const [hasSeenWelcome, setHasSeenWelcome] = useState(() => {
-        return localStorage.getItem('tutorial_completed') === 'true';
-    });
+    const [hasSeenWelcome, setHasSeenWelcome] = useState(false);
 
+    // Cargar estado de tutorial según el rol del usuario
     useEffect(() => {
-        if (!hasSeenWelcome) {
-            setIsActive(true);
+        if (user?.rol) {
+            const key = `tutorial_completed_${user.rol}`;
+            const completed = localStorage.getItem(key) === 'true';
+            setHasSeenWelcome(completed);
+            if (!completed) {
+                setIsActive(true);
+            }
         }
-    }, [hasSeenWelcome]);
-
-    const { user } = useAuth();
+    }, [user?.rol]);
     
-    // Memoizar los pasos filtrados para evitar recalculaciones que rompan el índice
+    // Memoizar los pasos filtrados y personalizados por rol
     const filteredSteps = React.useMemo(() => {
-        return TUTORIAL_STEPS.filter(step => {
-            if (!step.role) return true;
+        const steps = TUTORIAL_STEPS.filter(step => {
+            if (!step.role) return true; // Pasos genéricos como welcome y fin
             return step.role === user?.rol;
+        });
+
+        // Personalizar contenido de pasos genéricos según rol
+        return steps.map(step => {
+            if (step.id === 'welcome') {
+                if (user?.rol === 'cajero') {
+                    return { ...step, title: '¡Bienvenido, Cajero! 🧾', content: 'Te mostramos cómo registrar ventas y consultar el menú en segundos. ¿Empezamos?' };
+                }
+            }
+            if (step.id === 'tutorial-fin') {
+                if (user?.rol === 'cajero') {
+                    return { ...step, title: '¡Listo para trabajar! ✅', content: 'Ya conoces todo lo que necesitas. Recuerda: Menú para consultar platos, Órdenes para registrar ventas. ¡Mucho éxito!' };
+                }
+            }
+            return step;
         });
     }, [user?.rol]);
 
@@ -286,11 +384,15 @@ export const TutorialProvider = ({ children }) => {
     const completeTutorial = () => {
         setIsActive(false);
         setHasSeenWelcome(true);
-        localStorage.setItem('tutorial_completed', 'true');
+        if (user?.rol) {
+            localStorage.setItem(`tutorial_completed_${user.rol}`, 'true');
+        }
     };
 
     const restartTutorial = () => {
-        localStorage.removeItem('tutorial_completed');
+        if (user?.rol) {
+            localStorage.removeItem(`tutorial_completed_${user.rol}`);
+        }
         setHasSeenWelcome(false);
         setCurrentStepIndex(0);
         setIsActive(true);
