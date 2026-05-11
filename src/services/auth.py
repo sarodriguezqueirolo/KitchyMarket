@@ -54,3 +54,29 @@ def decode_token(token: str) -> Optional[dict]:
     except JWTError:
         # Si hay cualquier error (expiración, firma falsa, etc) devuelve None
         return None
+
+# Tiempo de expiración para tokens de verificación (corto, 30 min)
+VERIFICATION_TOKEN_EXPIRE_MINUTES = 30
+
+def create_verification_token(email: str) -> str:
+    """
+    Genera un token JWT de corta duración para verificación de email.
+    Incluye type='email_verification' para distinguirlo del token de sesión.
+    """
+    return create_access_token(
+        data={"sub": email, "type": "email_verification"},
+        expires_delta=timedelta(minutes=VERIFICATION_TOKEN_EXPIRE_MINUTES)
+    )
+
+def verify_verification_token(token: str) -> Optional[str]:
+    """
+    Valida un token de verificación de email.
+    Retorna el email si es válido, None si expiró o es inválido.
+    """
+    payload = decode_token(token)
+    if not payload:
+        return None
+    # Rechaza tokens de sesión normales — solo acepta los de verificación
+    if payload.get("type") != "email_verification":
+        return None
+    return payload.get("sub")

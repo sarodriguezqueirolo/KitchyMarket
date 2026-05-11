@@ -13,7 +13,9 @@ import {
     X,
     UserCheck,
     UserX,
-    Layers
+    Layers,
+    Edit3,
+    Trash2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -53,6 +55,15 @@ export default function AdminUsuarios() {
     const [loading, setLoading] = useState(true);
     const [expandedManagers, setExpandedManagers] = useState({});
     const [error, setError] = useState(null);
+
+    // ── Estado del modal de edición ───────────────────────────────────────────
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [managerEditando, setManagerEditando] = useState(null);
+    const [editEmail, setEditEmail] = useState('');
+    const [editPassword, setEditPassword] = useState('');
+
+    // ── Estado del AlertModal de confirmación de eliminación ──────────────────
+    const [managerAEliminar, setManagerAEliminar] = useState(null);
 
     useEffect(() => {
         if (!token) {
@@ -122,6 +133,36 @@ export default function AdminUsuarios() {
             ...prev,
             [managerId]: !prev[managerId]
         }));
+    };
+
+    // Abre el modal de edición precargando el email actual
+    const abrirEditModal = (manager) => {
+        setManagerEditando(manager);
+        setEditEmail(manager.email);
+        setEditPassword('');
+        setShowEditModal(true);
+    };
+
+    // Envía al backend solo los campos que hayan cambiado
+    const editarManager = async (e) => {
+        e.preventDefault();
+        const payload = {};
+        if (editEmail !== managerEditando.email) payload.email = editEmail;
+        if (editPassword) payload.password = editPassword;
+
+        // Si no cambió nada, cierra el modal sin hacer petición
+        if (Object.keys(payload).length === 0) {
+            setShowEditModal(false);
+            return;
+        }
+
+        try {
+            await adminService.editarManager(managerEditando.id, payload);
+            setShowEditModal(false);
+            fetchData();
+        } catch (err) {
+            setError(err.response?.data?.detail || 'Error al editar manager');
+        }
     };
 
     if (loading) return <div className="p-8 text-center text-gray-500 font-medium italic">Cargando gestión de usuarios...</div>;
@@ -218,20 +259,48 @@ export default function AdminUsuarios() {
                                                 ) : <span className="text-gray-300">N/A</span>}
                                             </td>
                                             <td className="px-8 py-6 text-right">
-                                                <div className="flex items-center justify-end gap-3">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    {/* Badge de estado */}
                                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${getActivoBadgeClass(manager.esta_activo)}`}>
                                                         {manager.esta_activo ? <UserCheck size={10} /> : <UserX size={10} />}
                                                         {manager.esta_activo ? 'Activo' : 'Inactivo'}
                                                     </span>
 
-                                                    {currentUser && currentUser.id !== manager.id && (
-                                                        <button
-                                                            onClick={() => toggleActivo(manager.id, manager.esta_activo, true)}
-                                                            className={`p-2 rounded-xl transition-all shadow-sm ${getToggleButtonClass(manager.esta_activo)}`}
-                                                            title={manager.esta_activo ? 'Desactivar' : 'Activar'}
-                                                        >
-                                                            <Power size={16} />
-                                                        </button>
+                                                    {/* Botones de acción — ocultos hasta hover, no disponibles para el admin propio ni para el bloque huérfano */}
+                                                    {currentUser && currentUser.id !== manager.id && !isOrphan && (
+                                                        <>
+                                                            {/* Editar */}
+                                                            <button
+                                                                onClick={() => abrirEditModal(manager)}
+                                                                className="p-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                                                title="Editar"
+                                                            >
+                                                                <Edit3 size={15} />
+                                                            </button>
+
+                                                            {/* Toggle activo/inactivo */}
+                                                            <button
+                                                                onClick={() => toggleActivo(manager.id, manager.esta_activo, true)}
+                                                                className={`p-2 rounded-xl transition-all shadow-sm opacity-0 group-hover:opacity-100 ${getToggleButtonClass(manager.esta_activo)}`}
+                                                                title={manager.esta_activo ? 'Desactivar' : 'Activar'}
+                                                            >
+                                                                <Power size={15} />
+                                                            </button>
+
+                                                            {/* Eliminar */}
+                                                            <button
+                                                                onClick={() => setManagerAEliminar(manager)}
+                                                                className="p-2 rounded-xl bg-gray-100 text-gray-400 hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                                                title="Eliminar"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </>
+                                                    )}
+
+                                                    {/* El admin no puede eliminarse, mostrar solo toggle sin editar/eliminar */}
+                                                    {currentUser && currentUser.id === manager.id && (
+                                                        <span className="text-[9px] text-gray-300 italic ml-1">Tu cuenta</span>
                                                     )}
                                                 </div>
                                             </td>
@@ -285,6 +354,7 @@ export default function AdminUsuarios() {
                 )}
             </AnimatedCard>
 
+            {/* ── MODAL CREAR MANAGER ─────────────────────────────────────────────── */}
             {showModal && (
                 <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
                     <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] w-full max-w-md shadow-2xl relative overflow-hidden">
@@ -366,12 +436,105 @@ export default function AdminUsuarios() {
                 </div>
             )}
 
+            {/* ── MODAL EDITAR MANAGER ────────────────────────────────────────────── */}
+            {showEditModal && managerEditando && (
+                <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+                    <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2.5rem] w-full max-w-md shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-8 opacity-5">
+                            <Edit3 size={100} className="text-blue-600" />
+                        </div>
+
+                        <div className="flex justify-between items-start mb-8 relative z-10">
+                            <div>
+                                <h2 className="text-2xl font-black text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-2">
+                                    <Edit3 className="text-blue-600" size={22} />
+                                    Editar Manager
+                                </h2>
+                                {/* Email actual a modo de subtítulo */}
+                                <p className="text-xs text-gray-400 font-medium mt-1 ml-8">{managerEditando.email}</p>
+                            </div>
+                            <button onClick={() => setShowEditModal(false)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={editarManager} className="space-y-5 relative z-10">
+                            <div className="space-y-2">
+                                <label htmlFor="edit-email" className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Mail size={10} /> Nuevo Email
+                                </label>
+                                <input
+                                    id="edit-email"
+                                    type="email"
+                                    value={editEmail}
+                                    onChange={(e) => setEditEmail(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all"
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <label htmlFor="edit-password" className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1">
+                                    <Lock size={10} /> Nueva Contraseña
+                                </label>
+                                <input
+                                    id="edit-password"
+                                    type="password"
+                                    value={editPassword}
+                                    onChange={(e) => setEditPassword(e.target.value)}
+                                    className="w-full px-5 py-3 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:bg-white outline-none transition-all"
+                                    placeholder="Dejar vacío para no cambiar"
+                                    minLength={4}
+                                />
+                            </div>
+
+                            <div className="pt-4 flex gap-3">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black shadow-lg shadow-blue-100 dark:shadow-none hover:bg-blue-700 transition-all active:scale-[0.98]"
+                                >
+                                    GUARDAR CAMBIOS
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEditModal(false)}
+                                    className="px-6 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-2xl font-bold hover:bg-gray-200 transition-all"
+                                >
+                                    CANCELAR
+                                </button>
+                            </div>
+                        </form>
+                    </AnimatedCard>
+                </div>
+            )}
+
+            {/* ── ALERTMODAL ERROR GENERAL ────────────────────────────────────────── */}
             <AlertModal
                 isOpen={!!error}
                 onClose={() => setError(null)}
                 title="Error de Gestión"
                 message={error}
                 type="error"
+            />
+
+            {/* ── ALERTMODAL CONFIRMACIÓN ELIMINAR ───────────────────────────────── */}
+            <AlertModal
+                isOpen={!!managerAEliminar}
+                onClose={() => setManagerAEliminar(null)}
+                title="Eliminar Manager"
+                message={`¿Estás seguro de eliminar permanentemente al manager ${managerAEliminar?.email}? Sus cajeros quedarán sin asignar. Esta acción no se puede deshacer.`}
+                confirmText="SÍ, ELIMINAR"
+                type="error"
+                onConfirm={async () => {
+                    try {
+                        await adminService.eliminarManager(managerAEliminar.id);
+                        fetchData();
+                    } catch (err) {
+                        setError(err.response?.data?.detail || 'Error al eliminar manager');
+                    } finally {
+                        setManagerAEliminar(null);
+                    }
+                }}
             />
         </div>
     );

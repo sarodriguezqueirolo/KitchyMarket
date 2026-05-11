@@ -11,21 +11,22 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Órdenes y ventas** — ciclo completo de venta con estados (pendiente → pagado | cancelado) y reversión automática de stock.
 - **Filtrado y Exportación** — buscador avanzado de ventas por estado y rango de fechas (lógica centralizada) con exportación nativa a **Excel (.xlsx)**.
 - **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
-- **Alertas proactivas** — notificaciones batch cada 24h por email y WhatsApp (CallMeBot) cuando el stock baja del umbral crítico, acumulando todos los productos bajo mínimo en un solo mensaje.
+- **Alertas proactivas de Stock** — notificaciones batch cada 24h por email y WhatsApp (CallMeBot) cuando el stock (bruto o trabajado/rendimiento) baja del umbral crítico, acumulando todos los productos bajo mínimo en un solo mensaje.
 - **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`.
 - **Control de Rendimientos y Merma** — Registro del aprovechamiento de productos brutos (ej: Papa -> Papa Pelada al 75%). Permite "procesar" stock bruto para generar stock trabajado independiente.
 - **Costeo Preciso con Merma** — Las recetas calculan automáticamente el costo real basándose en el producto bruto necesario para obtener la cantidad neta trabajada. Incluye resumen de costos y margen en tiempo real durante la edición.
 - **Aislamiento y Filtrado Jerárquico** — Sistema de filtros "Manager → Negocio" en Inventario, Menú y Rendimientos con animaciones suaves y visibilidad condicional.
 - **Logging estructurado** — trazabilidad completa de eventos del sistema con structlog.
 - **Dark Mode** — tema oscuro conmutador con `useDarkMode` hook, detección automática y estilos dinámicos.
-- **Inducción Interactiva (Tutorial)** — Sistema de onboarding guiado paso a paso que enseña a usar el sistema mediante acciones reales. Incluye popovers arrastrables (drag & drop), resaltado dinámico con "agujeros" SVG y progresión basada en eventos de negocio (ej: avanzar tras crear un producto).
+- **Inducción Interactiva por Rol (Tutorial)** — Sistema de onboarding guiado paso a paso diferenciado para `manager` y `cajero`. Incluye popovers arrastrables, resaltado dinámico y progresión basada en eventos de negocio. La persistencia del progreso es independiente por rol.
 - **Animaciones optimizadas** — Framer Motion con `layout` prop para evitar re-animaciones innecesarias en listas.
 - **Efecto hover escalado** — Componente `AnimatedHoverWrapper` con escala 20% en hover (tarjetas de Dashboard y Platos).
 - **Reposición Inteligente de Merma** — Al eliminar un rendimiento con stock trabajado, el sistema ofrece un modal interactivo para decidir el destino del inventario: reconvertir (aplicando la inversa del porcentaje para recuperar el bruto), reponer directamente, o descartar el stock.
 - **Tutorial Interactivo Resiliente** — Onboarding paso a paso con asignación dinámica de selectores DOM (evita race conditions causadas por el reordenamiento automático de PostgreSQL tras soft-deletes).
 - **Botón "Generar"** — Filtro de fechas con botón manual para generar reportes (evita múltiples peticiones durante cambios).
 - **Sistema de Planes** — Los managers tienen planes asignados (básico: 2 cajeros, profesional: 4, enterprise: 10) que definen el límite de cajeros activos y grupos de stock (1, 2, 5 respectivamente).
-- **Gestión de Cajeros** — Los managers pueden crear y gestionar cajeros con rol "cajero", validando el límite del plan asignado.
+- **Gestión Completa de Cajeros** — CRUD integral para cajeros (crear, editar perfil/contraseña, asignar grupo de stock y eliminar físicamente) con validación de límites según el plan del manager.
+- **Identificación de Cajeros Huérfanos** — Indicadores visuales claros (`⚠ Sin grupo asignado`) para cajeros que no tienen una sede vinculada, facilitando la organización del staff.
 - **Indicadores Visuales** — Badges de colores en las vistas de cajeros: verde (<75%), naranja (75-99%), rojo (100%).
 - **Desactivación de Usuarios** — El admin puede activar/desactivar usuarios (manager/cajero). El sistema bloquea automáticamente acceso a usuarios desactivados y a cajeros cuyo manager está desactivado.
 - **Desactivación en Cascada** — Al desactivar un manager, todos sus cajeros también se desactivan automáticamente (bulk update).
@@ -149,11 +150,15 @@ inventario-restaurante/
 | GET | `/admin/cajeros/resumen` | Lista de todos los managers con resumen de cajeros |
 | GET | `/admin/cajeros/managers/{id}/cajeros` | Lista de cajeros de un manager específico |
 | POST | `/admin/cajeros` | Crear cajero (requiere manager_id, valida límite) |
+| PATCH | `/admin/cajeros/managers/{m_id}/cajeros/{c_id}` | Editar perfil de cajero (admin) |
+| DELETE | `/admin/cajeros/managers/{m_id}/cajeros/{c_id}` | Eliminar cajero físicamente (admin) |
 
 ### Manager Cajeros
 | Método | Endpoint | Descripción |
 |--------|---------|-----------|
 | GET | `/manager/usuarios/resumen` | Resumen de cajeros del manager autenticado |
+| PATCH | `/manager/usuarios/{id}/editar` | Editar perfil de cajero (manager) |
+| DELETE | `/manager/usuarios/{id}` | Eliminar cajero físicamente (manager) |
 
 ### Admin Usuarios
 | Método | Endpoint | Descripción |

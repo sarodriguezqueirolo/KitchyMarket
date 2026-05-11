@@ -65,7 +65,15 @@ export const authService = {
         formData.append('username', email);
         formData.append('password', password);
         return api.post('/auth/login', formData);
-    }
+    },
+    registro: (email, password, passwordConfirm) =>
+        api.post('/auth/registro', {
+            email,
+            password,
+            password_confirm: passwordConfirm
+        }),
+    verificarEmail: (token) =>
+        api.post('/auth/verificar-email', { token }),
 }
 
 export const productosService = {
@@ -121,7 +129,9 @@ export const adminService = {
     crearManager: (data) => api.post('/admin/usuarios', data),
     asignarPlan: (userId, planId) => api.patch(`/admin/usuarios/${userId}/plan`, { plan_id: planId }),
     desactivar: (userId) => api.patch(`/admin/usuarios/${userId}/desactivar`),
-    activar: (userId) => api.patch(`/admin/usuarios/${userId}/activar`)
+    activar: (userId) => api.patch(`/admin/usuarios/${userId}/activar`),
+    editarManager: (userId, data) => api.patch(`/admin/usuarios/${userId}`, data),
+    eliminarManager: (userId) => api.delete(`/admin/usuarios/${userId}`),
 }
 
 export const adminCajerosService = {

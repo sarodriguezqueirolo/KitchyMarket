@@ -139,11 +139,11 @@ El sistema implementa un mecanismo de alertas batch para notificar cuando el sto
 | `src/services/stock.py` | Actualiza `ultima_alerta` para tracking de cooldown |
 
 ### Flujo de Alertas
-
-1. **Scheduler automático**: Cada 24h verifica todos los productos activos
-2. **Acumulación**: Incluye todos los productos con `stock <= reposicion`
-3. **Envío batch**: Un solo email + un solo WhatsApp con todos los productos
-4. **Cooldown**: Marca `ultima_alerta` para evitar duplicados
+ 
+ 1. **Scheduler automático**: Cada 24h verifica todos los productos activos y todos los rendimientos con `reposicion_trabajado > 0`.
+ 2. **Acumulación**: Incluye todos los productos con `stock <= reposicion` y rendimientos con `stock_trabajado <= reposicion_trabajado`.
+ 3. **Envío batch**: Un solo email + un solo WhatsApp por manager, consolidando tanto productos brutos como trabajados.
+ 4. **Cooldown**: Marca `ultima_alerta` (en productos) para evitar duplicados en la siguiente corrida.
 
 ### Alertas por Manager (Nuevo)
 
@@ -627,6 +627,13 @@ GET /manager/usuarios/resumen
                               [Barra de progreso + colores]
 
 [Manager] ──POST /manager/usuarios──> [puede_crear_cajero()] ──> [Crea cajero]
+
+### Edición y Eliminación de Cajeros (Nuevo)
+
+Se ha implementado el ciclo de vida completo (CRUD) para cajeros:
+- **Edición**: Permite actualizar email, contraseña, estado de activación y asignación de grupo. El envío de `grupo_id: 0` desde el frontend dispara la lógica para establecer el campo como `NULL` (desasignación).
+- **Eliminación Física**: A diferencia de los productos (soft-delete), los cajeros pueden ser eliminados físicamente de la base de datos tras confirmación en un `AlertModal`.
+- **Integridad**: Tanto el Admin como el Manager validan la jurisdicción (solo operan sobre cajeros vinculados a su manager_id).
 ```
 
 ---
@@ -1188,9 +1195,10 @@ Para soportar organizaciones con múltiples sedes, se ha implementado un sistema
 El sistema incluye un motor de tutoriales avanzado que guía a los nuevos usuarios a través de las funcionalidades críticas mediante acciones reales ("aprender haciendo").
 
 ### 1. Motor de Estados (`TutorialContext.jsx`)
-- **Gestión Centralizada**: Controla el paso actual, si el tutorial está activo y el historial de progreso.
-- **Navegación Inteligente**: Si un paso requiere estar en una ruta específica, el contexto redirige automáticamente al usuario.
 - **Event-Driven Progression**: Además de clics manuales, el tutorial avanza mediante eventos personalizados (`tutorial-action`). Esto permite que el tutorial espere a que una acción de base de datos (como crear un producto) se complete con éxito antes de pasar al siguiente paso.
+- **Filtrado por Rol**: El `TutorialContext` utiliza el rol del usuario (`manager`, `cajero`) para filtrar los pasos definidos en `TUTORIAL_STEPS`. Cada paso tiene un campo `role` opcional.
+- **Persistencia Segmentada**: El progreso se guarda en `localStorage` usando claves dinámicas por rol (`tutorial_completed_manager`, `tutorial_completed_cajero`), permitiendo una inducción limpia para cada perfil en el mismo navegador.
+- **Contenido Dinámico**: Los pasos de bienvenida y fin adaptan su título y texto en tiempo real basándose en el rol del usuario conectado.
 
 ### 2. Capa Visual (`TutorialOverlay.jsx`)
 - **Resaltado Dinámico (Masking)**: Utiliza un elemento SVG que cubre toda la pantalla con una regla de relleno `even-odd`. Esto permite crear "agujeros" sobre los elementos del DOM que se quieren resaltar.

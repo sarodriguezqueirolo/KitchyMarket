@@ -226,6 +226,12 @@ class UsuarioCreate(BaseModel):
     plan_id: Optional[int] = None
 
 
+class ManagerUpdate(BaseModel):
+    """Actualización parcial de un manager. Todos los campos opcionales."""
+    email: Optional[EmailStr] = None
+    password: Optional[str] = Field(default=None, min_length=4)
+
+
 class UsuarioUpdatePlan(BaseModel):
     """Esquema para asignar plan a un manager."""
     plan_id: int
@@ -366,3 +372,20 @@ class EliminarRendimientoImpactoOut(BaseModel):
     platos_afectados: List[PlatoAfectadoOut]
     tiene_impacto: bool
 
+
+# ─── AUTOREGISTRO DE MANAGER ─────────────────────────────────────────────────
+
+class ManagerRegisterRequest(BaseModel):
+    """Schema para el autoregistro de un manager."""
+    email: EmailStr
+    password: str = Field(min_length=4)
+    password_confirm: str
+
+    def validate_passwords_match(self):
+        if self.password != self.password_confirm:
+            raise ValueError("Las contraseñas no coinciden")
+
+
+class VerificarEmailRequest(BaseModel):
+    """Schema para verificar el token de email."""
+    token: str

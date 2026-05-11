@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Box } from 'lucide-react';
+import { AlertTriangle, Box, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
@@ -21,12 +21,30 @@ const getAnimateProps = (error, loading) => {
     return { opacity: 1, y: 0, scale: 1 };
 };
 
+// Clases compartidas para inputs consistentes entre login y registro
+const inputClasses = (hasError) =>
+    `w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${
+        hasError
+            ? 'border-red-200 focus:border-red-500'
+            : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
+    }`;
+
 function Login() {
+    // ── Estado del formulario de login ──────────────────────────────────────
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const { login } = useAuth();
+
+    // ── Estado del formulario de registro ────────────────────────────────────
+    const [modo, setModo] = useState('login'); // 'login' | 'registro'
+    const [regEmail, setRegEmail] = useState('');
+    const [regPassword, setRegPassword] = useState('');
+    const [regConfirm, setRegConfirm] = useState('');
+    const [regError, setRegError] = useState('');
+    const [regSuccess, setRegSuccess] = useState(false);
+    const [regLoading, setRegLoading] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -59,149 +77,371 @@ function Login() {
         }
     };
 
+    // Envía el formulario de registro al backend
+    const handleRegistro = async (e) => {
+        e.preventDefault();
+        setRegError('');
+        setRegLoading(true);
+        try {
+            await authService.registro(regEmail, regPassword, regConfirm);
+            setRegSuccess(true);
+        } catch (err) {
+            setRegError(err.response?.data?.detail || 'Error al crear la cuenta');
+        } finally {
+            setRegLoading(false);
+        }
+    };
+
+    // Vuelve al login y limpia el estado de registro
+    const volverAlLogin = () => {
+        setModo('login');
+        setRegEmail('');
+        setRegPassword('');
+        setRegConfirm('');
+        setRegError('');
+        setRegSuccess(false);
+    };
+
     return (
         <div className="min-h-[80vh] flex items-center justify-center p-4">
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={getAnimateProps(error, loading)}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-                className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
-            >
-                {/* Background Decor */}
-                <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
-                <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl"></div>
+            <AnimatePresence mode="wait">
 
-                <div className="text-center mb-8">
-                    <div className="flex items-center justify-center gap-3">
-                        <motion.h2
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.2 }}
-                            className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight"
-                        >
-                            Bienvenido!
-                        </motion.h2>
-                        <motion.div
-                            initial={{ y: -300, opacity: 0, rotate: -20 }}
-                            animate={{ y: 0, opacity: 1, rotate: 0 }}
-                            transition={{
-                                type: "spring",
-                                stiffness: 260,
-                                damping: 20,
-                                delay: 0.5,
-                                duration: 0.8
-                            }}
-                            className="p-2 bg-blue-600 rounded-xl text-white shadow-lg shadow-blue-200 dark:shadow-none"
-                        >
-                            <Box size={24} />
-                        </motion.div>
-                    </div>
+                {/* ── FORMULARIO DE LOGIN ─────────────────────────────────── */}
+                {modo === 'login' && (
+                    <motion.div
+                        key="login"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={getAnimateProps(error, loading)}
+                        exit={{ opacity: 0, x: -40 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
+                    >
+                        {/* Background Decor */}
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl" />
+                        <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl" />
 
-                    <AnimatePresence mode="wait">
-                        {error ? (
-                            <motion.p
-                                key="error"
-                                initial={{ opacity: 0, x: -10 }}
+                        <div className="text-center mb-8">
+                            <div className="flex items-center justify-center gap-3">
+                                <motion.h2
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ delay: 0.2 }}
+                                    className="text-4xl font-black text-gray-900 dark:text-gray-100 tracking-tight"
+                                >
+                                    Bienvenido!
+                                </motion.h2>
+                                <motion.div
+                                    initial={{ y: -300, opacity: 0, rotate: -20 }}
+                                    animate={{ y: 0, opacity: 1, rotate: 0 }}
+                                    transition={{
+                                        type: "spring",
+                                        stiffness: 260,
+                                        damping: 20,
+                                        delay: 0.5,
+                                        duration: 0.8
+                                    }}
+                                    className="p-2 bg-blue-600 rounded-xl text-white shadow-lg shadow-blue-200 dark:shadow-none"
+                                >
+                                    <Box size={24} />
+                                </motion.div>
+                            </div>
+
+                            <AnimatePresence mode="wait">
+                                {error ? (
+                                    <motion.p
+                                        key="error"
+                                        initial={{ opacity: 0, x: -10 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: 10 }}
+                                        className="text-red-500 mt-2 font-bold flex items-center justify-center gap-2"
+                                    >
+                                        <AlertTriangle size={18} className="text-red-500 animate-pulse" />
+                                        Ingrese su contraseña o usuario correctamente
+                                    </motion.p>
+                                ) : (
+                                    <motion.p
+                                        key="default"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        exit={{ opacity: 0 }}
+                                        className="text-gray-500 dark:text-gray-400 mt-2 font-medium"
+                                    >
+                                        Ingresa email y contraseña para continuar
+                                    </motion.p>
+                                )}
+                            </AnimatePresence>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-5">
+                            <motion.div
+                                initial={{ opacity: 0, x: -20 }}
                                 animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 10 }}
-                                className="text-red-500 mt-2 font-bold flex items-center justify-center gap-2"
+                                transition={{ delay: 0.3 }}
                             >
-                                <AlertTriangle size={18} className="text-red-500 animate-pulse" />
-                                Ingrese su contraseña o usuario correctamente
-                            </motion.p>
-                        ) : (
-                            <motion.p
-                                key="default"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                className="text-gray-500 dark:text-gray-400 mt-2 font-medium"
+                                <label htmlFor="email" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                    Email
+                                </label>
+                                <input
+                                    type="email"
+                                    id="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    className={inputClasses(!!error)}
+                                    placeholder="admin@ejemplo.com"
+                                />
+                            </motion.div>
+
+                            <motion.div
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.4 }}
                             >
-                                Ingresa email y contraseña para continuar
-                            </motion.p>
-                        )}
-                    </AnimatePresence>
-                </div>
+                                <label htmlFor="password" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                    Contraseña
+                                </label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className={inputClasses(!!error)}
+                                    placeholder="••••••••"
+                                />
+                            </motion.div>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 }}
-                    >
-                        <label htmlFor="email" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
-                            Email
-                        </label>
-                        <input
-                            type="email"
-                            id="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-                                }`}
-                            placeholder="admin@ejemplo.com"
-                        />
-                    </motion.div>
+                            <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.5 }}
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                            >
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${loading
+                                        ? 'bg-gray-400 cursor-not-allowed'
+                                        : 'bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
+                                        }`}
+                                >
+                                    {loading ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            Validando...
+                                        </span>
+                                    ) : 'ENTRAR AL SISTEMA'}
+                                </button>
+                            </motion.div>
+                        </form>
 
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.4 }}
-                    >
-                        <label htmlFor="password" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
-                            Contraseña
-                        </label>
-                        <input
-                            type="password"
-                            id="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className={`w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${error ? 'border-red-200 focus:border-red-500 ring-red-50' : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-                                }`}
-                            placeholder="••••••••"
-                        />
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.5 }}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                    >
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${loading
-                                ? 'bg-gray-400 cursor-not-allowed'
-                                : 'bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'
-                                }`}
+                        {/* Enlace discreto para crear cuenta */}
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.65 }}
+                            className="mt-5 text-center"
                         >
-                            {loading ? (
-                                <span className="flex items-center justify-center gap-2">
-                                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                    Validando...
-                                </span>
-                            ) : 'ENTRAR AL SISTEMA'}
-                        </button>
-                    </motion.div>
-                </form>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                                ¿No tienes cuenta?{' '}
+                                <button
+                                    type="button"
+                                    onClick={() => setModo('registro')}
+                                    className="text-blue-600 font-black hover:underline"
+                                >
+                                    Crear cuenta
+                                </button>
+                            </p>
+                        </motion.div>
 
-                {/* Footer hints */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.7 }}
-                    className="mt-8 text-center"
-                >
-                    <p className="text-xs text-gray-400 font-medium">
-                        © 2026 Restaurante AdminSystem by Tatin
-                    </p>
-                </motion.div>
-            </motion.div>
+                        {/* Footer */}
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.7 }}
+                            className="mt-4 text-center"
+                        >
+                            <p className="text-xs text-gray-400 font-medium">
+                                © 2026 Restaurante AdminSystem by Tatin
+                            </p>
+                        </motion.div>
+                    </motion.div>
+                )}
+
+                {/* ── FORMULARIO DE REGISTRO ──────────────────────────────── */}
+                {modo === 'registro' && (
+                    <motion.div
+                        key="registro"
+                        initial={{ opacity: 0, x: 40 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 40 }}
+                        transition={{ duration: 0.5, ease: 'easeOut' }}
+                        className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
+                    >
+                        {/* Background Decor */}
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl" />
+                        <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl" />
+
+                        <div className="text-center mb-8">
+                            <div className="flex items-center justify-center gap-3">
+                                <motion.h2
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ delay: 0.1 }}
+                                    className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight"
+                                >
+                                    Crear cuenta
+                                </motion.h2>
+                                <motion.div
+                                    initial={{ y: -200, opacity: 0, rotate: -20 }}
+                                    animate={{ y: 0, opacity: 1, rotate: 0 }}
+                                    transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.3 }}
+                                    className="p-2 bg-indigo-600 rounded-xl text-white shadow-lg shadow-indigo-200 dark:shadow-none"
+                                >
+                                    <Box size={24} />
+                                </motion.div>
+                            </div>
+                            <p className="text-gray-500 dark:text-gray-400 mt-2 font-medium text-sm">
+                                Regístrate como manager. Recibirás un email de verificación.
+                            </p>
+                        </div>
+
+                        {/* Mensaje de éxito tras registro */}
+                        <AnimatePresence mode="wait">
+                            {regSuccess ? (
+                                <motion.div
+                                    key="success"
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="flex flex-col items-center gap-4 py-6"
+                                >
+                                    <CheckCircle2 size={52} className="text-green-500" />
+                                    <p className="text-gray-700 dark:text-gray-200 font-bold text-center text-lg">
+                                        ¡Registro exitoso!
+                                    </p>
+                                    <p className="text-gray-500 dark:text-gray-400 text-sm text-center">
+                                        Revisa tu email para verificar tu cuenta. El enlace expira en 30 minutos.
+                                    </p>
+                                    <motion.button
+                                        whileHover={{ scale: 1.03 }}
+                                        whileTap={{ scale: 0.97 }}
+                                        type="button"
+                                        onClick={volverAlLogin}
+                                        className="mt-2 px-8 py-3 bg-blue-600 text-white rounded-2xl font-black hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 dark:shadow-none"
+                                    >
+                                        Ir al Login
+                                    </motion.button>
+                                </motion.div>
+                            ) : (
+                                <motion.form
+                                    key="form"
+                                    onSubmit={handleRegistro}
+                                    className="space-y-4"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                >
+                                    {/* Error de registro */}
+                                    <AnimatePresence>
+                                        {regError && (
+                                            <motion.p
+                                                initial={{ opacity: 0, y: -6 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0 }}
+                                                className="text-red-500 font-bold text-sm flex items-center gap-2"
+                                            >
+                                                <AlertTriangle size={16} className="animate-pulse" />
+                                                {regError}
+                                            </motion.p>
+                                        )}
+                                    </AnimatePresence>
+
+                                    <div>
+                                        <label htmlFor="reg-email" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                            Email
+                                        </label>
+                                        <input
+                                            type="email"
+                                            id="reg-email"
+                                            value={regEmail}
+                                            onChange={(e) => setRegEmail(e.target.value)}
+                                            required
+                                            className={inputClasses(!!regError)}
+                                            placeholder="manager@ejemplo.com"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="reg-password" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                            Contraseña
+                                        </label>
+                                        <input
+                                            type="password"
+                                            id="reg-password"
+                                            value={regPassword}
+                                            onChange={(e) => setRegPassword(e.target.value)}
+                                            required
+                                            minLength={4}
+                                            className={inputClasses(!!regError)}
+                                            placeholder="Mínimo 4 caracteres"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="reg-confirm" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                            Confirmar contraseña
+                                        </label>
+                                        <input
+                                            type="password"
+                                            id="reg-confirm"
+                                            value={regConfirm}
+                                            onChange={(e) => setRegConfirm(e.target.value)}
+                                            required
+                                            className={inputClasses(!!regError)}
+                                            placeholder="••••••••"
+                                        />
+                                    </div>
+
+                                    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                                        <button
+                                            type="submit"
+                                            disabled={regLoading}
+                                            className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${regLoading
+                                                ? 'bg-gray-400 cursor-not-allowed'
+                                                : 'bg-linear-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700'
+                                                }`}
+                                        >
+                                            {regLoading ? (
+                                                <span className="flex items-center justify-center gap-2">
+                                                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                                    </svg>
+                                                    Creando cuenta...
+                                                </span>
+                                            ) : 'CREAR CUENTA'}
+                                        </button>
+                                    </motion.div>
+
+                                    {/* Volver al login */}
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 text-center pt-1">
+                                        ¿Ya tienes cuenta?{' '}
+                                        <button
+                                            type="button"
+                                            onClick={volverAlLogin}
+                                            className="text-blue-600 font-black hover:underline"
+                                        >
+                                            Iniciar sesión
+                                        </button>
+                                    </p>
+                                </motion.form>
+                            )}
+                        </AnimatePresence>
+                    </motion.div>
+                )}
+
+            </AnimatePresence>
         </div>
     );
 }

@@ -1,10 +1,20 @@
+import asyncio
+import os
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from src.db.connection import SessionDep
 from src.db.models import Usuario
-from src.services.auth import verify_password, create_access_token
+from src.schemas.schemas import ManagerRegisterRequest, VerificarEmailRequest
+from src.services.alerts import AlertService
+from src.services.auth import (
+    create_access_token,
+    create_verification_token,
+    hash_password,
+    verify_password,
+    verify_verification_token,
+)
 from typing import Annotated
 from sqlalchemy.orm import selectinload
 
@@ -69,3 +79,88 @@ async def login(
         },
         "plan": plan_data
     }
+
+
+@router.post("/registro", status_code=status.HTTP_201_CREATED)
+async def registrar_manager(
+    data: ManagerRegisterRequest,
+    request: Request,
+    db: SessionDep
+):
+    """
+    Registra un nuevo manager. La cuenta queda inactiva hasta verificar el email.
+    """
+    # Validar que las contraseñas coincidan
+    if data.password != data.password_confirm:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Las contraseñas no coinciden"
+        )
+
+    # Verificar que el email no esté registrado
+    result = await db.execute(select(Usuario).where(Usuario.email == data.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El email ya está registrado"
+        )
+
+    # Crear el manager con cuenta inactiva
+    nuevo_manager = Usuario(
+        email=data.email,
+        hashed_pwd=hash_password(data.password),
+        rol="manager",
+        esta_activo=False  # inactivo hasta verificar email
+    )
+    db.add(nuevo_manager)
+    await db.commit()
+
+    # Generar token de verificación y enviar email al nuevo manager
+    token = create_verification_token(data.email)
+    # Usar FRONTEND_URL del entorno para que el link apunte al frontend, no al backend
+    frontend_url = os.getenv("FRONTEND_URL", str(request.base_url).rstrip("/"))
+
+    await asyncio.to_thread(
+        AlertService.enviar_email_verificacion,
+        data.email,
+        token,
+        frontend_url
+    )
+
+    logger.info("manager_registered", email=data.email)
+    return {"message": "Cuenta creada. Revisa tu email para verificarla."}
+
+
+@router.post("/verificar-email")
+async def verificar_email(
+    data: VerificarEmailRequest,
+    db: SessionDep
+):
+    """
+    Verifica el token de email y activa la cuenta del manager.
+    """
+    email = verify_verification_token(data.token)
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token inválido o expirado. Solicita un nuevo registro."
+        )
+
+    result = await db.execute(select(Usuario).where(Usuario.email == email))
+    usuario = result.scalar_one_or_none()
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no encontrado"
+        )
+
+    if usuario.esta_activo:
+        return {"message": "La cuenta ya estaba verificada. Puedes iniciar sesión."}
+
+    # Activar la cuenta
+    usuario.esta_activo = True
+    await db.commit()
+
+    logger.info("email_verified", email=email)
+    return {"message": "¡Cuenta verificada! Ya puedes iniciar sesión."}

@@ -1,13 +1,18 @@
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Annotated
-from sqlalchemy import select, update
+from sqlalchemy import select, update, or_
+from sqlalchemy import delete as sql_delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.connection import SessionDep
-from src.db.models import Usuario, Plan
-from src.schemas.schemas import UsuarioCreate, UsuarioOut, UsuarioUpdatePlan, PlanOut
+from src.db.models import Usuario, Plan, Producto, Plato, PlatoIngrediente, RendimientoAlimento, StockGrupo
+from src.schemas.schemas import UsuarioCreate, UsuarioOut, UsuarioUpdatePlan, PlanOut, ManagerUpdate
 from src.db.connection import require_rol
 from src.services.auth import hash_password
+from sqlalchemy.exc import IntegrityError
+
+logger = structlog.get_logger()
 
 router = APIRouter(
     prefix="/admin/usuarios",
@@ -212,3 +217,125 @@ async def listar_usuarios_arbol(
         })
 
     return lista
+
+
+@router.patch("/{user_id}",
+              response_model=UsuarioOut,
+              responses={404: {"description": USER_NOT_FOUND}})
+async def editar_manager(
+    user_id: int,
+    data: ManagerUpdate,
+    db: SessionDep,
+    current_user: AdminDep
+):
+    """Edita email y/o contraseña de un manager."""
+    result = await db.execute(
+        select(Usuario)
+        .options(selectinload(Usuario.plan))
+        .where(Usuario.id == user_id)
+        .where(Usuario.rol == "manager")
+    )
+    manager = result.scalar_one_or_none()
+    if not manager:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=USER_NOT_FOUND)
+
+    if data.email is not None and data.email != manager.email:
+        # Verificar que el email no esté en uso por otro usuario
+        res = await db.execute(
+            select(Usuario).where(Usuario.email == data.email).where(Usuario.id != user_id)
+        )
+        if res.scalar_one_or_none():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El email ya está registrado"
+            )
+        manager.email = data.email
+
+    if data.password is not None:
+        manager.hashed_pwd = hash_password(data.password)
+
+    await db.commit()
+    result = await db.execute(
+        select(Usuario).options(selectinload(Usuario.plan)).where(Usuario.id == user_id)
+    )
+    return result.scalar_one()
+
+
+@router.delete("/{user_id}",
+               status_code=status.HTTP_204_NO_CONTENT,
+               responses={
+                   404: {"description": USER_NOT_FOUND},
+                   400: {"description": "No puedes eliminarte a ti mismo"}
+               })
+async def eliminar_manager(
+    user_id: int,
+    db: SessionDep,
+    current_user: AdminDep
+):
+    """
+    Elimina físicamente un manager y TODOS sus datos:
+    plato_ingredientes → rendimientos → platos → productos → stock_grupos → cajeros → manager.
+    Las órdenes históricas se conservan (SET NULL en created_by_id).
+    """
+    if current_user.id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes eliminarte a ti mismo"
+        )
+
+    result = await db.execute(
+        select(Usuario).where(Usuario.id == user_id).where(Usuario.rol == "manager")
+    )
+    manager = result.scalar_one_or_none()
+    if not manager:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=USER_NOT_FOUND)
+
+    # Recopilar IDs necesarios para limpiar PlatoIngrediente antes de tocar rendimientos
+    prod_ids_res = await db.execute(
+        select(Producto.id).where(Producto.created_by_id == user_id)
+    )
+    prod_ids = prod_ids_res.scalars().all()
+
+    rend_ids_res = await db.execute(
+        select(RendimientoAlimento.id).where(RendimientoAlimento.created_by_id == user_id)
+    )
+    rend_ids = rend_ids_res.scalars().all()
+
+    plato_ids_res = await db.execute(
+        select(Plato.id).where(Plato.created_by_id == user_id)
+    )
+    plato_ids = plato_ids_res.scalars().all()
+
+    # PASO 1 — PlatoIngrediente: OBLIGATORIO antes de rendimientos por FK RESTRICT en rendimiento_id
+    if prod_ids or rend_ids or plato_ids:
+        conditions = []
+        if plato_ids:
+            conditions.append(PlatoIngrediente.plato_id.in_(plato_ids))
+        if prod_ids:
+            conditions.append(PlatoIngrediente.producto_id.in_(prod_ids))
+        if rend_ids:
+            conditions.append(PlatoIngrediente.rendimiento_id.in_(rend_ids))
+        await db.execute(sql_delete(PlatoIngrediente).where(or_(*conditions)))
+
+    # PASO 2 — RendimientoAlimento
+    await db.execute(sql_delete(RendimientoAlimento).where(RendimientoAlimento.created_by_id == user_id))
+
+    # PASO 3 — Platos
+    await db.execute(sql_delete(Plato).where(Plato.created_by_id == user_id))
+
+    # PASO 4 — Productos
+    await db.execute(sql_delete(Producto).where(Producto.created_by_id == user_id))
+
+    # PASO 5 — StockGrupos
+    await db.execute(sql_delete(StockGrupo).where(StockGrupo.created_by_id == user_id))
+
+    # PASO 6 — Cajeros del manager
+    await db.execute(
+        sql_delete(Usuario).where(Usuario.manager_id == user_id).where(Usuario.rol == "cajero")
+    )
+
+    # PASO 7 — El propio manager
+    await db.delete(manager)
+    await db.commit()
+
+    logger.info("manager_deleted", manager_id=user_id, email=manager.email)

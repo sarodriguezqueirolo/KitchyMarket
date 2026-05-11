@@ -419,3 +419,47 @@ class AlertService:
                 logger.error("whatsapp_rendimientos_callmebot_error", status=response.status_code)
         except Exception as e:
             logger.error("whatsapp_rendimientos_batch_send_failed", error=str(e))
+
+    @staticmethod
+    def enviar_email_verificacion(email_destino: str, token: str, base_url: str):
+        """
+        Envía el email de verificación de cuenta a un nuevo manager.
+        Usa el mismo SMTP configurado para las alertas de stock.
+        """
+        config = {
+            "host": os.getenv("SMTP_HOST"),
+            "port": os.getenv("SMTP_PORT", 587),
+            "user": os.getenv("SMTP_USER"),
+            "pass": os.getenv("SMTP_PASS"),
+            "to": email_destino,
+        }
+
+        # Si falta configuración SMTP, logueamos y salimos sin lanzar excepción
+        if not all([config["host"], config["user"], config["pass"]]):
+            logger.warning("email_verificacion_config_incomplete", email=email_destino)
+            return
+
+        link = f"{base_url}/verificar-email?token={token}"
+
+        asunto = "✅ Verifica tu cuenta — Inventario Gastronómico"
+        cuerpo = (
+            f"¡Bienvenido a Inventario Gastronómico!\n\n"
+            f"Para activar tu cuenta, pulsa el siguiente enlace:\n\n"
+            f"{link}\n\n"
+            f"Este enlace expira en 30 minutos.\n\n"
+            f"Si no creaste esta cuenta, ignora este email."
+        )
+
+        msg = MIMEText(cuerpo)
+        msg["Subject"] = asunto
+        msg["From"] = config["user"]
+        msg["To"] = email_destino
+
+        try:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
+                server.login(config["user"], config["pass"])
+                server.send_message(msg)
+            logger.info("email_verificacion_sent", email=email_destino)
+        except Exception as e:
+            logger.error("email_verificacion_send_failed", email=email_destino, error=str(e))
