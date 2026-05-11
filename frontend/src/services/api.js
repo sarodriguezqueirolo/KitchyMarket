@@ -74,6 +74,14 @@ export const authService = {
         }),
     verificarEmail: (token) =>
         api.post('/auth/verificar-email', { token }),
+    recuperarPassword: (email) =>
+        api.post('/auth/recuperar-password', { email }),
+    resetPassword: (token, password, passwordConfirm) =>
+        api.post('/auth/reset-password', {
+            token,
+            password,
+            password_confirm: passwordConfirm
+        }),
 }
 
 export const productosService = {

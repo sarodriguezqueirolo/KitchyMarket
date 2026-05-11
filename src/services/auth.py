@@ -80,3 +80,30 @@ def verify_verification_token(token: str) -> Optional[str]:
     if payload.get("type") != "email_verification":
         return None
     return payload.get("sub")
+
+
+# Tiempo de expiración para tokens de reset de contraseña (30 min)
+RESET_TOKEN_EXPIRE_MINUTES = 30
+
+def create_reset_token(email: str) -> str:
+    """
+    Genera un token JWT de corta duración para reseteo de contraseña.
+    Usa type='password_reset' para distinguirlo de otros tokens.
+    """
+    return create_access_token(
+        data={"sub": email, "type": "password_reset"},
+        expires_delta=timedelta(minutes=RESET_TOKEN_EXPIRE_MINUTES)
+    )
+
+def verify_reset_token(token: str) -> Optional[str]:
+    """
+    Valida un token de reseteo de contraseña.
+    Retorna el email si es válido, None si expiró o es inválido.
+    """
+    payload = decode_token(token)
+    if not payload:
+        return None
+    # Rechaza cualquier token que no sea específicamente de reset
+    if payload.get("type") != "password_reset":
+        return None
+    return payload.get("sub")

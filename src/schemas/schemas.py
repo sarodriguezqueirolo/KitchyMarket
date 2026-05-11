@@ -389,3 +389,17 @@ class ManagerRegisterRequest(BaseModel):
 class VerificarEmailRequest(BaseModel):
     """Schema para verificar el token de email."""
     token: str
+
+
+# ─── RECUPERACIÓN DE CONTRASEÑA ───────────────────────────────────────────────
+
+class RecuperarPasswordRequest(BaseModel):
+    """Solicitud de recuperación de contraseña."""
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """Reseteo de contraseña con token."""
+    token: str
+    password: str = Field(min_length=4)
+    password_confirm: str

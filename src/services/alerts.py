@@ -463,3 +463,47 @@ class AlertService:
             logger.info("email_verificacion_sent", email=email_destino)
         except Exception as e:
             logger.error("email_verificacion_send_failed", email=email_destino, error=str(e))
+
+    @staticmethod
+    def enviar_email_reset_password(email_destino: str, token: str, base_url: str):
+        """
+        Envía el email de recuperación de contraseña.
+        Mismo SMTP que las alertas de stock y verificación de cuenta.
+        """
+        config = {
+            "host": os.getenv("SMTP_HOST"),
+            "port": os.getenv("SMTP_PORT", 587),
+            "user": os.getenv("SMTP_USER"),
+            "pass": os.getenv("SMTP_PASS"),
+            "to": email_destino,
+        }
+
+        # Si falta configuración SMTP, logueamos y salimos sin lanzar excepción
+        if not all([config["host"], config["user"], config["pass"]]):
+            logger.warning("email_reset_config_incomplete", email=email_destino)
+            return
+
+        link = f"{base_url}/resetear-password?token={token}"
+
+        asunto = "Recupera tu contraseña - Inventario Gastronómico"
+        cuerpo = (
+            f"Recibimos una solicitud para restablecer tu contraseña.\n\n"
+            f"Pulsa el siguiente enlace para crear una nueva contraseña:\n\n"
+            f"{link}\n\n"
+            f"Este enlace expira en 30 minutos.\n\n"
+            f"Si no solicitaste este cambio, ignora este email. Tu contraseña actual sigue siendo válida."
+        )
+
+        msg = MIMEText(cuerpo)
+        msg["Subject"] = asunto
+        msg["From"] = config["user"]
+        msg["To"] = email_destino
+
+        try:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
+                server.login(config["user"], config["pass"])
+                server.send_message(msg)
+            logger.info("email_reset_sent", email=email_destino)
+        except Exception as e:
+            logger.error("email_reset_send_failed", email=email_destino, error=str(e))

@@ -46,6 +46,12 @@ function Login() {
     const [regSuccess, setRegSuccess] = useState(false);
     const [regLoading, setRegLoading] = useState(false);
 
+    // ── Estado del formulario de recuperación ────────────────────────────────
+    const [recEmail, setRecEmail] = useState('');
+    const [recSuccess, setRecSuccess] = useState(false);
+    const [recError, setRecError] = useState('');
+    const [recLoading, setRecLoading] = useState(false);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
@@ -92,6 +98,21 @@ function Login() {
         }
     };
 
+    // Envía la solicitud de recuperación de contraseña
+    const handleRecuperar = async (e) => {
+        e.preventDefault();
+        setRecError('');
+        setRecLoading(true);
+        try {
+            await authService.recuperarPassword(recEmail);
+            setRecSuccess(true);
+        } catch (err) {
+            setRecError(err.response?.data?.detail || 'Error al procesar la solicitud');
+        } finally {
+            setRecLoading(false);
+        }
+    };
+
     // Vuelve al login y limpia el estado de registro
     const volverAlLogin = () => {
         setModo('login');
@@ -100,6 +121,10 @@ function Login() {
         setRegConfirm('');
         setRegError('');
         setRegSuccess(false);
+        // Limpiar recuperación también
+        setRecEmail('');
+        setRecError('');
+        setRecSuccess(false);
     };
 
     return (
@@ -237,12 +262,12 @@ function Login() {
                             </motion.div>
                         </form>
 
-                        {/* Enlace discreto para crear cuenta */}
+                        {/* Enlaces de navegación */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 0.65 }}
-                            className="mt-5 text-center"
+                            className="mt-5 text-center space-y-3"
                         >
                             <p className="text-sm text-gray-500 dark:text-gray-400">
                                 ¿No tienes cuenta?{' '}
@@ -254,6 +279,13 @@ function Login() {
                                     Crear cuenta
                                 </button>
                             </p>
+                            <button
+                                type="button"
+                                onClick={() => setModo('recuperar')}
+                                className="text-xs text-blue-600 font-black hover:underline opacity-80"
+                            >
+                                ¿Olvidaste tu contraseña?
+                            </button>
                         </motion.div>
 
                         {/* Footer */}
@@ -438,6 +470,98 @@ function Login() {
                                 </motion.form>
                             )}
                         </AnimatePresence>
+                    </motion.div>
+                )}
+
+                {/* ── FORMULARIO DE RECUPERACIÓN ──────────────────────────── */}
+                {modo === 'recuperar' && (
+                    <motion.div
+                        key="recuperar"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.4 }}
+                        className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 overflow-hidden relative"
+                    >
+                        <div className="text-center mb-8">
+                            <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 tracking-tight">
+                                Recuperar cuenta
+                            </h2>
+                            <p className="text-gray-500 dark:text-gray-400 mt-2 font-medium text-sm">
+                                Ingresa tu email para recibir un enlace de recuperación.
+                            </p>
+                        </div>
+
+                        {recSuccess ? (
+                            <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="text-center py-4"
+                            >
+                                <div className="flex justify-center mb-4">
+                                    <div className="p-3 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-full">
+                                        <CheckCircle2 size={32} />
+                                    </div>
+                                </div>
+                                <p className="text-gray-700 dark:text-gray-200 font-bold mb-6">
+                                    Si el email está registrado, recibirás un enlace en breve. Revisa tu bandeja de entrada.
+                                </p>
+                                <button
+                                    onClick={volverAlLogin}
+                                    className="text-blue-600 font-black hover:underline"
+                                >
+                                    Volver al Login
+                                </button>
+                            </motion.div>
+                        ) : (
+                            <form onSubmit={handleRecuperar} className="space-y-6">
+                                {recError && (
+                                    <p className="text-red-500 text-sm font-bold flex items-center gap-2">
+                                        <AlertTriangle size={16} />
+                                        {recError}
+                                    </p>
+                                )}
+
+                                <div>
+                                    <label htmlFor="rec-email" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">
+                                        Email Registrado
+                                    </label>
+                                    <input
+                                        type="email"
+                                        id="rec-email"
+                                        value={recEmail}
+                                        onChange={(e) => setRecEmail(e.target.value)}
+                                        required
+                                        className={inputClasses(!!recError)}
+                                        placeholder="tu-email@ejemplo.com"
+                                    />
+                                </div>
+
+                                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                                    <button
+                                        type="submit"
+                                        disabled={recLoading}
+                                        className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${
+                                            recLoading
+                                                ? 'bg-gray-400'
+                                                : 'bg-blue-600 hover:bg-blue-700'
+                                        }`}
+                                    >
+                                        {recLoading ? 'Enviando...' : 'ENVIAR ENLACE'}
+                                    </button>
+                                </motion.div>
+
+                                <div className="text-center">
+                                    <button
+                                        type="button"
+                                        onClick={volverAlLogin}
+                                        className="text-sm text-gray-500 font-bold hover:text-gray-700 dark:hover:text-gray-300"
+                                    >
+                                        Volver al Login
+                                    </button>
+                                </div>
+                            </form>
+                        )}
                     </motion.div>
                 )}
 

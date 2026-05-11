@@ -14,6 +14,7 @@ import Platos from './pages/Platos'
 import Productos from './pages/Productos'
 import Rendimientos from './pages/Rendimientos'
 import VerificarEmail from './pages/VerificarEmail'
+import ResetearPassword from './pages/ResetearPassword'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -37,8 +38,9 @@ function App() {
               >
                 <Routes location={location} key={location.pathname}>
                   <Route path="/login" element={<Login />} />
-                  {/* Ruta pública para verificación de email — sin ProtectedRoute */}
+                  {/* Rutas públicas para verificación y reset de contraseña */}
                   <Route path="/verificar-email" element={<VerificarEmail />} />
+                  <Route path="/resetear-password" element={<ResetearPassword />} />
                   <Route
                     path="/"
                     element={
