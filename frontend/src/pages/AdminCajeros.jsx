@@ -1,16 +1,16 @@
 import {
     ChevronDown,
     ChevronRight,
+    Edit3,
     Info,
     Layers,
     Lock,
     Mail,
     Monitor,
+    Trash2,
     User,
     UserPlus,
-    X,
-    Edit3,
-    Trash2
+    X
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -168,7 +168,7 @@ export default function AdminCajeros() {
             </div>
 
             {/* Managers Table */}
-            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-[2rem]">
+            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-4xl">
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>

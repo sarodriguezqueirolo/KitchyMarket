@@ -88,7 +88,7 @@ function Productos() {
                     <div className="h-12 w-48 bg-gray-200 dark:bg-gray-700 rounded-2xl"></div>
                     <div className="h-12 w-32 bg-gray-200 dark:bg-gray-700 rounded-2xl"></div>
                 </div>
-                <div className="h-64 w-full bg-gray-100 dark:bg-gray-800 rounded-[2rem] animate-pulse"></div>
+                <div className="h-64 w-full bg-gray-100 dark:bg-gray-800 rounded-4xl animate-pulse"></div>
             </div>
         )
     }
@@ -124,7 +124,7 @@ function Productos() {
 
             {/* Filters Bar */}
 
-            <AnimatedCard className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-6 relative z-[60]">
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-6 relative z-60">
                 <div className="flex items-center gap-2">
                     <Filter size={18} className="text-gray-400" />
                     <span className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Filtrar por:</span>
@@ -182,9 +182,9 @@ function Productos() {
 
             {/* Product Form */}
             {showForm && (
-                <AnimatedCard 
+                <AnimatedCard
                     id="producto-form"
-                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
                 >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <Package size={120} />
@@ -316,7 +316,7 @@ function Productos() {
             )}
 
             {/* Products Table */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+            <AnimatedCard className="bg-white dark:bg-gray-800 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead>
@@ -335,7 +335,7 @@ function Productos() {
                                 const status = getProductoStatus(producto)
                                 const firstActiveIndex = productos.findIndex(p => p.esta_activo)
                                 const firstInactiveIndex = productos.findIndex(p => !p.esta_activo)
-                                
+
                                 return (
                                     <AnimatedHoverRow
                                         key={producto.id}

@@ -150,7 +150,7 @@ function Ordenes() {
             {showForm && (
                 <AnimatedCard
                     id="orden-form"
-                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-indigo-100 dark:border-indigo-900/30 relative overflow-hidden"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-xl border border-indigo-100 dark:border-indigo-900/30 relative overflow-hidden"
                 >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <ShoppingCart size={120} className="text-indigo-600" />
@@ -203,7 +203,7 @@ function Ordenes() {
                             ))}
                         </div>
 
-                        <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-[2rem] border border-indigo-100 dark:border-indigo-800/30">
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-4xl border border-indigo-100 dark:border-indigo-800/30">
                             <div className="flex items-center gap-6">
                                 <div className="text-center md:text-left">
                                     <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Items Totales</p>
@@ -249,7 +249,7 @@ function Ordenes() {
 
 
             {/* Barra de Filtros y Acciones */}
-            <AnimatedCard className="p-4 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 mb-8 flex flex-wrap items-center gap-6 bg-white dark:bg-gray-800 relative z-[60]">
+            <AnimatedCard className="p-4 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-700 mb-8 flex flex-wrap items-center gap-6 bg-white dark:bg-gray-800 relative z-60">
                 <div className="flex items-center gap-2 ml-2">
                     <Filter size={18} className="text-indigo-600" />
                     <span className="text-xs font-black text-gray-400 uppercase tracking-widest">Filtros</span>
@@ -303,7 +303,7 @@ function Ordenes() {
                     </div>
                 )}
 
-                <div className="flex-[2] min-w-[300px]">
+                <div className="flex-2 min-w-[300px]">
                     <DateRangeFilter
                         inicio={filterDates.inicio}
                         fin={filterDates.fin}
@@ -333,7 +333,7 @@ function Ordenes() {
             </AnimatedCard>
 
             {/* Tabla de Órdenes */}
-            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-[2rem]">
+            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-4xl">
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>

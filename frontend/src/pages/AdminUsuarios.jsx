@@ -1,28 +1,28 @@
-import { useState, useEffect, Fragment } from 'react';
 import {
-    Users,
-    UserPlus,
-    Shield,
-    User,
-    Power,
-    ChevronRight,
     ChevronDown,
-    Mail,
-    Lock,
+    ChevronRight,
     CreditCard,
-    X,
-    UserCheck,
-    UserX,
-    Layers,
     Edit3,
-    Trash2
+    Layers,
+    Lock,
+    Mail,
+    Power,
+    Shield,
+    Trash2,
+    User,
+    UserCheck,
+    UserPlus,
+    Users,
+    UserX,
+    X
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminService } from '../services/api';
-import { AnimatedCard, AnimatedTableBody, AnimatedHoverRow } from '../components/AnimatedWrapper';
 import AlertModal from '../components/AlertModal';
+import { AnimatedCard, AnimatedHoverRow, AnimatedTableBody } from '../components/AnimatedWrapper';
 import PremiumSelect from '../components/PremiumSelect';
+import { useAuth } from '../context/AuthContext';
+import { adminCajerosService, adminService } from '../services/api';
 
 const getRolBadgeClass = (rol) => {
     if (rol === 'admin') return 'bg-purple-50 text-purple-600 border border-purple-100';
@@ -64,6 +64,7 @@ export default function AdminUsuarios() {
 
     // ── Estado del AlertModal de confirmación de eliminación ──────────────────
     const [managerAEliminar, setManagerAEliminar] = useState(null);
+    const [cajeroHuerfanoAEliminar, setCajeroHuerfanoAEliminar] = useState(null);
 
     useEffect(() => {
         if (!token) {
@@ -189,7 +190,7 @@ export default function AdminUsuarios() {
             </div>
 
             {/* User Tree Table */}
-            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-[2rem]">
+            <AnimatedCard className="overflow-hidden border border-gray-100 dark:border-gray-700 shadow-sm bg-white dark:bg-gray-800 rounded-4xl">
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
@@ -336,6 +337,17 @@ export default function AdminUsuarios() {
                                                         >
                                                             <Power size={14} />
                                                         </button>
+
+                                                        {/* Botón eliminar solo para cajeros huérfanos */}
+                                                        {isOrphan && (
+                                                            <button
+                                                                onClick={() => setCajeroHuerfanoAEliminar(cajero)}
+                                                                className="p-1.5 rounded-lg bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition-all"
+                                                                title="Eliminar cajero huérfano"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </AnimatedHoverRow>
@@ -533,6 +545,26 @@ export default function AdminUsuarios() {
                         setError(err.response?.data?.detail || 'Error al eliminar manager');
                     } finally {
                         setManagerAEliminar(null);
+                    }
+                }}
+            />
+
+            {/* ── ALERTMODAL CONFIRMACIÓN ELIMINAR CAJERO HUÉRFANO ────────────────── */}
+            <AlertModal
+                isOpen={!!cajeroHuerfanoAEliminar}
+                onClose={() => setCajeroHuerfanoAEliminar(null)}
+                title="Eliminar Cajero Huérfano"
+                message={`¿Estás seguro de eliminar permanentemente al cajero ${cajeroHuerfanoAEliminar?.email}? Este cajero no tiene manager asignado. Esta acción no se puede deshacer.`}
+                confirmText="SÍ, ELIMINAR"
+                type="error"
+                onConfirm={async () => {
+                    try {
+                        await adminCajerosService.eliminarCajeroDirecto(cajeroHuerfanoAEliminar.id);
+                        fetchData();
+                    } catch (err) {
+                        setError(err.response?.data?.detail || 'Error al eliminar cajero');
+                    } finally {
+                        setCajeroHuerfanoAEliminar(null);
                     }
                 }}
             />

@@ -149,7 +149,9 @@ export const adminCajerosService = {
     editarCajero: (managerId, cajeroId, data) =>
         api.patch(`/admin/cajeros/managers/${managerId}/cajeros/${cajeroId}`, data),
     eliminarCajero: (managerId, cajeroId) =>
-        api.delete(`/admin/cajeros/managers/${managerId}/cajeros/${cajeroId}`)
+        api.delete(`/admin/cajeros/managers/${managerId}/cajeros/${cajeroId}`),
+    eliminarCajeroDirecto: (cajeroId) =>
+        api.delete(`/admin/cajeros/cajeros/${cajeroId}`),
 }
 
 export const managerService = {

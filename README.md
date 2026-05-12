@@ -33,6 +33,9 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Listado Jerárquico** — Vista de árbol mostrando managers con sus cajeros indentados.
 - **Grupos de Stock** — Organización de productos y platos en grupos personalizados. Límites según plan (básico: 1, profesional: 2, enterprise: 5). Los managers pueden crear, editar y eliminar sus grupos.
 - **Configuración de Alertas por Manager** — Cada manager configura sus propias alertas de stock (email/WhatsApp) y filtra por grupo de stock específico.
+- **Autoregistro de Managers** — Flujo completo de creación de cuenta para managers con verificación obligatoria por email (token JWT de 30 min).
+- **Recuperación de Contraseña** — Sistema seguro de reseteo de contraseña por email mediante tokens JWT de un solo uso con expiración.
+- **Borrado Total de Managers** — Lógica de eliminación en cascada manual que garantiza la integridad referencial borrando jerárquicamente cajeros, platos, productos y rendimientos vinculados.
 - **Calidad de Código y A11y** — Refactorización para estándares de accesibilidad (W3C), tipado moderno en backend con `Annotated` y eliminación de código duplicado en frontend.
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 
@@ -104,7 +107,7 @@ docker compose up --build
 inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
-│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas
+│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas, Login, ResetearPassword
 │       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal, TutorialOverlay
 │       ├── hooks/     # Hooks personalizados (usePlatos, useOrdenesForm, etc.)
 │       ├── utils/     # conversiones, cálculos, exportación xlsx
@@ -135,8 +138,9 @@ inventario-restaurante/
 | `TutorialOverlay.jsx` | Capa visual del tutorial con resaltado SVG `even-odd` y popovers móviles |
 | `TutorialContext.jsx` | Motor de estados del tutorial y lógica de navegación guiada |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
-| `api.js` | Servicios centralizados (`adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`, `rendimientosService`) |
+| `api.js` | Servicios centralizados (`authService`, `adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`, `rendimientosService`) |
 | `Rendimientos.jsx` | Gestión de merma, definición de rendimientos y procesamiento de stock bruto a trabajado |
+| `ResetearPassword.jsx` | Página de recuperación de contraseña con validación de token y éxito animado |
 | `Modal.jsx` | Componente de diálogo premium reutilizable para formularios y acciones de procesamiento |
 | **Accesibilidad** | Formatos de formulario con etiquetas vinculadas y navegación mejorada |
 
@@ -151,7 +155,8 @@ inventario-restaurante/
 | GET | `/admin/cajeros/managers/{id}/cajeros` | Lista de cajeros de un manager específico |
 | POST | `/admin/cajeros` | Crear cajero (requiere manager_id, valida límite) |
 | PATCH | `/admin/cajeros/managers/{m_id}/cajeros/{c_id}` | Editar perfil de cajero (admin) |
-| DELETE | `/admin/cajeros/managers/{m_id}/cajeros/{c_id}` | Eliminar cajero físicamente (admin) |
+| DELETE | `/admin/cajeros/managers/{m_id}/cajeros/{c_id}` | Eliminar cajero vinculado a manager |
+| DELETE | `/admin/cajeros/cajeros/{c_id}` | Eliminar cajero directamente (útil para huérfanos) |
 
 ### Manager Cajeros
 | Método | Endpoint | Descripción |
@@ -163,13 +168,24 @@ inventario-restaurante/
 ### Admin Usuarios
 | Método | Endpoint | Descripción |
 |--------|---------|-----------|
-| POST | `/admin/usuarios` | Crear manager |
+| POST | `/admin/usuarios` | Crear manager (admin) |
+| PATCH | `/admin/usuarios/{id}` | Editar datos de manager (email/password) |
+| DELETE | `/admin/usuarios/{id}` | Borrado total en cascada de manager y dependencias |
 | PATCH | `/admin/usuarios/{id}/plan` | Asignar plan a manager |
 | GET | `/admin/usuarios` | Listar todos los usuarios |
 | GET | `/admin/usuarios/planes` | Listar todos los planos disponibles |
 | PATCH | `/admin/usuarios/{id}/desactivar` | Desactivar usuario |
 | PATCH | `/admin/usuarios/{id}/activar` | Activar usuario |
 | GET | `/admin/usuarios/arbol` | Listado jerárquico (manager → cajeros) |
+
+### Autenticación y Cuentas
+| Método | Endpoint | Descripción |
+|--------|---------|-----------|
+| POST | `/auth/login` | Inicio de sesión y obtención de JWT |
+| POST | `/auth/registro` | Autoregistro de manager (envía email de verificación) |
+| GET | `/auth/verificar-email` | Valida token de registro y activa cuenta |
+| POST | `/auth/recuperar-password` | Inicia flujo de recuperación (envía email) |
+| POST | `/auth/reset-password` | Valida token de recuperación y cambia contraseña |
 
 ### Platos
 | Método | Endpoint | Descripción |
@@ -263,6 +279,9 @@ SMTP_PORT=587
 SMTP_USER=tu-email@gmail.com
 SMTP_PASS=tu-contraseña-app
 ALERTS_RECIPIENT=destinatario@ejemplo.com
+
+# Frontend URL (para links en emails)
+FRONTEND_URL=http://localhost:5173
 ```
 
 ---

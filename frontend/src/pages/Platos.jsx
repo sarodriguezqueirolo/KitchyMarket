@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import {
     AlertTriangle,
     ArrowRight,
@@ -16,7 +17,6 @@ import {
     XCircle
 } from 'lucide-react';
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import AlertModal from '../components/AlertModal';
 import { AnimatedCard, AnimatedList } from '../components/AnimatedWrapper';
 import NumericNumpad from '../components/NumericNumpad';
@@ -31,7 +31,7 @@ import { UNIDADES, getConversionHint as _getConversionHint } from '../utils/conv
 
 // Componente Skeleton para carga premium
 const SkeletonCard = () => (
-    <div className="bg-white dark:bg-gray-800 rounded-[2rem] p-8 shadow-sm border border-gray-100 dark:border-gray-700 animate-pulse">
+    <div className="bg-white dark:bg-gray-800 rounded-4xl p-8 shadow-sm border border-gray-100 dark:border-gray-700 animate-pulse">
         <div className="flex justify-between items-start mb-6">
             <div className="space-y-3 flex-1">
                 <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-lg w-3/4"></div>
@@ -66,15 +66,11 @@ function Platos() {
         handleEliminar,
         handleReactivar,
         handleRemoverDeVista,
-        actualizarPlatoLocal,
-        agregarPlatoLocal,
         managers,
         selectedManager,
         setSelectedManager,
         selectedGrupo,
         setSelectedGrupo,
-        loadingManagers,
-        handleEliminarFisico,
         error: errorGeneral,
         setError: setErrorGeneral
     } = usePlatos()
@@ -144,7 +140,7 @@ function Platos() {
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Consulta nuestra oferta gastronómica y detalles de platos</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 relative z-[60]">
+                <div className="flex flex-wrap items-center gap-4 relative z-60">
                     {user?.rol === 'admin' && (
                         <PremiumSelect
                             value={selectedManager}
@@ -158,7 +154,7 @@ function Platos() {
                             className="min-w-[200px]"
                         />
                     )}
-                    
+
                     <AnimatePresence>
                         {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
                             <motion.div
@@ -203,9 +199,9 @@ function Platos() {
 
             {/* Formulario */}
             {showForm && (
-                <AnimatedCard 
+                <AnimatedCard
                     id="plato-form"
-                    className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
+                    className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-xl border border-blue-100 dark:border-blue-900/30 relative overflow-hidden"
                 >
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <ChefHat size={120} />
@@ -258,7 +254,7 @@ function Platos() {
                             </div>
                         </div>
 
-                        <div className="bg-gray-50 dark:bg-gray-700/30 p-8 rounded-[2rem] border border-gray-100 dark:border-gray-700">
+                        <div className="bg-gray-50 dark:bg-gray-700/30 p-8 rounded-4xl border border-gray-100 dark:border-gray-700">
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center gap-2">
                                     <Info size={16} className="text-blue-500" />

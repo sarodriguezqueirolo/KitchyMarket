@@ -27,7 +27,7 @@ import { adminService, ordenesService } from '../services/api';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
     <AnimatedCard className="p-8 flex items-center gap-6 relative overflow-hidden group">
-        <div className={`p-5 rounded-[2rem] transition-transform group-hover:scale-110 duration-500 ${colorClass}`}>
+        <div className={`p-5 rounded-4xl transition-transform group-hover:scale-110 duration-500 ${colorClass}`}>
             <Icon size={28} />
         </div>
         <div className="space-y-1">

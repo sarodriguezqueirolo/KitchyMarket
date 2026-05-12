@@ -78,7 +78,7 @@ function ManagerAlertas() {
             </div>
 
             {/* Email */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-xl">
                         <Mail className="text-blue-600" size={22} />
@@ -111,7 +111,7 @@ function ManagerAlertas() {
             </AnimatedCard>
 
             {/* WhatsApp */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded-xl">
                         <MessageCircle className="text-green-600" size={22} />
@@ -160,7 +160,7 @@ function ManagerAlertas() {
             </AnimatedCard>
 
             {/* Grupo de Stock */}
-            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
+            <AnimatedCard className="bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-6">
                 <h2 className="text-lg font-black text-gray-900 dark:text-gray-100">Filtrar alertas por grupo</h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                     Si seleccionas un grupo, solo recibirás alertas de los productos de ese grupo. Sin selección recibes alertas de todos tus productos.

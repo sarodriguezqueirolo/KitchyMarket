@@ -34,6 +34,11 @@ Se ha implementado un sistema de seguridad basado en tokens para proteger la int
 5.  **Expiración y Cierre**:
     - Si el token expira o es inválido, el backend responde con un error `401 Unauthorized`.
     - El interceptor del frontend detecta este error, limpia el `localStorage` y redirige al usuario a la página de `/login`.
+6.  **Flujos Especiales de JWT**:
+    - Se utilizan tokens JWT con un claim `type` para diferenciar su propósito:
+        - `type='access'`: Acceso normal a la API.
+        - `type='verification'`: Verificación de email tras registro (expira en 30 min).
+        - `type='password_reset'`: Recuperación de contraseña (expira en 30 min).
 7.  **Inyección de Dependencias Moderna**:
     - El backend utiliza el patrón `Annotated` de Python/FastAPI para inyectar dependencias y tipos de forma segura y legible, facilitando el análisis estático y evitando advertencias del IDE.
 
@@ -103,6 +108,7 @@ El backend se organiza en una arquitectura modular por componentes de dominio de
 *   **`src/services/scheduler.py`**: Scheduler APScheduler para alertas batch cada 24h.
 *   **`src/services/alerts.py`**: Servicio de envío batch por email (SMTP) y WhatsApp (CallMeBot).
 *   **`src/routers/rendimientos.py`**: Gestión de control de mermas y transformación de stock bruto a trabajado.
+*   **`src/routers/auth.py`**: Endpoints de login, autoregistro, verificación de email y recuperación de contraseña.
 *   **`src/utils/logging.py`**: Configuración de structlog para logging estructurado.
 
 ---
@@ -633,6 +639,7 @@ GET /manager/usuarios/resumen
 Se ha implementado el ciclo de vida completo (CRUD) para cajeros:
 - **Edición**: Permite actualizar email, contraseña, estado de activación y asignación de grupo. El envío de `grupo_id: 0` desde el frontend dispara la lógica para establecer el campo como `NULL` (desasignación).
 - **Eliminación Física**: A diferencia de los productos (soft-delete), los cajeros pueden ser eliminados físicamente de la base de datos tras confirmación en un `AlertModal`.
+- **Eliminación de Huérfanos**: Se ha habilitado un endpoint directo (`/admin/cajeros/cajeros/{id}`) para eliminar cajeros sin manager asignado, permitiendo limpiar el staff "huérfano" desde la vista jerárquica de Admin.
 - **Integridad**: Tanto el Admin como el Manager validan la jurisdicción (solo operan sobre cajeros vinculados a su manager_id).
 ```
 
@@ -729,7 +736,29 @@ eliminarFisico: (id) => api.delete(`/platos/${id}/hard`)
 
 ---
 
-## Sistema de Grupos de Stock
+## Gestión de Borrado de Managers (Cascada Manual)
+
+Debido a que el sistema utiliza `ondelete="SET NULL"` en varias claves foráneas para preservar la integridad histórica (ej: quién creó un producto originalmente), el borrado de un manager requiere un procedimiento manual jerárquico para limpiar dependencias sin violar restricciones de integridad referencial.
+
+### Orden de Ejecución Obligatorio
+
+El endpoint `DELETE /admin/usuarios/{id}` implementa el siguiente orden de borrado:
+
+1.  **PlatoIngrediente**: Registros intermedios que vinculan platos con productos y rendimientos.
+2.  **RendimientoAlimento**: Definiciones de merma y aprovechamiento.
+3.  **Plato**: Menú creado por el manager.
+4.  **Producto**: Inventario bruto.
+5.  **StockGrupo**: Categorías de organización.
+6.  **Cajeros**: Usuarios dependientes del manager.
+7.  **Manager**: Finalmente se elimina el registro del manager en la tabla `usuarios`.
+
+### Preservación de Datos
+- Las **Órdenes** se conservan en la base de datos para auditoría histórica, manteniendo sus relaciones con productos y platos mediante las FKs configuradas para no bloquear el borrado.
+- Los cajeros creados por el manager son eliminados físicamente para evitar usuarios huérfanos sin supervisión.
+
+---
+
+## Gestión de Grupos de Stock
 
 ### Introducción
 

@@ -207,3 +207,30 @@ async def eliminar_cajero_admin(
 
     await db.delete(cajero)
     await db.commit()
+
+
+@router.delete("/cajeros/{cajero_id}",
+               status_code=status.HTTP_204_NO_CONTENT,
+               responses={404: {"description": "Cajero no encontrado"}})
+async def eliminar_cajero_directo(
+    cajero_id: int,
+    db: SessionDep,
+    current_user: AdminDep
+):
+    """
+    Elimina un cajero directamente por su ID sin requerir manager_id.
+    Útil para cajeros huérfanos que no tienen manager asignado.
+    """
+    result = await db.execute(
+        select(Usuario)
+        .where(Usuario.id == cajero_id)
+        .where(Usuario.rol == "cajero")
+    )
+    cajero = result.scalar_one_or_none()
+    if not cajero:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cajero no encontrado"
+        )
+    await db.delete(cajero)
+    await db.commit()
