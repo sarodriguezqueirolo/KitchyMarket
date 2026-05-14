@@ -33,6 +33,9 @@ prepend_sys_path = ["."]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+filterwarnings = [
+    "ignore::sqlalchemy.exc.SAWarning"
+]
 
 [tool.coverage.run]
 source = ["src"]

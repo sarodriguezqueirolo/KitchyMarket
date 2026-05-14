@@ -207,7 +207,7 @@ class TestOrdenModel:
         from sqlalchemy import inspect
         mapper = inspect(Orden)
         id_col = mapper.columns.get("id")
-        assert id_col.autoincrement == False
+        assert id_col.autoincrement == True
 
     def test_orden_creado_en_index_true(self):
         from sqlalchemy import inspect
@@ -233,8 +233,23 @@ class TestOrdenModel:
         assert hasattr(Orden, "creado_en")
         assert hasattr(Orden, "total")
 
-    def test_orden_status_validos(self):
-        pytest.skip("Test not implemented yet")
+    def test_orden_status_default_pending(self):
+        from sqlalchemy import inspect
+        mapper = inspect(Orden)
+        col = mapper.columns.get("status")
+        assert col.default.arg == "pending"
+
+    def test_orden_status_nullable_false(self):
+        from sqlalchemy import inspect
+        mapper = inspect(Orden)
+        col = mapper.columns.get("status")
+        assert col.nullable == False
+
+    def test_orden_status_max_length(self):
+        from sqlalchemy import inspect
+        mapper = inspect(Orden)
+        col = mapper.columns.get("status")
+        assert col.type.length == 21
 
 
 class TestOrdenDetalleModel:

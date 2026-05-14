@@ -27,7 +27,7 @@ class TestHashPassword:
     def test_hash_password_formato_bytes_decode(self, sample_password):
         hashed = hash_password(sample_password)
         assert isinstance(hashed, str)
-        assert hashed.encode("utf-8") is not None
+        assert hashed.encode("utf-8")
 
 
 class TestVerifyPassword:

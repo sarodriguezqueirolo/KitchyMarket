@@ -20,13 +20,14 @@ router = APIRouter(
 )
 
 GRUPO_NO_ENCONTRADO = "Grupo de stock no encontrado"
+SIN_PERMISO = "Sin permiso"
 
 
 @router.get("/", response_model=List[StockGrupoOut])
 async def listar_grupos(db: DbSession, user: CurrentUser, manager_id: Optional[int] = Query(default=None)):
     """Lista los grupos de stock. Manager solo ve los suyos, admin los ve todos."""
     if user.rol not in ("manager", "admin", "cajero"):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_PERMISO)
 
     query = select(StockGrupo)
     if user.rol == "manager":
@@ -43,7 +44,7 @@ async def listar_grupos(db: DbSession, user: CurrentUser, manager_id: Optional[i
 @router.post("/", response_model=StockGrupoOut, status_code=status.HTTP_201_CREATED)
 async def crear_grupo(data: StockGrupoCreate, db: DbSession, user: CurrentUser):
     if user.rol not in ("manager", "admin"):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_PERMISO)
 
     # Validar límite del plan (solo managers)
     if user.rol == "manager":
@@ -76,7 +77,7 @@ async def crear_grupo(data: StockGrupoCreate, db: DbSession, user: CurrentUser):
 async def actualizar_grupo(grupo_id: int, data: StockGrupoUpdate, db: DbSession, user: CurrentUser):
     """Actualiza un grupo de stock."""
     if user.rol not in ("manager", "admin"):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_PERMISO)
 
     resultado = await db.execute(select(StockGrupo).where(StockGrupo.id == grupo_id))
     grupo = resultado.scalar_one_or_none()
@@ -99,7 +100,7 @@ async def actualizar_grupo(grupo_id: int, data: StockGrupoUpdate, db: DbSession,
 async def eliminar_grupo(grupo_id: int, db: DbSession, user: CurrentUser):
     """Elimina un grupo de stock. Los productos quedan con grupo_id = NULL."""
     if user.rol not in ("manager", "admin"):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_PERMISO)
 
     resultado = await db.execute(select(StockGrupo).where(StockGrupo.id == grupo_id))
     grupo = resultado.scalar_one_or_none()

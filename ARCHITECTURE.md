@@ -462,46 +462,45 @@ Esto reduce:
 
 ---
 
-## Quality Assurance
+## Estrategia de Testing y Calidad
 
-### Análisis Estático (SonarQube)
+El proyecto implementa una pirámide de pruebas robusta para asegurar la confiabilidad del sistema ante cambios y refactorizaciones.
 
-El proyecto utiliza **SonarLint** (extensión del IDE) para análisis estático de código:
+### 1. Tests Unitarios (`tests/unit/`)
+Se centran en la lógica pura de negocio, aislada de la base de datos y servicios externos mediante el uso de **Mocks**.
 
-- **Propósito**: Detectar code smells, bugs potenciales, y vulnerabilidades de seguridad.
-- **Integración**: Extensión SonarLint en VS Code / PyCharm.
-- **Usage**: Ejecutar análisis desde el IDE con `Ctrl+Shift+P` → "SonarLint: Analyze"
+*   **Conversiones y Normalización**: Validación exhaustiva de redondeos (`half-up`) y transformaciones entre unidades métricas compatibles.
+*   **Gestión de Rendimientos**: Pruebas de los algoritmos de cálculo de merma y la lógica inversa para la reposición de stock bruto (modos `reconvertir` vs `reponer`).
+*   **Lógica de Alertas**: Verificación de la configuración dinámica de notificaciones. Asegura que los managers reciban alertas solo por los canales activos y con sus credenciales específicas.
+*   **Modelos y Schemas**: Validación de las restricciones de Pydantic y comportamientos por defecto de los modelos SQLAlchemy.
 
-### Mutation Testing (mutmut)
+### 2. Tests de Integración (`tests/integration/`)
+Validan la interacción entre múltiples componentes, incluyendo la base de datos real (PostgreSQL en contenedor de test) y el sistema de autenticación.
 
-Se utiliza **mutmut** para validar la robustez de los tests unitarios:
+*   **Seguridad y Aislamiento (RBAC)**: Verificación de que los usuarios solo puedan acceder y modificar recursos que les pertenecen. Pruebas de intentos de acceso cruzado (un manager intentando operar sobre productos de otro) devolviendo `403 Forbidden`.
+*   **Flujos de Negocio**: Simulación de ciclos completos, desde el registro de un manager, creación de inventario, procesamiento de rendimientos hasta la venta y reversión de stock.
+*   **Ciclo de Autenticación**: Validación de tokens JWT, flujos de verificación de email y recuperación de contraseña con tokens de un solo uso.
+*   **Integridad Referencial**: Pruebas de borrado en cascada y preservación de datos históricos.
 
-```bash
-# Ejecutar desde el contenedor
-docker compose exec app uv run mutmut run
-```
+### 3. Herramientas de Calidad
 
-**Configuración** (`.mutmut`):
-```ini
-[mutmut]
-backup = false
-test_command = "python3 -m pytest tests/unit -v --tb=short"
-disable_mutation_types = string
-global = true
-```
+| Herramienta | Función | Implementación |
+|-------------|---------|----------------|
+| **Pytest** | Framework de ejecución | Soporte para tests asíncronos (`pytest-asyncio`) |
+| **SonarLint** | Análisis Estático | Integración en IDE para detección temprana de code smells y vulnerabilidades |
+| **structlog** | Logging | Trazabilidad estructurada para debugging rápido en entornos de test y prod |
 
-**Interpretación de resultados**:
-- 🎉 **Killed**: Mutante detectado por tests (bueno)
-- 🙂 **Survived**: Mutante no detectado (Tests insuficientes)
-- ⏰ **Timeout**: Tests muy lentos
-- 🔇 **Untested**: Código no cubierto
+### 4. Cobertura por Archivo de Test
 
-### Archivos de Test
-
-| Directorio | Propósito |
-|----------|----------|
-| `tests/unit/` | Tests unitarios (sin dependencias externas) |
-| `tests/integration/` | Tests de integración (con BD real, incluye test_usuarios.py) |
+| Archivo | Nivel | Foco Principal |
+|---------|-------|----------------|
+| `test_conversiones.py` | Unit | Matemática de unidades y precisión decimal |
+| `test_rendimientos.py` | Unit | Lógica de mermas y modos de eliminación |
+| `test_alerts.py` | Unit | Configuración de notificaciones Manager/Global |
+| `test_rendimiento.py` | Integration | Endpoints de rendimientos y seguridad RBAC |
+| `test_auth_flows.py` | Integration | JWT, Registro, Verificación de Email, Password Reset |
+| `test_usuarios.py` | Integration | Límites de planes, jerarquía Manager/Cajero |
+| `test_productos.py` | Integration | CRUD de inventario y stock crítico |
 
 ---
 

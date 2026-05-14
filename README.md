@@ -224,36 +224,35 @@ inventario-restaurante/
 
 ## 🧪 Tests
 
+El sistema cuenta con una suite completa de tests automatizados que garantizan la integridad de la lógica de negocio y la seguridad de los endpoints.
+
 ### Pytest
 
 ```bash
-# Tests unitarios
+# Tests unitarios (Lógica, Conversiones, Alertas)
 docker compose exec app uv run python -m pytest tests/unit -v
 
-# Tests de integración
+# Tests de integración (Flujos de API, Seguridad, Base de Datos)
 docker compose exec app uv run python -m pytest tests/integration -v
 
 # Todos los tests
 docker compose exec app uv run python -m pytest tests/ -v
 ```
 
-### Mutation Testing (mutmut)
+#### Cobertura Destacada
+- **Unitarios**:
+  - `test_conversiones.py`: Normalización de cantidades y conversión entre unidades (kg, g, l, ml).
+  - `test_rendimientos.py`: Lógica de cálculo de mermas y modos de reposición (reconvertir/reponer).
+  - `test_alerts.py`: Configuración dinámica de canales de notificación (Email/WhatsApp) por manager.
+  - `test_stock.py`: Validaciones de umbrales críticos.
+- **Integración**:
+  - `test_rendimiento.py`: Validación de permisos (403 si un manager accede a productos ajenos) y flujo completo de procesamiento de stock.
+  - `test_auth_flows.py`: Ciclo de vida de tokens JWT, registro y recuperación de contraseña.
+  - `test_usuarios.py`: Gestión jerárquica y límites de planes.
 
-Mutation testing para validar la robustez de los tests unitarios. Se ejecuta desde el contenedor para evitar conflictos de versiones.
+### SonarQube (Static Analysis)
 
-```bash
-# Instalar mutmut en el contenedor (una sola vez)
-docker compose exec app uv pip install mutmut
-
-# Ejecutar mutation testing
-docker compose exec app uv run mutmut run
-```
-
-**Configuración**: `.mutmut` (strings deshabilitados para evitar ruido)
-
-### SonarQube (IDE)
-
-Análisis estático de código desde el IDE (extensión SonarLint).
+Análisis continuo mediante SonarLint para detectar code smells, vulnerabilidades y mantener la deuda técnica bajo control.
 
 ---
 

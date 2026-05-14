@@ -10,7 +10,7 @@ async def test_listar_productos_no_autorizado(client):
 @pytest.mark.asyncio
 async def test_listar_productos_autorizado(client, db_session, auth_headers):
     """Verifica acceso con token usando el fixture auth_headers."""
-    prod = Producto(nombre="Café", cantidad=10.0, unidad="kg", costo_unitario=5.0)
+    prod = Producto(nombre="Café", cantidad=10.0, unidad="kg", costo_unitario=5.0, reposicion=0.0)
     db_session.add(prod)
     await db_session.commit()
 

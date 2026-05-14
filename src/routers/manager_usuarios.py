@@ -9,6 +9,8 @@ from src.db.connection import require_rol
 from src.services.auth import hash_password
 from src.services.usuarios import puede_crear_cajero, get_cajero_resumen
 
+CAJERO_NO_ENCONTRADO="Cajero no encontrado"
+
 router = APIRouter(
     prefix="/manager/usuarios",
     tags=["Manager - Usuarios"]
@@ -97,7 +99,7 @@ async def mi_plan(
 
 @router.patch("/{cajero_id}", 
               response_model=UsuarioOut,
-              responses={404: {"description": "Cajero no encontrado"}})
+              responses={404: {"description": CAJERO_NO_ENCONTRADO}})
 async def toggle_activo(
     cajero_id: int,
     data: UsuarioUpdateActivo,
@@ -112,7 +114,7 @@ async def toggle_activo(
     )
     cajero = result.scalar_one_or_none()
     if not cajero:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CAJERO_NO_ENCONTRADO)
 
     cajero.esta_activo = data.esta_activo
     await db.commit()
@@ -130,7 +132,7 @@ async def cajeros_resumen(
 
 @router.patch("/{cajero_id}/editar",
               response_model=CajeroOut,
-              responses={404: {"description": "Cajero no encontrado"}})
+              responses={404: {"description": CAJERO_NO_ENCONTRADO}})
 async def editar_cajero(
     cajero_id: int,
     data: CajeroUpdate,
@@ -146,7 +148,7 @@ async def editar_cajero(
     )
     cajero = result.scalar_one_or_none()
     if not cajero:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CAJERO_NO_ENCONTRADO)
 
     if data.email is not None:
         res = await db.execute(
@@ -176,7 +178,7 @@ async def editar_cajero(
 
 @router.delete("/{cajero_id}",
                status_code=status.HTTP_204_NO_CONTENT,
-               responses={404: {"description": "Cajero no encontrado"}})
+               responses={404: {"description": CAJERO_NO_ENCONTRADO}})
 async def eliminar_cajero(
     cajero_id: int,
     db: SessionDep,
@@ -191,7 +193,7 @@ async def eliminar_cajero(
     )
     cajero = result.scalar_one_or_none()
     if not cajero:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cajero no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CAJERO_NO_ENCONTRADO)
 
     await db.delete(cajero)
     await db.commit()

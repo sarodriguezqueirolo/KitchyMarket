@@ -74,7 +74,7 @@ class TestVerificarAlertaStock:
         db = AsyncMock()
         await StockService.verificar_alerta_stock(db, producto)
         assert producto.ultima_alerta is not None
-        db.commit.assert_called_once()
+        db.flush.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_stock_bajo_cooldown_activo(self):
@@ -91,4 +91,13 @@ class TestVerificarAlertaStock:
         db = AsyncMock()
         await StockService.verificar_alerta_stock(db, producto)
         assert producto.ultima_alerta is not None
-        db.commit.assert_called_once()
+        db.flush.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_stock_igual_al_minimo(self):
+        """Stock == reposicion debe disparar alerta (o no, según tu lógica)"""
+        producto = MockProducto(cantidad=5.0, reposicion=5.0, ultima_alerta=None)
+        db = AsyncMock()
+        await StockService.verificar_alerta_stock(db, producto)
+        assert producto.ultima_alerta is not None
+        db.flush.assert_called_once()

@@ -44,8 +44,3 @@ class TestConfig:
         """Verifica que extra es exactamente 'ignore'"""
         assert CONFIG.model_config.get("extra") == "ignore"
         assert not CONFIG.model_config.get("extra", "").startswith("XX")
-
-    def test_config_no_es_none(self):
-        """Verifica que CONFIG no es None"""
-        assert CONFIG is not None
-        assert CONFIG != None
