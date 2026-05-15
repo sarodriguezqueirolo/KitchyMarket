@@ -1,12 +1,12 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import logoMolesto from '../assets/logo_molesto_dark.png';
+import { AnimatePresence, motion } from 'framer-motion';
 import PropTypes from 'prop-types';
+import logoMolesto from '../assets/logo_molesto_dark.png';
 
 const AlertModal = ({ isOpen, onClose, title, message, onConfirm, confirmText = 'CONTINUAR', type = 'warning' }) => {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[11000] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-11000 flex items-center justify-center p-4">
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}

@@ -134,7 +134,7 @@ export default function ResetearPassword() {
 
                             <form onSubmit={handleSubmit} className="space-y-5">
                                 <div>
-                                    <label htmlFor="reset-password" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1">
+                                    <label htmlFor="reset-password" className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1">
                                         <Lock size={10} /> Nueva Contraseña
                                     </label>
                                     <input
@@ -150,7 +150,7 @@ export default function ResetearPassword() {
                                 </div>
 
                                 <div>
-                                    <label htmlFor="reset-confirm" className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1">
+                                    <label htmlFor="reset-confirm" className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 ml-1 flex items-center gap-1">
                                         <Lock size={10} /> Confirmar Contraseña
                                     </label>
                                     <input

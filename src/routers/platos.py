@@ -23,8 +23,8 @@ router = APIRouter(
 async def listar_platos(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)],
-    manager_id: Optional[int] = Query(default=None),
-    grupo_id: Optional[int] = Query(default=None)
+    manager_id: Annotated[Optional[int], Query()] = None,
+    grupo_id: Annotated[Optional[int], Query()] = None,
 ):
     """Retorna todos los platos con su receta completa."""
     query = select(Plato).options(

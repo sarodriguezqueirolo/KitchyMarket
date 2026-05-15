@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from fastapi import HTTPException
-from src.services.usuarios import validar_usuario_activo
+from src.services.usuarios import validar_usuario_activo, puede_crear_cajero
 
 # ---- Helper: crea un usuario falso ----
 def make_user(esta_activo=True, rol="manager", manager_id=None):
@@ -10,6 +10,19 @@ def make_user(esta_activo=True, rol="manager", manager_id=None):
     u.rol = rol
     u.manager_id = manager_id
     return u
+
+def make_manager(plan=None):
+    m = MagicMock()
+    m.rol = "manager"
+    m.esta_activo = True
+    m.plan = plan
+    m.id = 1
+    return m
+
+def make_plan(max_cajeros=2):
+    p = MagicMock()
+    p.max_cajeros = max_cajeros
+    return p
 
 # ---- Tests ----
 
@@ -71,3 +84,45 @@ async def test_reactivacion_correcta():
     user = make_user(esta_activo=True, rol="manager")
     db = AsyncMock()
     await validar_usuario_activo(user, db)  # No debe lanzar nada
+
+@pytest.mark.asyncio
+async def test_manager_free_puede_crear_cajero():
+    manager = make_manager(plan=None)
+    db = AsyncMock()
+    result = MagicMock()
+    result.scalar_one.return_value = manager
+    db.execute.return_value = result
+
+    with pytest.raises(HTTPException) as exc:
+        await puede_crear_cajero(manager, db)  # No debe lanzar nada
+    assert exc.value.status_code == 403
+    assert "plan" in exc.value.detail.lower()
+
+@pytest.mark.asyncio
+async def test_manager_con_limite_excedido_no_puede_crear():
+    plan = make_plan(max_cajeros=2)
+    manager = make_manager(plan=plan)
+    db = AsyncMock()
+    result = MagicMock()
+    result.scalar_one.return_value = manager
+    result2 = MagicMock()
+    result2.scalar.return_value = 2
+    db.execute.side_effect = [result, result2]
+    with pytest.raises(HTTPException) as exc:
+        await puede_crear_cajero(manager, db)  # No debe lanzar nada
+    assert exc.value.status_code == 403
+    assert "límite" in exc.value.detail.lower()
+
+@pytest.mark.asyncio
+async def test_manager_puede_crear_otro_cajero_si_no_alcanzo_el_limite():
+    plan = make_plan(max_cajeros=2)
+    manager = make_manager(plan=plan)
+    db = AsyncMock()
+    result = MagicMock()
+    result.scalar_one.return_value = manager
+    result2 = MagicMock()
+    result2.scalar.return_value = 1
+    db.execute.side_effect = [result, result2]
+    resultado = await puede_crear_cajero(manager, db)
+    assert resultado is True
+    

@@ -33,8 +33,8 @@ router = APIRouter(
 async def listar_productos(
     db: DbSession, 
     user: CurrentUser,
-    grupo_id: Optional[int] = Query(default=None),
-    manager_id: Optional[int] = Query(default=None)
+    grupo_id: Annotated[Optional[int], Query()] = None,
+    manager_id: Annotated[Optional[int], Query()] = None
 ):
     """Retorna todos los productos del inventario."""
     query = select(Producto).options(selectinload(Producto.grupo))

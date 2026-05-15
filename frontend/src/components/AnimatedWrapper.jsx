@@ -1,4 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import PropTypes from 'prop-types';
 
 const containerVariants = {
     hidden: { opacity: 0, x: -50 },
@@ -114,4 +115,35 @@ export const AnimatedHoverRow = ({ children, className = "", ...props }) => {
             {children}
         </motion.tr>
     );
+};
+
+AnimatedList.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string,
+    keyProp: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+};
+
+AnimatedCard.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string
+};
+
+AnimatedTableBody.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string
+};
+
+AnimatedTableRow.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string
+};
+
+AnimatedHoverWrapper.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string
+};
+
+AnimatedHoverRow.propTypes = {
+    children: PropTypes.node,
+    className: PropTypes.string
 };

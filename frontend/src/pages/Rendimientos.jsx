@@ -153,7 +153,8 @@ const Rendimientos = () => {
             cargarDatos();
             globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'yield-deleted' } }));
         } catch (error) {
-            alert("Error al eliminar");
+            console.error("Error al eliminar", error);
+            alert(error.response?.data?.detail || "Error al eliminar");
         }
     };
 
@@ -338,8 +339,9 @@ const Rendimientos = () => {
                     className="space-y-6"
                 >
                     <div className="space-y-2">
-                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Producto Bruto</label>
+                        <label htmlFor="producto_id" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Producto Bruto</label>
                         <PremiumSelect
+                            inputId="producto_id"
                             value={form.producto_id}
                             onChange={(val) => {
                                 const prod = productos.find(p => p.id === Number.parseInt(val));
@@ -351,8 +353,9 @@ const Rendimientos = () => {
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Negocio / Grupo de Stock</label>
+                        <label htmlFor='grupo_id' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Negocio / Grupo de Stock</label>
                         <PremiumSelect
+                            inputId="grupo_id"
                             value={form.grupo_id}
                             onChange={(val) => setForm({ ...form, grupo_id: val })}
                             options={[
@@ -365,8 +368,9 @@ const Rendimientos = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre Trabajado</label>
+                            <label htmlFor='nombre_trabajado' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Nombre Trabajado</label>
                             <input
+                                id='nombre_trabajado'
                                 type="text"
                                 value={form.nombre_trabajado}
                                 onChange={(e) => setForm({ ...form, nombre_trabajado: e.target.value })}
@@ -376,8 +380,9 @@ const Rendimientos = () => {
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">% Rendimiento (0-1)</label>
+                            <label htmlFor='porcentaje_rendimiento' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">% Rendimiento (0-1)</label>
                             <input
+                                id='porcentaje_rendimiento'
                                 type="number"
                                 step="0.01"
                                 min="0"
@@ -391,8 +396,9 @@ const Rendimientos = () => {
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock de Reposición (Trabajado)</label>
+                        <label htmlFor='reposicion_trabajado' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Stock de Reposición (Trabajado)</label>
                         <input
+                            id='reposicion_trabajado'
                             type="number"
                             value={form.reposicion_trabajado}
                             onChange={(e) => setForm({ ...form, reposicion_trabajado: Number.parseFloat(e.target.value) })}

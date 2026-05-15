@@ -54,7 +54,7 @@ const useOrdenesForm = (platos, cargarDatos) => {
             await ordenesService.crear(payload);
             await cargarDatos();
             resetForm();
-            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'order-created' } }));
+            globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'order-created' } }));
         } catch (error) {
             setError(error.response?.data?.detail || 'Error al procesar la orden');
         }

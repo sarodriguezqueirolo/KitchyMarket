@@ -4,26 +4,26 @@ import { productosService } from '../services/api';
 const useProductoForm = (cargarProductos) => {
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
-    const [form, setForm] = useState({ 
-        nombre: '', 
-        unidad: '', 
-        unidad_preferida: '', 
-        cantidad: 0, 
-        reposicion: 0, 
-        costo_unitario: 0 
+    const [form, setForm] = useState({
+        nombre: '',
+        unidad: '',
+        unidad_preferida: '',
+        cantidad: 0,
+        reposicion: 0,
+        costo_unitario: 0
     });
     const [error, setError] = useState(null);
     const [showZeroStockModal, setShowZeroStockModal] = useState(false);
     const [showZeroCostModal, setShowZeroCostModal] = useState(false);
 
     const resetForm = () => {
-        setForm({ 
-            nombre: '', 
-            unidad: '', 
-            unidad_preferida: '', 
-            cantidad: 0, 
-            reposicion: 0, 
-            costo_unitario: 0 
+        setForm({
+            nombre: '',
+            unidad: '',
+            unidad_preferida: '',
+            cantidad: 0,
+            reposicion: 0,
+            costo_unitario: 0
         });
         setEditingId(null);
         setShowForm(false);
@@ -41,7 +41,7 @@ const useProductoForm = (cargarProductos) => {
             }
             await cargarProductos();
             resetForm();
-            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-created' } }));
+            globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-created' } }));
         } catch (error) {
             console.error('Error al guardar el producto:', error);
             setError(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');

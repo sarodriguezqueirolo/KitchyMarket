@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * NumpadModal: Envoltorio modal para centrar el teclado numérico.
@@ -7,7 +6,7 @@ const NumpadModal = ({ isOpen, onClose, children }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
             {/* Backdrop con Blur */}
             <button
                 type="button"

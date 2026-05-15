@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Check } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown } from 'lucide-react';
 import PropTypes from 'prop-types';
+import { useEffect, useRef, useState } from 'react';
 
 const PremiumSelect = ({
     options,
@@ -35,7 +35,7 @@ const PremiumSelect = ({
     return (
         <div className={`relative ${className}`} ref={containerRef}>
             {label && (
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block flex items-center gap-1">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 flex items-center gap-1">
                     {Icon && <Icon size={10} />}
                     {label}
                 </label>
@@ -69,7 +69,7 @@ const PremiumSelect = ({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="absolute z-[100] w-full mt-2 bg-white dark:bg-gray-800 rounded-[1.5rem] shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden"
+                        className="absolute z-100 w-full mt-2 bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden"
                     >
                         <div className="max-h-60 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700">
                             {options.length === 0 ? (

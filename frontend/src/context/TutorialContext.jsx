@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
 
 const TutorialContext = createContext();
@@ -319,14 +320,12 @@ export const TutorialProvider = ({ children }) => {
     const { user } = useAuth();
     const [isActive, setIsActive] = useState(false);
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
-    const [hasSeenWelcome, setHasSeenWelcome] = useState(false);
 
     // Cargar estado de tutorial según el rol del usuario
     useEffect(() => {
         if (user?.rol) {
             const key = `tutorial_completed_${user.rol}`;
             const completed = localStorage.getItem(key) === 'true';
-            setHasSeenWelcome(completed);
             if (!completed) {
                 setIsActive(true);
             }
@@ -356,69 +355,83 @@ export const TutorialProvider = ({ children }) => {
         });
     }, [user?.rol]);
 
-    const currentStep = filteredSteps[currentStepIndex];
+    const currentStep = useMemo(() => filteredSteps[currentStepIndex], [filteredSteps, currentStepIndex]);
 
-    const startTutorial = () => {
+    const startTutorial = useCallback(() => {
         setCurrentStepIndex(0);
         setIsActive(true);
-    };
+    }, []);
 
-    const nextStep = () => {
+    const completeTutorial = useCallback(() => {
+        setIsActive(false);
+        if (user?.rol) {
+            localStorage.setItem(`tutorial_completed_${user.rol}`, 'true');
+        }
+    }, [user?.rol]);
+
+    const nextStep = useCallback(() => {
         if (currentStepIndex < filteredSteps.length - 1) {
             setCurrentStepIndex(prev => prev + 1);
         } else {
             completeTutorial();
         }
-    };
+    }, [currentStepIndex, filteredSteps.length, completeTutorial]);
 
-    const prevStep = () => {
+    const prevStep = useCallback(() => {
         if (currentStepIndex > 0) {
             setCurrentStepIndex(prev => prev - 1);
         }
-    };
+    }, [currentStepIndex]);
 
-    const skipTutorial = () => {
+    const skipTutorial = useCallback(() => {
         completeTutorial();
-    };
+    }, [completeTutorial]);
 
-    const completeTutorial = () => {
-        setIsActive(false);
-        setHasSeenWelcome(true);
-        if (user?.rol) {
-            localStorage.setItem(`tutorial_completed_${user.rol}`, 'true');
-        }
-    };
-
-    const restartTutorial = () => {
+    const restartTutorial = useCallback(() => {
         if (user?.rol) {
             localStorage.removeItem(`tutorial_completed_${user.rol}`);
         }
-        setHasSeenWelcome(false);
         setCurrentStepIndex(0);
         setIsActive(true);
-    };
+    }, [user?.rol]);
 
-    // Función de escape para saltar pasos requeridos si el usuario ya los cumplió antes del tutorial
-    const advanceIfBlocked = () => {
+    const advanceIfBlocked = useCallback(() => {
         nextStep();
-    };
+    }, [nextStep]);
+
+    const contextValue = useMemo(() => ({
+        isActive,
+        currentStep,
+        currentStepIndex,
+        nextStep,
+        prevStep,
+        skipTutorial,
+        startTutorial,
+        restartTutorial,
+        advanceIfBlocked,
+        steps: filteredSteps
+    }), [
+        isActive,
+        currentStep,
+        currentStepIndex,
+        nextStep,
+        prevStep,
+        skipTutorial,
+        startTutorial,
+        restartTutorial,
+        advanceIfBlocked,
+        filteredSteps
+    ]);
 
     return (
-        <TutorialContext.Provider value={{
-            isActive,
-            currentStep,
-            currentStepIndex,
-            nextStep,
-            prevStep,
-            skipTutorial,
-            startTutorial,
-            restartTutorial,
-            advanceIfBlocked,
-            steps: filteredSteps
-        }}>
+        <TutorialContext.Provider value={contextValue}>
             {children}
         </TutorialContext.Provider>
     );
+};
+
+TutorialProvider.propTypes = {
+    children: PropTypes.node.isRequired
 };
 
 export const useTutorial = () => useContext(TutorialContext);

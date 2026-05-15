@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useTutorial } from '../context/TutorialContext';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Hand, Play, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, X, Play, Hand } from 'lucide-react';
+import { useTutorial } from '../context/TutorialContext';
 
 const TutorialOverlay = () => {
     const { isActive, currentStep, currentStepIndex, nextStep, prevStep, skipTutorial, steps, advanceIfBlocked } = useTutorial();
@@ -26,7 +26,7 @@ const TutorialOverlay = () => {
         if (!isActive || !currentStep) return;
 
         // Solo navegar si es una ruta distinta para evitar bucles
-        if (currentStep.route && window.location.pathname !== currentStep.route) {
+        if (currentStep.route && globalThis.location.pathname !== currentStep.route) {
             navigate(currentStep.route);
         }
 
@@ -41,7 +41,7 @@ const TutorialOverlay = () => {
                 nextStep();
             }
         };
-        window.addEventListener('tutorial-action', handleAction);
+        globalThis.addEventListener('tutorial-action', handleAction);
 
         let interactionEl = null;
         const handleInteraction = () => {
@@ -59,7 +59,7 @@ const TutorialOverlay = () => {
             return () => {
                 clearInterval(checkEl);
                 if (interactionEl) interactionEl.removeEventListener('click', handleInteraction);
-                window.removeEventListener('tutorial-action', handleAction);
+                globalThis.removeEventListener('tutorial-action', handleAction);
                 window.removeEventListener('resize', updateRect);
                 window.removeEventListener('scroll', updateRect);
             };
@@ -67,14 +67,14 @@ const TutorialOverlay = () => {
 
         return () => {
             clearTimeout(timer);
-            window.removeEventListener('tutorial-action', handleAction);
+            globalThis.removeEventListener('tutorial-action', handleAction);
             window.removeEventListener('resize', updateRect);
             window.removeEventListener('scroll', updateRect);
         };
     }, [currentStep, isActive, navigate, updateRect, nextStep]);
 
     // Guarda defensiva para prevenir popovers vacíos si currentStep pierde sincronía
-    if (!isActive || !currentStep || !currentStep.id) return null;
+    if (!isActive || !currentStep?.id) return null;
 
     const isLastStep = currentStepIndex === steps.length - 1;
     const isFirstStep = currentStepIndex === 0;
@@ -120,9 +120,9 @@ const TutorialOverlay = () => {
     };
 
     return (
-        <div className="fixed inset-0 z-[9999] pointer-events-none overflow-hidden">
+        <div className="fixed inset-0 z-9999 pointer-events-none overflow-hidden">
             {/* SVG Backdrop with Hole (Even-Odd rule for real pass-through) */}
-            <svg 
+            <svg
                 className="absolute inset-0 w-full h-full pointer-events-none"
                 viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
             >
@@ -139,7 +139,7 @@ const TutorialOverlay = () => {
                         const w = window.innerWidth;
                         const h = window.innerHeight;
                         if (!targetRect) return `M 0 0 h ${w} v ${h} h -${w} z`;
-                        
+
                         const { left: x, top: y, width: holeW, height: holeH } = targetRect;
                         const r = 16; // border radius
                         const pad = 5;
@@ -147,7 +147,7 @@ const TutorialOverlay = () => {
                         const Y = y - pad;
                         const W = holeW + pad * 2;
                         const H = holeH + pad * 2;
-                        
+
                         // Outer rect (clockwise) + Inner rounded rect (counter-clockwise)
                         return `
                             M 0 0 h ${w} v ${h} h -${w} z
@@ -168,11 +168,11 @@ const TutorialOverlay = () => {
 
             {/* Interaction Indicator */}
             {currentStep.interaction === 'click' && targetRect && (
-                <motion.div 
+                <motion.div
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: [1, 1.2, 1], opacity: 1 }}
                     transition={{ repeat: Infinity, duration: 1.5 }}
-                    className="absolute z-[10000] text-white pointer-events-none"
+                    className="absolute z-10000 text-white pointer-events-none"
                     style={{
                         left: targetRect.left + targetRect.width / 2,
                         top: targetRect.top + targetRect.height / 2,
@@ -195,7 +195,7 @@ const TutorialOverlay = () => {
                     style={getPopoverStyle()}
                 >
                     <div className="absolute top-2 left-1/2 -translate-x-1/2 w-8 h-1 bg-gray-200 dark:bg-gray-700 rounded-full opacity-50" />
-                    <button 
+                    <button
                         onClick={skipTutorial}
                         className="absolute top-6 right-6 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
                     >
@@ -246,7 +246,7 @@ const TutorialOverlay = () => {
                                 Volver
                             </button>
                         )}
-                        
+
                         {/* Botón de escape para casos donde el usuario ya cumplió el requerimiento antes del tutorial */}
                         {currentStep.requiredAction && (
                             <button
@@ -256,7 +256,7 @@ const TutorialOverlay = () => {
                                 Ya lo hice / Saltar
                             </button>
                         )}
-                        
+
                         <div className="flex-1" />
 
                         {!currentStep.interaction && !currentStep.requiredAction && (

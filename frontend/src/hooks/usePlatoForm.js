@@ -63,7 +63,7 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupo
             }
             await cargarDatos(true);
             resetForm();
-            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));
+            globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));
         } catch (err) {
             console.error('Error al guardar plato:', err);
             setError(err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato');

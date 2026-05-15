@@ -5,6 +5,8 @@ from typing import List, Optional
 
 
 USUARIOS_ID_FK = "usuarios.id"
+STOCK_GRUPOS_ID_FK = "stock_grupos.id"
+ONDELETE_SET_NULL = "SET NULL"
 
 class Base(DeclarativeBase):
     pass
@@ -16,7 +18,7 @@ class StockGrupo(Base):
     nombre: Mapped[str] = mapped_column(String(100), nullable=False)
     descripcion: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_by_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True
+        ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
@@ -52,11 +54,11 @@ class Producto(Base):
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Identificador lógico de grupo de stock (opcional)
-    grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None)
+    grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey(STOCK_GRUPOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True, default=None)
     grupo: Mapped[Optional["StockGrupo"]] = relationship(back_populates="productos")
 
     # Quién creó este producto (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
     created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Producto.created_by_id]", back_populates="productos")
 
     en_platos: Mapped[List["PlatoIngrediente"]] = relationship(
@@ -84,11 +86,11 @@ class Plato(Base):
 
     # Grupo al que pertenece este plato
     grupo_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None
+        ForeignKey(STOCK_GRUPOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True, default=None
     )
 
     # Quién creó este plato (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
 
     # Relaciones
     grupo: Mapped[Optional["StockGrupo"]] = relationship("StockGrupo", foreign_keys="[Plato.grupo_id]")
@@ -163,7 +165,7 @@ class Orden(Base):
     total: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
     # Quién creó esta orden (para visibilidad por manager)
-    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
     created_by: Mapped[Optional["Usuario"]] = relationship("Usuario", foreign_keys="[Orden.created_by_id]")
 
     items: Mapped[List["OrdenDetalle"]] = relationship(
@@ -221,7 +223,7 @@ class Usuario(Base):
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
-    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True)
+    manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
 
     plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
@@ -235,14 +237,14 @@ class Usuario(Base):
     alerta_whatsapp: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     alerta_whatsapp_key: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     alerta_whatsapp_activo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    alerta_grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True)
+    alerta_grupo_id: Mapped[Optional[int]] = mapped_column(ForeignKey(STOCK_GRUPOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
     alerta_grupo: Mapped[Optional["StockGrupo"]] = relationship(
         "StockGrupo",
         foreign_keys="[Usuario.alerta_grupo_id]",
         back_populates="usuarios"
     )
     grupo_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True
+        ForeignKey(STOCK_GRUPOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True
     )
     grupo: Mapped[Optional["StockGrupo"]] = relationship(
         "StockGrupo", foreign_keys="[Usuario.grupo_id]"
@@ -292,11 +294,11 @@ class RendimientoAlimento(Base):
 
     # Grupo de stock (hereda visibilidad del sistema de grupos existente)
     grupo_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("stock_grupos.id", ondelete="SET NULL"), nullable=True, default=None
+        ForeignKey(STOCK_GRUPOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True, default=None
     )
 
     created_by_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey(USUARIOS_ID_FK, ondelete="SET NULL"), nullable=True
+        ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 

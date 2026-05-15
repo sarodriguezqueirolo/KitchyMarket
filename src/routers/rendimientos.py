@@ -52,9 +52,9 @@ def _check_permiso(rend: RendimientoAlimento, user: Usuario):
 async def listar_rendimientos(
     db: DbSession,
     user: CurrentUser,
-    producto_id: Optional[int] = Query(default=None),
-    grupo_id: Optional[int] = Query(default=None),
-    manager_id: Optional[int] = Query(default=None),
+    producto_id: Annotated[Optional[int], Query()] = None,
+    grupo_id: Annotated[Optional[int], Query()] = None,
+    manager_id: Annotated[Optional[int], Query()] = None,
 ):
     """Lista todos los rendimientos. Manager solo ve los suyos."""
     q = _query_base()
@@ -215,7 +215,7 @@ async def eliminar_rendimiento(
     rendimiento_id: int, 
     db: DbSession, 
     user: CurrentUser,
-    modo: str = Query(default='descartar', description="reconvertir | reponer | descartar"),
+    modo: Annotated[str, Query(description="reconvertir | reponer | descartar")] = 'descartar'
 ):
     rend = await _get_rendimiento_o_404(rendimiento_id, db)
     _check_permiso(rend, user)

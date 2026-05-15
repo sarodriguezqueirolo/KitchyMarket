@@ -55,6 +55,12 @@ const getMargenColor = (porcMargen) => {
     return 'text-orange-600';
 };
 
+const getMargenBarColor = (porcMargen) => {
+    if (porcMargen >= 60) return 'bg-emerald-500';
+    if (porcMargen >= 30) return 'bg-orange-500';
+    return 'bg-red-500';
+};
+
 function Platos() {
     const {
         platos,
@@ -282,7 +288,7 @@ function Platos() {
                                                 className="flex-1"
                                             />
 
-                                            {ing.producto_id && rendimientos.filter(r => r.producto_id === ing.producto_id).length > 0 && (
+                                            {ing.producto_id && rendimientos.some(r => r.producto_id === ing.producto_id) && (
                                                 <PremiumSelect
                                                     value={ing.rendimiento_id || ''}
                                                     onChange={(val) => actualizarIngrediente(index, 'rendimiento_id', val === '' ? null : val)}
@@ -565,10 +571,7 @@ function Platos() {
                                                 </div>
                                                 <div className="h-3 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                                                     <div
-                                                        className={`h-full transition-all duration-1000 ${porcMargen >= 60 ? 'bg-emerald-500' :
-                                                            porcMargen >= 30 ? 'bg-orange-500' :
-                                                                'bg-red-500'
-                                                            }`}
+                                                        className={`h-full transition-all duration-1000 ${getMargenBarColor(porcMargen)}`}
                                                         style={{ width: `${Math.max(0, Math.min(100, porcMargen))}%` }}
                                                     ></div>
                                                 </div>

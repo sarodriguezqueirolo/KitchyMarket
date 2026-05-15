@@ -14,6 +14,17 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
     const maxGrupos = planInfo?.max_grupos ?? 1
     const limiteAlcanzado = grupos.length >= maxGrupos
 
+    const getBarColor = () => {
+        if (grupos.length >= maxGrupos) return 'bg-red-500'
+        if (grupos.length / maxGrupos >= 0.75) return 'bg-orange-500'
+        return 'bg-green-500'
+    }
+
+    const pluralS = maxGrupos > 1 ? 's' : ''
+    const limitLabel = limiteAlcanzado
+        ? `Límite de tu plan (${maxGrupos} grupo${pluralS})`
+        : 'Nuevo grupo'
+
     useEffect(() => {
         if (isOpen) cargarGrupos()
     }, [isOpen])
@@ -37,7 +48,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
             setDescripcion('')
             await cargarGrupos()
             onGruposChange()
-            window.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'group-created' } }));
+            globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'group-created' } }));
         } catch (e) {
             setError(e.response?.data?.detail || 'Error al crear el grupo')
         } finally {
@@ -59,7 +70,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[11000] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-11000 flex items-center justify-center p-4">
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -74,7 +85,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
                         id="grupos-modal-content"
-                        className="relative bg-white dark:bg-gray-800 p-8 rounded-[2rem] shadow-2xl border border-gray-100 dark:border-gray-700 w-full max-w-lg"
+                        className="relative bg-white dark:bg-gray-800 p-8 rounded-4xl shadow-2xl border border-gray-100 dark:border-gray-700 w-full max-w-lg"
                     >
                         {/* Header */}
                         <div className="flex items-center justify-between mb-6">
@@ -89,12 +100,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
                                     </p>
                                     <div className="w-40 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                                         <div
-                                            className={`h-full rounded-full transition-all duration-500 ${grupos.length >= maxGrupos
-                                                ? 'bg-red-500'
-                                                : grupos.length / maxGrupos >= 0.75
-                                                    ? 'bg-orange-500'
-                                                    : 'bg-green-500'
-                                                }`}
+                                            className={`h-full rounded-full transition-all duration-500 ${getBarColor()}`}
                                             style={{ width: `${Math.min((grupos.length / maxGrupos) * 100, 100)}%` }}
                                         />
                                     </div>
@@ -138,9 +144,7 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
                         {/* Formulario nuevo grupo */}
                         <div className={`space-y-3 ${limiteAlcanzado ? 'opacity-50 pointer-events-none' : ''}`}>
                             <p className="text-xs font-black text-gray-400 uppercase tracking-widest">
-                                {limiteAlcanzado
-                                    ? `Límite de tu plan (${maxGrupos} grupo${maxGrupos > 1 ? 's' : ''})`
-                                    : 'Nuevo grupo'}
+                                {limitLabel}
                             </p>
                             <input
                                 type="text"

@@ -38,6 +38,7 @@ function ManagerAlertas() {
                 })
                 setGrupos(resGrupos.data || [])
             } catch (e) {
+                console.error('Error al cargar config:', e)
                 setError('Error al cargar la configuración')
             } finally {
                 setLoading(false)
@@ -57,6 +58,7 @@ function ManagerAlertas() {
             await managerAlertasService.actualizar(payload)
             setSuccessMsg('Configuración guardada correctamente')
         } catch (e) {
+            console.error('Error al guardar config:', e)
             setError('Error al guardar la configuración')
         } finally {
             setSaving(false)

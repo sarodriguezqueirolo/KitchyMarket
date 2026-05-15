@@ -24,7 +24,7 @@ SIN_PERMISO = "Sin permiso"
 
 
 @router.get("/", response_model=List[StockGrupoOut])
-async def listar_grupos(db: DbSession, user: CurrentUser, manager_id: Optional[int] = Query(default=None)):
+async def listar_grupos(db: DbSession, user: CurrentUser, manager_id: Annotated[Optional[int], Query()] = None):
     """Lista los grupos de stock. Manager solo ve los suyos, admin los ve todos."""
     if user.rol not in ("manager", "admin", "cajero"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, SIN_PERMISO)
