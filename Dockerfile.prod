@@ -1,0 +1,28 @@
+# ── Etapa 1: dependencias ──────────────────────────────────────────────────
+FROM ghcr.io/astral-sh/uv:debian-slim AS builder
+
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --no-build --frozen --no-dev
+
+# ── Etapa 2: imagen final ──────────────────────────────────────────────────
+FROM debian:bookworm-slim
+
+# Usuario no-root
+RUN useradd -m -u 1000 appuser
+
+WORKDIR /app
+
+# Copiar solo el venv y el código
+COPY --from=builder /app/.venv /app/.venv
+COPY --chown=appuser:appuser . /app/
+
+RUN chmod +x /app/entrypoint.sh
+
+USER appuser
+
+EXPOSE 8000
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+CMD ["/app/entrypoint.sh"]
