@@ -161,4 +161,219 @@ async def test_procesar_stock_exitoso(client, db_session):
     data2 = response2.json()
     assert data2["stock_trabajado"] == pytest.approx(50.0)  # 100 * 0.5
     
-    
+async def test_eliminar_rendimiento_exitoso(client, db_session):
+    manager_f = Usuario(
+        email="manager_f@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_f)
+    await db_session.commit()
+    await db_session.refresh(manager_f)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=100.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_f.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, "manager_f@test.com", "1234")
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_test",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=descartar",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_delete.status_code == 204
+
+    # Verificar que ya no existe en DB
+    result = await db_session.execute(
+        select(RendimientoAlimento).where(RendimientoAlimento.id == rendimiento_id)
+    )
+    assert result.scalar_one_or_none() is None
+
+
+async def test_eliminar_rendimiento_ajeno(client, db_session):
+    """Manager no puede eliminar rendimiento de otro manager."""
+    manager_g = Usuario(
+        email="manager_g@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    manager_h = Usuario(
+        email="manager_h@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add_all([manager_g, manager_h])
+    await db_session.commit()
+    await db_session.refresh(manager_g)
+    await db_session.refresh(manager_h)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=100.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_g.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token_g = await get_token(client, "manager_g@test.com", "1234")
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_test",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token_g}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    # Manager H intenta eliminar rendimiento de Manager G
+    token_h = await get_token(client, "manager_h@test.com", "1234")
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=descartar",
+        headers={"Authorization": f"Bearer {token_h}"}
+    )
+    assert res_delete.status_code == 403
+
+
+async def test_eliminar_rendimiento_no_existente(client, db_session):
+    """Eliminar un rendimiento que no existe devuelve 404."""
+    manager_i = Usuario(
+        email="manager_i@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_i)
+    await db_session.commit()
+
+    token = await get_token(client, "manager_i@test.com", "1234")
+    res = await client.delete(
+        "/rendimientos/99999?modo=descartar",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res.status_code == 404
+
+
+async def test_eliminar_rendimiento_modo_reconvertir(client, db_session):
+    """Al eliminar con modo=reconvertir, el stock bruto se repone correctamente."""
+    manager_j = Usuario(
+        email="manager_j@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_j)
+    await db_session.commit()
+    await db_session.refresh(manager_j)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=100.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_j.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, "manager_j@test.com", "1234")
+
+    # Crear y procesar para tener stock_trabajado > 0
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_test",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    await client.post(
+        f"/rendimientos/{rendimiento_id}/procesar",
+        json={"cantidad_bruta": 10.0},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    # Después de procesar: producto.cantidad = 90, stock_trabajado = 5
+
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=reconvertir",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_delete.status_code == 204
+
+    # Con reconvertir: stock_trabajado(5) / porcentaje(0.5) = 10 kg repuestos
+    # producto.cantidad debería ser 90 + 10 = 100
+    await db_session.refresh(producto)
+    assert producto.cantidad == pytest.approx(100.0)
+
+
+async def test_eliminar_rendimiento_modo_reponer(client, db_session):
+    """Al eliminar con modo=reponer, se suma el stock_trabajado directamente."""
+    manager_k = Usuario(
+        email="manager_k@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_k)
+    await db_session.commit()
+    await db_session.refresh(manager_k)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=100.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_k.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, "manager_k@test.com", "1234")
+
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_test",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    await client.post(
+        f"/rendimientos/{rendimiento_id}/procesar",
+        json={"cantidad_bruta": 10.0},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    # producto.cantidad = 90, stock_trabajado = 5
+
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=reponer",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_delete.status_code == 204
+
+    # Con reponer: se suma stock_trabajado(5) directo
+    # producto.cantidad debería ser 90 + 5 = 95
+    await db_session.refresh(producto)
+    assert producto.cantidad == pytest.approx(95.0)
