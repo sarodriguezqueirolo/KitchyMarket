@@ -142,21 +142,19 @@ async def actualizar_producto(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tienes permiso para editar este producto")
 
     # Obtenemos los datos enviados ignorando los valores nulos (para actualización parcial)
-    for campo, valor in data.model_dump(exclude_none=True).items():
-        # Antes de asignar, normalizamos stock si el campo es numérico
-        # Si es cantidad, usamos el servicio para manejar alertas
+    # Manejar grupo_id explícitamente porque null es un valor válido (quitar grupo)
+    if 'grupo_id' in data.model_dump(exclude_unset=True):
+        producto.grupo_id = data.grupo_id
+
+    # Obtenemos los datos enviados ignorando los valores nulos (para actualización parcial)
+    for campo, valor in data.model_dump(exclude_none=True, exclude={'grupo_id'}).items():
         if campo == "cantidad":
             delta = Decimal(str(valor)) - Decimal(str(producto.cantidad))
             await StockService.actualizar_stock(db, producto, delta, razon="Ajuste Manual")
         else:
-            # Antes de asignar, normalizamos reposicion si es el campo
             if campo == "reposicion":
                 valor = float(normalizar_cantidad(valor, producto.unidad))
-            
-            # Actualizamos dinámicamente cada atributo del objeto producto
             setattr(producto, campo, valor)
-            
-            # Si se bajó el mínimo, podría disparar una alerta
             if campo == "reposicion":
                 await StockService.verificar_alerta_stock(db, producto)
 

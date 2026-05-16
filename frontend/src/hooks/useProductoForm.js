@@ -10,7 +10,8 @@ const useProductoForm = (cargarProductos) => {
         unidad_preferida: '',
         cantidad: 0,
         reposicion: 0,
-        costo_unitario: 0
+        costo_unitario: 0,
+        grupo_id: null
     });
     const [error, setError] = useState(null);
     const [showZeroStockModal, setShowZeroStockModal] = useState(false);
@@ -23,7 +24,8 @@ const useProductoForm = (cargarProductos) => {
             unidad_preferida: '',
             cantidad: 0,
             reposicion: 0,
-            costo_unitario: 0
+            costo_unitario: 0,
+            grupo_id: null
         });
         setEditingId(null);
         setShowForm(false);
@@ -73,7 +75,8 @@ const useProductoForm = (cargarProductos) => {
             unidad_preferida: producto.unidad_preferida || '',
             cantidad: producto.cantidad,
             reposicion: producto.reposicion,
-            costo_unitario: producto.costo_unitario || 0
+            costo_unitario: producto.costo_unitario || 0,
+            grupo_id: producto.grupo_id ?? null
         });
         setEditingId(producto.id);
         setShowForm(true);
