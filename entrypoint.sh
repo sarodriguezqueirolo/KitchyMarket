@@ -2,7 +2,7 @@
 set -e
 
 echo "Creando tablas..."
-/app/.venv/bin/python3 -c "
+python3 -c "
 import asyncio
 from src.db.connection import engine
 from src.db.models import Base
