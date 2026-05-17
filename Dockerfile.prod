@@ -1,8 +1,6 @@
 # ── Etapa 1: dependencias ──────────────────────────────────────────────────
 FROM ghcr.io/astral-sh/uv:debian-slim AS builder
 
-ARG CACHEBUST=1
-
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --no-build --frozen --no-dev
@@ -12,17 +10,14 @@ FROM debian:bookworm-slim
 
 RUN apt-get update && apt-get install -y python3 && rm -rf /var/lib/apt/lists/*
 
-
 WORKDIR /app
 
-# Copiar solo el venv y el código
-COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /usr/local/bin/uv /usr/local/bin/uv
+COPY --from=builder /root/.local/share/uv/python /root/.local/share/uv/python
+COPY --from=builder /app/.venv /app/.venv
 COPY . /app/
 
 RUN chmod +x /app/entrypoint.sh
-RUN chmod -R +x /app/.venv/bin/
-
 
 EXPOSE 8000
 
