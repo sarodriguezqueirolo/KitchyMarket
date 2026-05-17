@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 
+. /app/.venv/bin/activate
+
 echo "Creando tablas..."
 python3 -c "
 import asyncio
