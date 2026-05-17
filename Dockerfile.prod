@@ -10,6 +10,8 @@ RUN uv sync --no-build --frozen --no-dev
 # ── Etapa 2: imagen final ──────────────────────────────────────────────────
 FROM debian:bookworm-slim
 
+RUN apt-get update && apt-get install -y python3 && rm -rf /var/lib/apt/lists/*
+
 
 WORKDIR /app
 
