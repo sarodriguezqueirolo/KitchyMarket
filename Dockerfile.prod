@@ -1,6 +1,8 @@
 # ── Etapa 1: dependencias ──────────────────────────────────────────────────
 FROM ghcr.io/astral-sh/uv:debian-slim AS builder
 
+ARG CACHEBUST=1
+
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --no-build --frozen --no-dev
