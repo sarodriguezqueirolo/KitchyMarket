@@ -10,14 +10,13 @@ RUN uv sync --no-build --frozen --no-dev
 # ── Etapa 2: imagen final ──────────────────────────────────────────────────
 FROM debian:bookworm-slim
 
-# Usuario no-root
-RUN useradd -m -u 1000 appuser
 
 WORKDIR /app
 
 # Copiar solo el venv y el código
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /usr/local/bin/uv /usr/local/bin/uv
+COPY . /app/
 
 RUN chmod +x /app/entrypoint.sh
 
