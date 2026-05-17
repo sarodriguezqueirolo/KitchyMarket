@@ -347,7 +347,6 @@ async def pagar_orden(
         )
     orden.status = "paid"
     await db.commit()
-    await db.refresh(orden)
     logger.info("order_paid", order_id=orden.id, user=user.email)
     return await _cargar_orden_completa(orden.id, db)
 
@@ -400,6 +399,5 @@ async def cancelar_orden(
 
     orden.status = "cancelled"
     await db.commit()
-    await db.refresh(orden)
     logger.info("order_cancelled", order_id=orden.id, user=user.email)
     return await _cargar_orden_completa(orden.id, db)
