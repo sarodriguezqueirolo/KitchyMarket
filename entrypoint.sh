@@ -1,8 +1,18 @@
 #!/bin/sh
 set -e
 
-echo "Contenido de .venv/bin:"
-ls /app/.venv/bin/
+echo "Creando tablas..."
+/app/.venv/bin/python3.14 -c "
+import asyncio
+from src.db.connection import engine
+from src.db.models import Base
+
+async def create():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+asyncio.run(create())
+"
 
 echo "Iniciando servidor..."
-exec /app/.venv/bin/fastapi run main.py --host 0.0.0.0 --port 8000
+exec /app/.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
