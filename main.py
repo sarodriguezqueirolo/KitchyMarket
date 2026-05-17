@@ -40,7 +40,8 @@ app = FastAPI(
     title="Sistema de Inventario Gastronómico",
     description="API para gestionar productos, recetas y ventas con descuento automático de stock.",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    debug=True
 )
 
 # Middleware para capturar excepciones no controladas y loguearlas en JSON
