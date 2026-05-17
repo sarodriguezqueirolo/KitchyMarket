@@ -19,6 +19,7 @@ COPY --from=builder /usr/local/bin/uv /usr/local/bin/uv
 COPY . /app/
 
 RUN chmod +x /app/entrypoint.sh
+RUN chmod -R +x /app/.venv/bin/
 
 
 EXPOSE 8000
