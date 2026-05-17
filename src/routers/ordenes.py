@@ -27,6 +27,9 @@ async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
         .options(
             selectinload(Orden.items)
             .selectinload(OrdenDetalle.plato)
+            .selectinload(Plato.grupo),  # ← agregar esto
+            selectinload(Orden.items)
+            .selectinload(OrdenDetalle.plato)
             .selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.producto),
             selectinload(Orden.items)
