@@ -11,11 +11,12 @@ from src.config import CONFIG
 from src.db.models import Base, Usuario
 from src.services.auth import decode_token
 from src.services.usuarios import validar_usuario_activo
+import os
 
 logger = structlog.get_logger()
 
 # URL de conexión a Postgres
-DB_URL = f"postgresql+asyncpg://{CONFIG.POSTGRES_USER}:{CONFIG.POSTGRES_PASSWORD}@db/{CONFIG.POSTGRES_DB}"
+DB_URL = os.environ.get("DATABASE_URL", f"postgresql+asyncpg://{CONFIG.POSTGRES_USER}:{CONFIG.POSTGRES_PASSWORD}@db/{CONFIG.POSTGRES_DB}")
 
 # Motor de la base de datos
 engine = create_async_engine(
