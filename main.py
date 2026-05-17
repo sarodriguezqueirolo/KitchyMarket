@@ -54,7 +54,7 @@ async def exception_logging_middleware(request: Request, call_next):
             "unhandled_exception",
             path=request.url.path,
             method=request.method,
-            exception=str(e),
+            exception=type(e).__name__,
             exc_info=True # Esto añade el traceback al log
         )
         return JSONResponse(
