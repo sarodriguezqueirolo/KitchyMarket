@@ -15,6 +15,7 @@ WORKDIR /app
 
 # Copiar solo el venv y el código
 COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /usr/local/bin/uv /usr/local/bin/uv
 COPY --chown=appuser:appuser . /app/
 
 RUN chmod +x /app/entrypoint.sh
