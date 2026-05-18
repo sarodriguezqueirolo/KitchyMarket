@@ -34,4 +34,4 @@ jobs:
           POSTGRES_PASSWORD: test
           POSTGRES_DB: test
           SECRET_KEY: supersecretkey123456789
-        run: uv run pytest tests/integration/ -v -p no:asyncio
+        run: uv run pytest tests/integration/ -v
