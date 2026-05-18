@@ -129,6 +129,9 @@ async def init_db(intentos=5, espera=2):
     for i in range(intentos):
         try:
             async with engine.begin() as conn:
+                # PRIMERO: crear todas las tablas desde los modelos
+                await conn.run_sync(Base.metadata.create_all)
+                # LUEGO: alteraciones adicionales
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS unidad_preferida VARCHAR(20)"))
                 await conn.execute(text("ALTER TABLE ordenes ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'paid'"))
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_unitario FLOAT DEFAULT 0.0"))
@@ -139,8 +142,6 @@ async def init_db(intentos=5, espera=2):
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS stock_group_id INTEGER"))
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS created_by_id INTEGER"))
                 await conn.execute(text("ALTER TABLE ordenes ADD COLUMN IF NOT EXISTS created_by_id INTEGER"))
-                
-                await conn.run_sync(Base.metadata.create_all)
                 logger.info("database_initialized", attempt=i+1, total_attempts=intentos)
                 return
         except OperationalError as e:

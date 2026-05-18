@@ -38,6 +38,9 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Borrado Total de Managers** — Lógica de eliminación en cascada manual que garantiza la integridad referencial borrando jerárquicamente cajeros, platos, productos y rendimientos vinculados.
 - **Calidad de Código y A11y** — Refactorización para estándares de accesibilidad (W3C), tipado moderno en backend con `Annotated` y eliminación de código duplicado en frontend.
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
+- **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
+- **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
+- **Inicialización Automática** — Script `seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
 
@@ -119,8 +122,11 @@ inventario-restaurante/
 │   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan, StockGrupo) y conexión (con rollback en errores)
 │   ├── schemas/    # Validaciones Pydantic (incluye StockGrupo, AlertaConfig)
 │   └── utils/      # logging con structlog
-├── migrations/       # Alembic (seed_planes.py, seed_usuario_admin.py, migraciones de grupos y alertas)
-└── tests/          # unit, integration (test_usuarios.py) y conftest
+├── migrations/       # Alembic (migraciones de base de datos)
+├── tests/            # unit, integration (test_usuarios.py) y conftest
+├── Dockerfile.prod   # Dockerfile optimizado para producción (Backend)
+├── entrypoint.sh     # Script que auto-crea tablas y ejecuta semillas al iniciar
+└── seeds.py          # Script para inyectar los Planes y usuario Admin base
 ```
 
 ### Componentes destacados del Frontend

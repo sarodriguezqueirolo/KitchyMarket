@@ -1243,5 +1243,33 @@ El `TutorialContext` escucha estos eventos para validar que el usuario ha realiz
 
 ---
 
+## Preparación para Producción (Deploy)
+
+El proyecto ha sido configurado para ser desplegado en entornos productivos garantizando estabilidad, seguridad y rendimiento.
+
+### 1. Optimizaciones en Contenedores (Docker)
+- **Backend (`Dockerfile.prod`)**: Migrado a una imagen base ligera (`debian-slim`) junto con `uv` para reducir drásticamente el tamaño y tiempo de build. Se han ajustado los permisos y estructurado como contenedor de producción.
+- **Frontend (`frontend/Dockerfile.prod`)**: Proceso Multi-Stage. La primera etapa compila la aplicación Vite inyectando la configuración de la API a través del argumento `VITE_API_URL` (para no hardcodear IPs). La segunda etapa sirve los archivos estáticos usando `nginx:alpine` para máxima eficiencia y ruteo SPA.
+
+### 2. Inicialización Automática de Base de Datos
+- **`entrypoint.sh`**: Orquesta el arranque del backend.
+  1. Utiliza SQLAlchemy (`Base.metadata.create_all`) para crear las tablas automáticamente si no existen (útil para nuevos despliegues).
+  2. Ejecuta el script **`seeds.py`** que inyecta información vital inicial (los `Planes` del sistema y el `admin` principal).
+  3. Ejecuta `alembic stamp head` para marcar las migraciones como actualizadas sin generar conflictos.
+  4. Levanta Uvicorn (FastAPI) de forma estable.
+
+### 3. Configuración Dinámica
+- La cadena de conexión a base de datos (`DB_URL`) ahora utiliza `os.environ.get("DATABASE_URL")` como fuente primaria tanto en `src/db/connection.py` como en el entorno de Alembic (`migrations/env.py`). Esto facilita el despliegue en plataformas PaaS o mediante `docker-compose` de producción.
+
+### 4. Optimización de Consultas (SQLAlchemy Eager Loading)
+Se ha implementado una optimización crítica en las consultas del router de órdenes (`src/routers/ordenes.py`) para evitar problemas de _Lazy Loading_ (el temido `DetachedInstanceError`).
+- Las consultas que cargan órdenes ahora utilizan **cargas ansiosas** anidadas múltiples (`selectinload`) para traer todas las relaciones requeridas en una sola llamada a la BD:
+  - `Orden.items` -> `OrdenDetalle.plato` -> `Plato.grupo`
+  - `OrdenDetalle.plato` -> `Plato.ingredientes` -> `PlatoIngrediente.producto`
+  - `PlatoIngrediente.rendimiento` -> `RendimientoAlimento.producto`
+- Esto minimiza el número de queries (previniendo cuellos de botella) y garantiza que los objetos serializados siempre tengan la información jerárquica completa al momento de devolver la respuesta.
+
+---
+
 ## Licencia
 Proyecto privado — todos los derechos reservados.
