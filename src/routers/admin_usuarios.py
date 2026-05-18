@@ -47,8 +47,12 @@ async def crear_manager(
     )
     db.add(user)
     await db.commit()
-    await db.refresh(user)
-    return user
+    result = await db.execute(
+        select(Usuario)
+        .options(selectinload(Usuario.plan))
+        .where(Usuario.id == user.id)
+    )
+    return result.scalar_one()
 
 
 @router.patch("/{user_id}/plan", 

@@ -40,7 +40,8 @@ app = FastAPI(
     title="Sistema de Inventario Gastronómico",
     description="API para gestionar productos, recetas y ventas con descuento automático de stock.",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    debug=True
 )
 
 # Middleware para capturar excepciones no controladas y loguearlas en JSON
@@ -54,7 +55,7 @@ async def exception_logging_middleware(request: Request, call_next):
             "unhandled_exception",
             path=request.url.path,
             method=request.method,
-            exception=str(e),
+            exception=type(e).__name__,
             exc_info=True # Esto añade el traceback al log
         )
         return JSONResponse(

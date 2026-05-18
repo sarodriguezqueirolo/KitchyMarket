@@ -24,7 +24,20 @@ router = APIRouter(
 async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
     res = await db.execute(
         select(Orden)
-        .options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
+        .options(
+            selectinload(Orden.items)
+            .selectinload(OrdenDetalle.plato)
+            .selectinload(Plato.grupo),  # ← agregar esto
+            selectinload(Orden.items)
+            .selectinload(OrdenDetalle.plato)
+            .selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.producto),
+            selectinload(Orden.items)
+            .selectinload(OrdenDetalle.plato)
+            .selectinload(Plato.ingredientes)
+            .selectinload(PlatoIngrediente.rendimiento)
+            .selectinload(RendimientoAlimento.producto)
+        )
         .where(Orden.id == orden_id)
     )
     orden = res.scalar_one_or_none()
@@ -36,17 +49,16 @@ async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
 async def _obtener_plato(db, plato_id: int):
     """
     Carga el plato con sus ingredientes.
-    CAMBIO: también carga el rendimiento de cada ingrediente si existe.
     """
     res = await db.execute(
         select(Plato)
         .options(
             selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.producto),
-            # ↓ NUEVO: carga el rendimiento asociado al ingrediente
             selectinload(Plato.ingredientes)
             .selectinload(PlatoIngrediente.rendimiento)
             .selectinload(RendimientoAlimento.producto),
+            selectinload(Plato.grupo)
         )
         .where(Plato.id == plato_id)
     )
@@ -164,7 +176,7 @@ async def listar_ordenes(
     manager_id: Optional[int] = None,
     grupo_id: Optional[int] = None
 ):
-    query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato))
+    query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato).selectinload(Plato.grupo))
     query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
 
     if user.rol == "manager":
@@ -338,7 +350,6 @@ async def pagar_orden(
         )
     orden.status = "paid"
     await db.commit()
-    await db.refresh(orden)
     logger.info("order_paid", order_id=orden.id, user=user.email)
     return await _cargar_orden_completa(orden.id, db)
 
@@ -391,6 +402,5 @@ async def cancelar_orden(
 
     orden.status = "cancelled"
     await db.commit()
-    await db.refresh(orden)
     logger.info("order_cancelled", order_id=orden.id, user=user.email)
     return await _cargar_orden_completa(orden.id, db)
