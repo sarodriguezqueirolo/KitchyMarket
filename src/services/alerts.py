@@ -88,7 +88,8 @@ class AlertService:
         msg["To"] = config["to"]
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("stock_alert_batch_sent", channel="email", cantidad=cantidad)
@@ -181,7 +182,8 @@ class AlertService:
         msg["To"] = config["to"]
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("stock_alert_sent", channel="email", product=producto.nombre, stock=float(producto.cantidad))
@@ -257,7 +259,8 @@ class AlertService:
         msg["To"] = config["to"]
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("stock_alert_batch_sent", channel="email", cantidad=cantidad)
@@ -376,7 +379,8 @@ class AlertService:
         msg["To"] = config["to"]
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("rendimientos_alert_batch_sent", channel="email", cantidad=cantidad)
@@ -452,7 +456,8 @@ class AlertService:
         msg["To"] = email_destino
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("email_verificacion_sent", email=email_destino)
@@ -495,7 +500,8 @@ class AlertService:
         msg["To"] = email_destino
 
         try:
-            with smtplib.SMTP_SSL(config["host"], int(config["port"])) as server:
+            with smtplib.SMTP(config["host"], int(config["port"])) as server:
+                server.starttls()
                 server.login(config["user"], config["pass"])
                 server.send_message(msg)
             logger.info("email_reset_sent", email=email_destino)
