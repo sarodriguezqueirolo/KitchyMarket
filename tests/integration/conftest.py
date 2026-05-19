@@ -1,12 +1,17 @@
-import asyncio
 import pytest
+from unittest.mock import patch
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy import select
 from src.db.connection import get_db
 from src.db.models import Base, Usuario
 from src.services.auth import hash_password
-from main import app
+
+# Mockeamos el scheduler ANTES de importar main para evitar que
+# APScheduler arranque y deje el proceso colgado al terminar los tests.
+with patch("src.services.scheduler.start_scheduler"), \
+     patch("src.services.scheduler.stop_scheduler"):
+    from main import app
 
 # URL de base de datos para tests (SQLite en memoria)
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -25,13 +30,6 @@ TestAsyncSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False
 )
-
-@pytest.fixture(scope="session")
-def event_loop():
-    """Crea un event loop para la sesión de tests."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
 
 @pytest.fixture(scope="session", autouse=True)
 async def init_test_db():
