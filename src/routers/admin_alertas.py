@@ -15,7 +15,7 @@ router = APIRouter(
 AdminDep = Annotated[Usuario, Depends(require_rol("admin"))]
 
 @router.post("/forzar-alertas", status_code=status.HTTP_200_OK)
-def forzar_alertas(current_user: AdminDep):
+async def forzar_alertas(current_user: AdminDep):
     """
     Fuerza manualmente una verificación de stock y envío de alertas en background.
     Solo accesible por administradores.
