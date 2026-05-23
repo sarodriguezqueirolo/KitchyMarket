@@ -52,20 +52,22 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupo
 
     const ejecutarGuardado = async () => {
         try {
+            let resultado;
             if (editingId) {
-                await platosService.actualizar(editingId, form);
+                resultado = await platosService.actualizar(editingId, form);
             } else {
                 const payload = { ...form };
                 if (selectedManager && selectedManager !== '') {
                     payload.created_by_id = Number.parseInt(selectedManager);
                 }
-                await platosService.crear(payload);
+                resultado = await platosService.crear(payload);
             }
-            await cargarDatos(true);
             resetForm();
             globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));
+            await cargarDatos(true);
         } catch (err) {
             console.error('Error al guardar plato:', err);
+            console.error('Response data:', JSON.stringify(err.response?.data, null, 2)); // ← añade esto
             setError(err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato');
         }
     };

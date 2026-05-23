@@ -169,7 +169,7 @@ Authorization: Bearer <token>
 
 **Email:**
 ```
-🚨 ALERTA: Stock bajo en 3 productos
+ALERTA: Stock bajo en 3 productos
 
 Los siguientes productos tienen stock por debajo del mínimo:
 
@@ -181,7 +181,7 @@ Por favor, realice los pedidos correspondientes.
 
 **WhatsApp:**
 ```
-🚨 ALERTA STOCK BAJO
+ALERTA STOCK BAJO
 
 Los siguientes productos tienen stock bajo:
 
@@ -362,7 +362,7 @@ export const AnimatedList = ({ children, className = "", keyProp }) => {
 2. **`AnimatePresence`**: Envuelve listas para permitir exit animations.
 3. **Stagger individual**: Las tarjetas aparecen en secuencia (`staggerChildren: 0.08`).
 
-### Efectos Hover (Nuevos)
+### Efectos Hover
 
 El sistema implementa efectos hover específicos por tipo de elemento:
 
@@ -436,7 +436,7 @@ Esto reduce:
 - Re-animaciones de Framer Motion
 ---
 
-## Componentes Destacados (Nuevos)
+## Componentes Destacados
 
 *   **`Dashboard.jsx`**: Centraliza la visualización de datos económicos mediante Recharts.
 *   **`DateRangeFilter.jsx`**: Componente reutilizable con soporte para múltiples variantes visuales (white/gray), detección automática de dark mode, y botón "Generar" opcional para controlar manualmente la generación de reportes.
@@ -514,7 +514,7 @@ El sistema implementa un módulo de gestión de cajeros basado en planes de susc
 - El **plan** define el límite máximo de cajeros activos y grupos de stock permitidos
 - Los **cajeros activos** = usuarios con `rol='cajero'`, `manager_id=X`, `esta_activo=True`
 
-### Planes Disponibles (Actualizado)
+### Planes Disponibles
 
 | Plan | Máximo Cajeros Activos | Máximo Grupos de Stock |
 |------|------------------|---------------------|
@@ -534,14 +534,6 @@ Usuario (extendida)
 ├── plan_id: int (FK → planes, nullable)
 └── manager_id: int (FK → usuarios.id, nullable)
 ```
-
-### Planes Disponibles
-
-| Plan | Máximo Cajeros Activos |
-|------|------------------|
-| básico | 2 |
-| profesional | 4 |
-| enterprise | 10 |
 
 ### Servicios Centralizados
 
