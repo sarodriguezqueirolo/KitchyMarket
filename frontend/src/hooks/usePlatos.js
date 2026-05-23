@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { platosService, productosService, adminService, rendimientosService, stockGruposService } from '../services/api';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { adminService, platosService, productosService, rendimientosService, stockGruposService } from '../services/api';
 
 const usePlatos = () => {
     const { user } = useAuth();
@@ -9,6 +9,7 @@ const usePlatos = () => {
     const [rendimientos, setRendimientos] = useState([]);
     const [stockGrupos, setStockGrupos] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
@@ -33,6 +34,8 @@ const usePlatos = () => {
 
     const cargarDatos = useCallback(async (forceRefresh = false) => {
         if (forceRefresh) {
+            setRefreshing(true);
+        } else {
             setLoading(true);
         }
         try {
@@ -59,6 +62,7 @@ const usePlatos = () => {
             console.error('Error cargando datos:', error);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, [selectedManager, selectedGrupo]);
 
@@ -140,6 +144,7 @@ const usePlatos = () => {
         rendimientos,
         stockGrupos,
         loading,
+        refreshing,
         cargarDatos,
         handleEliminar,
         handleReactivar,

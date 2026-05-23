@@ -4,6 +4,13 @@ from fastapi import FastAPI, Request
 from sqlalchemy import text
 
 load_dotenv()
+
+import os
+
+_REQUIRED = ["SECRET_KEY", "DATABASE_URL", "BREVO_API_KEY", "SMTP_USER"]
+_missing = [v for v in _REQUIRED if not os.getenv(v)]
+if _missing:
+    raise RuntimeError(f"Missing required environment variables: {', '.join(_missing)}")
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware

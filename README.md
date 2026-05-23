@@ -1,10 +1,10 @@
-# 🍽️ Almacén Gastronómico
+# Sistema de Gestión de Inventario Gastronómico
 
 Sistema de gestión de inventario especializado para restaurantes, bares y dark kitchens. Controla tu stock, recetas, ventas y alertas desde un solo lugar.
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 - **Gestión de productos** — control de stock con unidades personalizadas, soft-delete y borrado total.
 - **Recetas y platos** — composición de platos a partir de ingredientes con conversión de unidades (kg ↔ g) y validaciones preventivas (alerta de precio 0). Soporte para soft-delete y borrado físico (hard delete).
@@ -44,7 +44,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Stack Tecnológico
 
 | Capa | Tecnología |
 |---|---|
@@ -59,7 +59,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 
 ---
 
-## 🚀 Inicio rápido
+## Inicio rápido
 
 ### Requisitos
 - Docker y Docker Compose instalados
@@ -89,7 +89,7 @@ docker compose up --build
 
 ---
 
-## 🔐 Roles de usuario
+## Roles de usuario
 
 | Rol | Permisos | Relación |
 |---|---|---|
@@ -104,7 +104,7 @@ docker compose up --build
 
 ---
 
-## 📁 Estructura del proyecto
+## Estructura del proyecto
 
 ```
 inventario-restaurante/
@@ -152,7 +152,7 @@ inventario-restaurante/
 
 ---
 
-## 🔌 Nuevos Endpoints
+## Endpoints
 
 ### Admin Cajeros
 | Método | Endpoint | Descripción |
@@ -228,7 +228,7 @@ inventario-restaurante/
 
 ---
 
-## 🧪 Tests
+## Tests
 
 El sistema cuenta con una suite completa de tests automatizados que garantizan la integridad de la lógica de negocio y la seguridad de los endpoints.
 
@@ -262,7 +262,7 @@ Análisis continuo mediante SonarLint para detectar code smells, vulnerabilidade
 
 ---
 
-## ⚙️ Variables de entorno
+## Variables de entorno
 
 Crea un archivo `.env` en la raíz con las siguientes variables:
 
