@@ -54,6 +54,23 @@ class AlertService:
             "apikey": manager.alerta_whatsapp_key or os.getenv("CALLMEBOT_APIKEY"),
         }
 
+    @staticmethod
+    def _get_email_config():
+        return {
+            "host": os.getenv("SMTP_HOST"),
+            "port": os.getenv("SMTP_PORT"),
+            "user": os.getenv("SMTP_USER"),
+            "pass": os.getenv("SMTP_PASS"),
+            "to": os.getenv("ALERTS_RECIPIENT"),
+        }
+
+    @staticmethod
+    def _get_whatsapp_config():
+        return {
+            "phone": os.getenv("CALLMEBOT_PHONE"),
+            "apikey": os.getenv("CALLMEBOT_APIKEY"),
+        }
+
     @classmethod
     def enviar_alerta_batch_manager(cls, productos: list, manager):
         logger.info("sending_batch_alert_manager", manager_id=manager.id, cantidad=len(productos))
