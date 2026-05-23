@@ -7,6 +7,8 @@ os.environ.setdefault("POSTGRES_USER", "test")
 os.environ.setdefault("POSTGRES_PASSWORD", "test")
 os.environ.setdefault("POSTGRES_DB", "test")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-12345")
+os.environ.setdefault("BREVO_API_KEY", "test_brevo_api_key")
+os.environ.setdefault("SMTP_USER", "test@example.com")
 
 
 @pytest.fixture

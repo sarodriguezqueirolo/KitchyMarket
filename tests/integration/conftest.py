@@ -6,6 +6,12 @@ from sqlalchemy import select
 from src.db.connection import get_db
 from src.db.models import Base, Usuario
 from src.services.auth import hash_password
+import os
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@db/test")
+os.environ.setdefault("BREVO_API_KEY", "test_brevo_api_key")
+os.environ.setdefault("SMTP_USER", "test@example.com")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-12345")
+
 from main import app
 
 # URL de base de datos para tests (SQLite en memoria)
