@@ -22,8 +22,9 @@ scheduler = AsyncIOScheduler()
 # Mantiene referencias a tareas en segundo plano
 background_tasks = set()
 
-# Evita ejecuciones concurrentes
-_lock = asyncio.Lock()
+# Evita ejecuciones concurrentes (inicializado en el primer uso para
+# garantizar que pertenece al event loop activo de APScheduler)
+_lock = None
 
 
 async def _verificar_y_alertar_productos(manager, db, ahora):
@@ -106,6 +107,9 @@ async def _verificar_y_alertar_rendimientos(manager, db):
 
 
 async def verificar_stock_todos_productos():
+    global _lock
+    if _lock is None:
+        _lock = asyncio.Lock()
     async with _lock:
         logger.info("scheduled_stock_check_starting")
         ahora = datetime.now()
