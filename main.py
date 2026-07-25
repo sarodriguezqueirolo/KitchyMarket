@@ -14,6 +14,7 @@ if _missing:
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
+from src.config import CONFIG
 from src.db.connection import init_db, AsyncSessionLocal
 from src.routers import (
     productos,
@@ -26,7 +27,8 @@ from src.routers import (
     stock_grupos,
     manager_alertas,
     rendimientos,
-    admin_alertas
+    admin_alertas,
+    payments
 )
 from src.utils.logging import setup_logging
 from src.services.scheduler import start_scheduler, stop_scheduler
@@ -49,7 +51,7 @@ app = FastAPI(
     description="API para gestionar productos, recetas y ventas con descuento automático de stock.",
     version="1.0.0",
     lifespan=lifespan,
-    debug=True
+    debug=CONFIG.DEBUG
 )
 
 # Middleware para capturar excepciones no controladas y loguearlas en JSON
@@ -73,7 +75,7 @@ async def exception_logging_middleware(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CONFIG.ALLOWED_ORIGINS.split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -90,6 +92,7 @@ app.include_router(stock_grupos.router)
 app.include_router(manager_alertas.router)
 app.include_router(rendimientos.router)
 app.include_router(admin_alertas.router)
+app.include_router(payments.router)
 
 @app.get("/")
 def main():

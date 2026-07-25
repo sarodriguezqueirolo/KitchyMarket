@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Box, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
 
@@ -35,6 +36,8 @@ function Login() {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    const [searchParams] = useSearchParams();
+    const redirectTo = searchParams.get('redirect') || undefined;
     const { login } = useAuth();
 
     // ── Estado del formulario de registro ────────────────────────────────────
@@ -61,7 +64,6 @@ function Login() {
             const response = await authService.login(email, password);
             const accessToken = response?.data?.access_token;
             const userData = response?.data?.user;
-            const planInfo = response?.data?.plan;
 
             if (!accessToken || typeof accessToken !== 'string') {
                 setError('Token de acceso inválido');
@@ -74,9 +76,8 @@ function Login() {
                 return;
             }
 
-            if (planInfo) userData.plan = planInfo;
-
-            login(accessToken, userData);
+            login(accessToken, userData, redirectTo);
+            setLoading(false);
         } catch (err) {
             setError(err.response?.data?.detail || 'Error al iniciar sesión');
             setLoading(false);
@@ -175,13 +176,14 @@ function Login() {
                                 {error ? (
                                     <motion.p
                                         key="error"
+                                        role="alert"
                                         initial={{ opacity: 0, x: -10 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0, x: 10 }}
                                         className="text-red-500 mt-2 font-bold flex items-center justify-center gap-2"
                                     >
                                         <AlertTriangle size={18} className="text-red-500 animate-pulse" />
-                                        Ingrese su contraseña o usuario correctamente
+                                        {error || "Ingrese su contraseña o usuario correctamente"}
                                     </motion.p>
                                 ) : (
                                     <motion.p
@@ -378,6 +380,7 @@ function Login() {
                                     <AnimatePresence>
                                         {regError && (
                                             <motion.p
+                                                role="alert"
                                                 initial={{ opacity: 0, y: -6 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0 }}
@@ -516,7 +519,7 @@ function Login() {
                         ) : (
                             <form onSubmit={handleRecuperar} className="space-y-6">
                                 {recError && (
-                                    <p className="text-red-500 text-sm font-bold flex items-center gap-2">
+                                    <p role="alert" className="text-red-500 text-sm font-bold flex items-center gap-2">
                                         <AlertTriangle size={16} />
                                         {recError}
                                     </p>

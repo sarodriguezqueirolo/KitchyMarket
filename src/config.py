@@ -8,14 +8,19 @@ class Settings(BaseSettings):
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
-    
-    # Clave para firmar los tokens JWT (Obligatoria en el .env)
+
     SECRET_KEY: str
 
+    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    DEBUG: bool = True
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+
     model_config = SettingsConfigDict(
-        env_file=".env", 
+        env_file=".env",
         env_file_encoding="utf-8",
-        extra ="ignore" # Ignora variables extras que no estén definidas aquí
+        extra="ignore"
     )
 
 # Instancia global de configuración

@@ -10,7 +10,11 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
     // Si no hay token, el usuario no está logueado -> Redirigir al login
     if (!token) {
-        return <Navigate to="/login" replace />;
+        const currentPath = window.location.pathname;
+        if (currentPath === '/login') {
+            return <Navigate to="/login" replace />;
+        }
+        return <Navigate to={`/login?redirect=${encodeURIComponent(currentPath)}`} replace />;
     }
 
     // Si la ruta requiere roles específicos y el usuario no los tiene -> Redirigir a su vista principal

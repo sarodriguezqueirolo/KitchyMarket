@@ -15,6 +15,10 @@ import Productos from './pages/Productos'
 import Rendimientos from './pages/Rendimientos'
 import VerificarEmail from './pages/VerificarEmail'
 import ResetearPassword from './pages/ResetearPassword'
+import Suscripciones from './pages/Suscripciones'
+import SuscripcionExito from './pages/SuscripcionExito'
+import SuscripcionCancelar from './pages/SuscripcionCancelar'
+import MiPlan from './pages/MiPlan'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -36,9 +40,11 @@ function App() {
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
               >
-                <Routes location={location} key={location.pathname}>
+                <Routes location={location}>
                   <Route path="/login" element={<Login />} />
-                  {/* Rutas públicas para verificación y reset de contraseña */}
+                  <Route path="/suscripciones" element={<ProtectedRoute allowedRoles={['manager']}><Suscripciones /></ProtectedRoute>} />
+                  <Route path="/suscripcion/exito" element={<SuscripcionExito />} />
+                  <Route path="/suscripcion/cancelar" element={<SuscripcionCancelar />} />
                   <Route path="/verificar-email" element={<VerificarEmail />} />
                   <Route path="/resetear-password" element={<ResetearPassword />} />
                   <Route
@@ -110,6 +116,14 @@ function App() {
                     element={
                       <ProtectedRoute allowedRoles={['manager']}>
                         <ManagerAlertas />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/suscripcion/mi-plan"
+                    element={
+                      <ProtectedRoute allowedRoles={['manager']}>
+                        <MiPlan />
                       </ProtectedRoute>
                     }
                   />

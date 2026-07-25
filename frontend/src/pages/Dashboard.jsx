@@ -137,7 +137,7 @@ const Dashboard = () => {
                             <select
                                 value={selectedManager}
                                 onChange={(e) => setSelectedManager(e.target.value)}
-                                className="bg-transparent border-none text-sm font-bold text-gray-700 dark:text-gray-300 outline-none cursor-pointer min-w-[150px]"
+                                className="bg-transparent border-none text-sm font-bold text-gray-700 dark:text-gray-300 outline-none cursor-pointer min-w-37.5"
                             >
                                 <option value="">Todos los managers</option>
                                 {managers.map(m => (
@@ -198,7 +198,7 @@ const Dashboard = () => {
                     </div>
                 </div>
 
-                <div className="h-[450px] w-full relative z-10 min-h-[450px] min-w-0">
+                <div className="h-112.5 w-full relative z-10 min-w-0">
                     <ResponsiveContainer width="100%" height={450}>
                         <ComposedChart data={data.datos_grafico}>
                             <defs>
@@ -321,7 +321,7 @@ const Dashboard = () => {
                                                         style={{ width: `${cuota}%` }}
                                                     />
                                                 </div>
-                                                <span className="text-emerald-500 font-black text-sm min-w-[45px]">
+                                                <span className="text-emerald-500 font-black text-sm min-w-11.25">
                                                     {cuota.toFixed(1)}%
                                                 </span>
                                                 <ChevronRight size={18} className="text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />

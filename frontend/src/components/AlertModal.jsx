@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import PropTypes from 'prop-types';
-import logoMolesto from '../assets/logo_molesto_dark.png';
+import logoMolesto from '../assets/logo_molesto_dark.svg';
 
 const AlertModal = ({ isOpen, onClose, title, message, onConfirm, confirmText = 'CONTINUAR', type = 'warning' }) => {
     return (

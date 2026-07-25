@@ -12,7 +12,9 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Filtrado y Exportación** — buscador avanzado de ventas por estado y rango de fechas (lógica centralizada) con exportación nativa a **Excel (.xlsx)**.
 - **Dashboard de analytics** — gráfico de ventas por fecha con ingresos, unidades vendidas y mejor plato, utilizando componentes de filtrado reutilizables.
 - **Alertas proactivas de Stock** — notificaciones batch cada 24h por email y WhatsApp (CallMeBot) cuando el stock (bruto o trabajado/rendimiento) baja del umbral crítico, acumulando todos los productos bajo mínimo en un solo mensaje.
+- **Email transaccionales con React Email** — verificación de cuenta, recuperación de contraseña y alertas de stock con diseño HTML profesional renderizado server-side. Los templates incluyen el logo de Kitchy, tipografía Roboto y diseño moderno con acentos visuales. Envío via Brevo API con fallback a texto plano.
 - **Autenticación JWT** — sistema seguro con tres roles: `admin`, `manager` y `cajero`.
+- **Validación de formularios con Zod + React Hook Form** — validación en tiempo real que replica las reglas Pydantic del backend. Schemas centralizados para productos, platos y auth. Feedback visual conFieldError reusable.
 - **Control de Rendimientos y Merma** — Registro del aprovechamiento de productos brutos (ej: Papa -> Papa Pelada al 75%). Permite "procesar" stock bruto para generar stock trabajado independiente.
 - **Costeo Preciso con Merma** — Las recetas calculan automáticamente el costo real basándose en el producto bruto necesario para obtener la cantidad neta trabajada. Incluye resumen de costos y margen en tiempo real durante la edición.
 - **Aislamiento y Filtrado Jerárquico** — Sistema de filtros "Manager → Negocio" en Inventario, Menú y Rendimientos con animaciones suaves y visibilidad condicional.
@@ -40,7 +42,8 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 - **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
 - **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
-- **Inicialización Automática** — Script `seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
+- **Membresías y Pagos (Stripe)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual. Los planes se sincronizan automáticamente como Productos/Prices en Stripe.
+- **Inicialización Automática** — Script `migrations/seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
 
@@ -49,6 +52,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 | Capa | Tecnología |
 |---|---|
 | Frontend | React + Vite + Tailwind CSS |
+| Validación Frontend | Zod + React Hook Form |
 | Backend | FastAPI (Python) |
 | Base de datos | PostgreSQL 16 |
 | ORM | SQLAlchemy 2.0 |
@@ -98,9 +102,12 @@ docker compose up --build
 | `cajero` | Crear órdenes, marcar como pagadas o cancelar | Tiene `manager_id` (FK) |
 
 ### Sistema de Planes
-- **básico**: Máximo 2 cajeros activos
-- **profesional**: Máximo 4 cajeros activos
-- **enterprise**: Máximo 10 cajeros activos
+| Plan | Precio | Cajeros | Grupos de Stock |
+|------|--------|---------|-----------------|
+| **básico** | 9.99€/mes | Máximo 2 | 1 |
+| **profesional** | 19.99€/mes | Máximo 4 | 2 |
+| **enterprise** | 49.99€/mes | Máximo 10 | 5 |
+
 
 ---
 
@@ -111,22 +118,22 @@ inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
 │       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas, Login, ResetearPassword
-│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal, TutorialOverlay
-│       ├── hooks/     # Hooks personalizados (usePlatos, useOrdenesForm, etc.)
+│       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal, TutorialOverlay, FieldError
+│       ├── hooks/     # Hooks personalizados (usePlatos, useProductoForm, useOrdenesForm, etc.)
 │       ├── utils/     # conversiones, cálculos, exportación xlsx
+│       ├── schemas/   # Schemas Zod para validación (producto, plato, auth)
 │       ├── context/   # AuthContext, TutorialContext (gestión de estado del onboarding)
 │       └── services/  # Capa de servicios API centralizada (Axios + interceptores + métodos por dominio)
 ├── src/               # FastAPI backend
-│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas
-│   ├── services/    # stock, alerts, auth, usuarios (puede_crear_cajero, get_cajero_resumen)
-│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan, StockGrupo) y conexión (con rollback en errores)
-│   ├── schemas/    # Validaciones Pydantic (incluye StockGrupo, AlertaConfig)
+│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas, payments
+│   ├── services/    # stock, alerts, auth, usuarios, payments/stripe_service
+│   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan, Suscripcion, StockGrupo) y conexión (con rollback en errores)
+│   ├── schemas/    # Validaciones Pydantic (incluye PlanOut, SuscripcionOut, StockGrupo, AlertaConfig)
 │   └── utils/      # logging con structlog
-├── migrations/       # Alembic (migraciones de base de datos)
+├── migrations/       # Alembic (migraciones de base de datos) + seeds (seeds.py)
 ├── tests/            # unit, integration (test_usuarios.py) y conftest
 ├── Dockerfile.prod   # Dockerfile optimizado para producción (Backend)
-├── entrypoint.sh     # Script que auto-crea tablas y ejecuta semillas al iniciar
-└── seeds.py          # Script para inyectar los Planes y usuario Admin base
+└── entrypoint.sh     # Script que auto-crea tablas y ejecuta semillas al iniciar
 ```
 
 ### Componentes destacados del Frontend
@@ -148,6 +155,7 @@ inventario-restaurante/
 | `Rendimientos.jsx` | Gestión de merma, definición de rendimientos y procesamiento de stock bruto a trabajado |
 | `ResetearPassword.jsx` | Página de recuperación de contraseña con validación de token y éxito animado |
 | `Modal.jsx` | Componente de diálogo premium reutilizable para formularios y acciones de procesamiento |
+| `FieldError.jsx` | Componente reutilizable para mostrar errores de validación de formularios (Zod/RHF) |
 | **Accesibilidad** | Formatos de formulario con etiquetas vinculadas y navegación mejorada |
 
 ---
@@ -226,6 +234,14 @@ inventario-restaurante/
 | POST | `/rendimientos/{id}/procesar` | Descontar bruto y sumar stock trabajado |
 | DELETE | `/rendimientos/{id}` | Eliminar definición |
 
+### Pagos y Suscripciones
+| Método | Endpoint | Auth | Descripción |
+|--------|---------|------|-------------|
+| GET | `/planes` | Público | Lista todos los planes con precios |
+| POST | `/checkout/session` | manager+ | Crea sesión de Stripe Checkout para suscripción |
+| POST | `/webhooks/stripe` | (firma) | Webhooks de Stripe (checkout.completed, subscription.updated/deleted, invoice.*) |
+| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia bancaria manual |
+
 ---
 
 ## Tests
@@ -278,12 +294,23 @@ ACCESS_TOKEN_EXPIRE_MINUTES=480
 CALLMEBOT_PHONE=+34...
 CALLMEBOT_APIKEY=...
 
-# Email SMTP
+# Brevo (Email transaccional)
+BREVO_API_KEY=xxxxx
+SMTP_USER=tu-email@gmail.com
+
+# Email SMTP (fallback)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=tu-email@gmail.com
 SMTP_PASS=tu-contraseña-app
 ALERTS_RECIPIENT=destinatario@ejemplo.com
+
+# React Email Render Service
+RENDER_EMAIL_URL=http://frontend:5173/render-email
+
+# Stripe (suscripciones)
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
 
 # Frontend URL (para links en emails)
 FRONTEND_URL=http://localhost:5173

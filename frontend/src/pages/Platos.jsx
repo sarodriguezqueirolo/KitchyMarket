@@ -157,7 +157,7 @@ function Platos() {
                             ]}
                             icon={Users}
                             placeholder="Manager"
-                            className="min-w-[200px]"
+                            className="min-w-50"
                         />
                     )}
 
@@ -178,7 +178,7 @@ function Platos() {
                                     ]}
                                     icon={ArrowRight}
                                     placeholder="Negocio"
-                                    className="min-w-[180px]"
+                                    className="min-w-45"
                                 />
                             </motion.div>
                         )}
@@ -501,7 +501,7 @@ function Platos() {
                                     </button>
 
                                     {/* Detalle Expandido */}
-                                    <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expandedId === plato.id ? 'max-h-[1000px] opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
+                                    <div className={`overflow-hidden transition-all duration-500 ease-in-out ${expandedId === plato.id ? 'max-h-250 opacity-100 mt-8' : 'max-h-0 opacity-0'}`}>
                                         <div className="space-y-6">
                                             <div className="space-y-3">
                                                 <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">

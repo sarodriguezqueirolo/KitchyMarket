@@ -1,7 +1,8 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import ForeignKey, String, Float, Integer, DateTime, func, Boolean
+from sqlalchemy import ForeignKey, String, Float, Integer, DateTime, func, Boolean, UniqueConstraint
 from datetime import datetime
 from typing import List, Optional
+from src.config import CONFIG
 
 
 USUARIOS_ID_FK = "usuarios.id"
@@ -205,11 +206,62 @@ class Plan(Base):
     nombre: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     max_cajeros: Mapped[int] = mapped_column(Integer, nullable=False)
     max_grupos: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    precio: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    moneda: Mapped[str] = mapped_column(String(3), default="EUR", nullable=False)
+    intervalo: Mapped[str] = mapped_column(String(10), default="monthly", nullable=False)
+    stripe_price_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     managers: Mapped[List["Usuario"]] = relationship(back_populates="plan")
+    suscripciones: Mapped[List["Suscripcion"]] = relationship(back_populates="plan")
 
     def __repr__(self):
-        return f"<Plan(id={self.id}, nombre={self.nombre}, max_cajeros={self.max_cajeros}, max_grupos={self.max_grupos})>"
+        return (
+            f"<Plan(id={self.id}, nombre={self.nombre}, "
+            f"precio={self.precio}{self.moneda}/{self.intervalo})>"
+        )
+
+
+# ─── SUSCRIPCIÓN (Pago de membresía) ─────────────────────────────────────────
+class Suscripcion(Base):
+    __tablename__ = "suscripciones"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_id: Mapped[int] = mapped_column(
+        ForeignKey("planes.id", ondelete="RESTRICT"), nullable=False
+    )
+    metodo: Mapped[str] = mapped_column(String(20), nullable=False)
+    estado: Mapped[str] = mapped_column(
+        String(20), default="pending", nullable=False
+    )
+    gateway_suscripcion_id: Mapped[Optional[str]] = mapped_column(
+        String(255), nullable=True, unique=True
+    )
+    gateway_cliente_id: Mapped[Optional[str]] = mapped_column(
+        String(255), nullable=True
+    )
+    fecha_inicio: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    proximo_pago: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    fecha_fin: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    usuario: Mapped["Usuario"] = relationship(back_populates="suscripciones")
+    plan: Mapped["Plan"] = relationship(back_populates="suscripciones")
+
+    def __repr__(self):
+        return (
+            f"<Suscripcion(id={self.id}, usuario_id={self.usuario_id}, "
+            f"plan_id={self.plan_id}, estado={self.estado})>"
+        )
 
 
 # ─── USUARIO (Autenticación) ─────────────────────────────────────────────────
@@ -226,6 +278,7 @@ class Usuario(Base):
     manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
 
     plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
+    suscripciones: Mapped[List["Suscripcion"]] = relationship(back_populates="usuario")
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
     cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
     productos: Mapped[List["Producto"]] = relationship(back_populates="created_by")

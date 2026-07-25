@@ -54,6 +54,17 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
 
+  emails:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: node ./node_modules/react-email/dist/cli/index.mjs dev -d ./src/emails -p 3001
+
 volumes:
   db_data:
   pgadmin_data:

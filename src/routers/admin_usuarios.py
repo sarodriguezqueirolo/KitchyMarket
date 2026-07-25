@@ -6,7 +6,7 @@ from sqlalchemy import delete as sql_delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.connection import SessionDep
-from src.db.models import Usuario, Plan, Producto, Plato, PlatoIngrediente, RendimientoAlimento, StockGrupo
+from src.db.models import Usuario, Plan, Suscripcion, Producto, Plato, PlatoIngrediente, RendimientoAlimento, StockGrupo
 from src.schemas.schemas import UsuarioCreate, UsuarioOut, UsuarioUpdatePlan, PlanOut, ManagerUpdate
 from src.db.connection import require_rol
 from src.services.auth import hash_password
@@ -81,6 +81,16 @@ async def asignar_plan(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan no encontrado")
 
     user.plan_id = data.plan_id
+    if not user.esta_activo:
+        user.esta_activo = True
+
+    suscripcion = Suscripcion(
+        usuario_id=user.id,
+        plan_id=data.plan_id,
+        metodo="manual",
+        estado="active",
+    )
+    db.add(suscripcion)
     await db.commit()
     
     result = await db.execute(

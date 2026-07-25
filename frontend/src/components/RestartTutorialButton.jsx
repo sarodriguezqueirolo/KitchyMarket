@@ -21,7 +21,7 @@ const RestartTutorialButton = () => {
             title="Reiniciar Tutorial"
         >
             <HelpCircle size={24} />
-            <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-[200px] transition-all duration-500 font-bold text-sm">
+            <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-50 transition-all duration-500 font-bold text-sm">
                 ¿Necesitas ayuda? Iniciar Tutorial
             </span>
         </motion.button>

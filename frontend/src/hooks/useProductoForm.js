@@ -1,103 +1,127 @@
-import { useState } from 'react';
-import { productosService } from '../services/api';
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { productoSchema } from '../schemas/productoSchema'
+import { productosService } from '../services/api'
+
+const defaultValues = {
+  nombre: '',
+  unidad: '',
+  unidad_preferida: null,
+  cantidad: 0,
+  reposicion: 0,
+  costo_unitario: 0,
+  grupo_id: null,
+}
 
 const useProductoForm = (cargarProductos) => {
-    const [showForm, setShowForm] = useState(false);
-    const [editingId, setEditingId] = useState(null);
-    const [form, setForm] = useState({
-        nombre: '',
-        unidad: '',
-        unidad_preferida: '',
-        cantidad: 0,
-        reposicion: 0,
-        costo_unitario: 0,
-        grupo_id: null
-    });
-    const [error, setError] = useState(null);
-    const [showZeroStockModal, setShowZeroStockModal] = useState(false);
-    const [showZeroCostModal, setShowZeroCostModal] = useState(false);
+  const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [error, setError] = useState(null)
+  const [showZeroStockModal, setShowZeroStockModal] = useState(false)
+  const [showZeroCostModal, setShowZeroCostModal] = useState(false)
 
-    const resetForm = () => {
-        setForm({
-            nombre: '',
-            unidad: '',
-            unidad_preferida: '',
-            cantidad: 0,
-            reposicion: 0,
-            costo_unitario: 0,
-            grupo_id: null
-        });
-        setEditingId(null);
-        setShowForm(false);
-        setError(null);
-        setShowZeroStockModal(false);
-        setShowZeroCostModal(false);
-    };
+  const form = useForm({
+    resolver: zodResolver(productoSchema),
+    defaultValues,
+  })
 
-    const ejecutarGuardado = async () => {
-        try {
-            if (editingId) {
-                await productosService.actualizar(editingId, form);
-            } else {
-                await productosService.crear(form);
-            }
-            await cargarProductos();
-            resetForm();
-            globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'product-created' } }));
-        } catch (error) {
-            console.error('Error al guardar el producto:', error);
-            setError(error.response?.data?.detail?.[0]?.msg || error.response?.data?.detail || 'Error al guardar el producto');
-        }
-    };
+  const {
+    reset,
+    handleSubmit: rhfHandleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = form
 
-    const handleSubmit = async (e) => {
-        if (e) e.preventDefault();
+  // Watch para que el botón de Numpad muestre el valor en vivo
+  const watchedValues = watch()
 
-        // Validación cliente
-        if (!editingId) {
-            if (form.cantidad <= 0) {
-                setShowZeroStockModal(true);
-                return;
-            }
-            if (form.costo_unitario <= 0) {
-                setShowZeroCostModal(true);
-                return;
-            }
-        }
+  const resetForm = () => {
+    reset(defaultValues)
+    setEditingId(null)
+    setShowForm(false)
+    setError(null)
+    setShowZeroStockModal(false)
+    setShowZeroCostModal(false)
+  }
 
-        await ejecutarGuardado();
-    };
+  const ejecutarGuardado = async (data) => {
+    try {
+      if (editingId) {
+        await productosService.actualizar(editingId, data)
+      } else {
+        await productosService.crear(data)
+      }
+      await cargarProductos()
+      resetForm()
+      globalThis.dispatchEvent(
+        new CustomEvent('tutorial-action', {
+          detail: { action: 'product-created' },
+        })
+      )
+    } catch (err) {
+      console.error('Error al guardar el producto:', err)
+      setError(
+        err.response?.data?.detail?.[0]?.msg ||
+          err.response?.data?.detail ||
+          'Error al guardar el producto'
+      )
+    }
+  }
 
-    const handleEditar = (producto) => {
-        setForm({
-            nombre: producto.nombre,
-            unidad: producto.unidad,
-            unidad_preferida: producto.unidad_preferida || '',
-            cantidad: producto.cantidad,
-            reposicion: producto.reposicion,
-            costo_unitario: producto.costo_unitario || 0,
-            grupo_id: producto.grupo_id ?? null
-        });
-        setEditingId(producto.id);
-        setShowForm(true);
-    };
+  const onSubmit = (data) => {
+    if (!editingId) {
+      if (data.cantidad <= 0) {
+        setShowZeroStockModal(true)
+        return
+      }
+      if (data.costo_unitario <= 0) {
+        setShowZeroCostModal(true)
+        return
+      }
+    }
+    ejecutarGuardado(data)
+  }
 
-    return {
-        form,
-        setForm,
-        showForm,
-        setShowForm,
-        editingId,
-        error,
-        handleSubmit,
-        handleEditar,
-        resetForm,
-        showZeroStockModal,
-        setShowZeroStockModal,
-        showZeroCostModal,
-        setShowZeroCostModal,
-        ejecutarGuardado
-    };
-};
+  /** Carga los valores de un producto existente en el formulario para editar */
+  const handleEditar = (producto) => {
+    setValue('nombre', producto.nombre)
+    setValue('unidad', producto.unidad)
+    setValue('unidad_preferida', producto.unidad_preferida || null)
+    setValue('cantidad', producto.cantidad)
+    setValue('reposicion', producto.reposicion)
+    setValue('costo_unitario', producto.costo_unitario || 0)
+    setValue('grupo_id', producto.grupo_id ?? null)
+    setEditingId(producto.id)
+    setShowForm(true)
+  }
 
-export default useProductoForm;
+  return {
+    // React Hook Form
+    form,
+    register: form.register,
+    handleSubmit: rhfHandleSubmit(onSubmit),
+    setValue,
+    watch,
+    errors,
+    watchedValues,
+
+    // Estados del hook
+    showForm,
+    setShowForm,
+    editingId,
+    error,
+    resetForm,
+    handleEditar,
+    ejecutarGuardado: () => ejecutarGuardado(watchedValues),
+
+    // Modales de confirmación
+    showZeroStockModal,
+    setShowZeroStockModal,
+    showZeroCostModal,
+    setShowZeroCostModal,
+  }
+}
+
+export default useProductoForm

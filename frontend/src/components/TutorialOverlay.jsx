@@ -191,7 +191,7 @@ const TutorialOverlay = () => {
                     initial={{ opacity: 0, scale: 0.9, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                    className="absolute pointer-events-auto bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-2xl p-8 w-[340px] border border-blue-50 dark:border-gray-700 cursor-move"
+                    className="absolute pointer-events-auto bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-2xl p-8 w-96 border border-blue-50 dark:border-gray-700 cursor-move"
                     style={getPopoverStyle()}
                 >
                     <div className="absolute top-2 left-1/2 -translate-x-1/2 w-8 h-1 bg-gray-200 dark:bg-gray-700 rounded-full opacity-50" />

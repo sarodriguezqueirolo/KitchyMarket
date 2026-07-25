@@ -211,7 +211,7 @@ const Rendimientos = () => {
                         ]}
                         icon={ArrowRight}
                         placeholder="Manager"
-                        className="min-w-[200px]"
+                        className="min-w-50"
                     />
                 )}
 
@@ -232,7 +232,7 @@ const Rendimientos = () => {
                                 ]}
                                 icon={ArrowRight}
                                 placeholder="Negocio"
-                                className="min-w-[200px]"
+                                className="min-w-50"
                             />
                         </motion.div>
                     )}

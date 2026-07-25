@@ -4,11 +4,23 @@ env/
 __pycache__/
 *.pyc
 *.swp
-
+.agents/
+.opencode/
+ROADMAP.md
 # Testing
 .mutmut
 .mutmut-cache
 mutants/
 
+# Tokens
+.token
+*.token
+
+# Logs
+*.log
+ngrok.log
+
 # Backups
 *.bak
+
+

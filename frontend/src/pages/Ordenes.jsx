@@ -255,7 +255,7 @@ function Ordenes() {
                     <span className="text-xs font-black text-gray-400 uppercase tracking-widest">Filtros</span>
                 </div>
 
-                <div className="flex-1 min-w-[180px]">
+                <div className="flex-1 min-w-45">
                     <PremiumSelect
                         value={filterStatus}
                         onChange={setFilterStatus}
@@ -271,7 +271,7 @@ function Ordenes() {
                 </div>
 
                 {user?.rol === 'admin' && (
-                    <div className="flex-1 min-w-[200px]">
+                    <div className="flex-1 min-w-50">
                         <PremiumSelect
                             value={selectedManager}
                             onChange={(val) => {
@@ -289,7 +289,7 @@ function Ordenes() {
                 )}
 
                 {((user?.rol === 'admin' && selectedManager) || user?.rol === 'manager') && (
-                    <div className="flex-1 min-w-[180px]">
+                    <div className="flex-1 min-w-45">
                         <PremiumSelect
                             value={selectedGrupo}
                             onChange={setSelectedGrupo}
@@ -303,7 +303,7 @@ function Ordenes() {
                     </div>
                 )}
 
-                <div className="flex-2 min-w-[300px]">
+                <div className="flex-2 min-w-75">
                     <DateRangeFilter
                         inicio={filterDates.inicio}
                         fin={filterDates.fin}

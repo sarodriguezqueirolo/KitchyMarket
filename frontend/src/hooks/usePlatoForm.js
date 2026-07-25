@@ -52,15 +52,14 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupo
 
     const ejecutarGuardado = async () => {
         try {
-            let resultado;
             if (editingId) {
-                resultado = await platosService.actualizar(editingId, form);
+                await platosService.actualizar(editingId, form);
             } else {
                 const payload = { ...form };
                 if (selectedManager && selectedManager !== '') {
                     payload.created_by_id = Number.parseInt(selectedManager);
                 }
-                resultado = await platosService.crear(payload);
+                await platosService.crear(payload);
             }
             resetForm();
             globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));

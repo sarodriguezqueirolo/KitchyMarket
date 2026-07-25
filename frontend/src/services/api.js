@@ -189,4 +189,12 @@ export const rendimientosService = {
     consultarImpacto: (id) => api.get(`/rendimientos/${id}/impacto`),
 }
 
+export const pagosService = {
+    listarPlanes: () => api.get('/planes'),
+    checkout: (planId) => api.post(`/checkout/session?plan_id=${planId}`),
+    miSuscripcion: () => api.get('/suscripcion/mi-suscripcion'),
+    cancelar: () => api.post('/suscripcion/cancelar'),
+    cambiarPlan: (planId) => api.post(`/suscripcion/cambiar-plan?plan_id=${planId}`),
+}
+
 export default api

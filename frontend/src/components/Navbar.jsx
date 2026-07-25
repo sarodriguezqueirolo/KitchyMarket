@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
-import logoDark from '../assets/logo_dark.png'
-import logoLight from '../assets/logo_light.png'
+import logoDark from '../assets/logo_dark.svg'
+import logoLight from '../assets/logo_light.svg'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
 
@@ -18,7 +18,9 @@ function Navbar() {
         { id: 'nav-link-usuarios', path: '/admin/usuarios', label: 'Usuarios', roles: ['admin'] },
         { id: 'nav-link-cajeros', path: '/admin/cajeros', label: 'Cajeros', roles: ['admin'] },
         { id: 'nav-link-mis-cajeros', path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
-        { id: 'nav-link-alertas', path: '/manager/alertas', label: 'Alertas', roles: ['manager'] }
+        { id: 'nav-link-alertas', path: '/manager/alertas', label: 'Alertas', roles: ['manager'] },
+        { id: 'nav-link-planes', path: '/suscripciones', label: 'Planes', roles: ['manager'] },
+        { id: 'nav-link-suscripcion', path: '/suscripcion/mi-plan', label: 'Mi Plan', roles: ['manager'] }
     ]
 
     const links = allLinks.filter(
@@ -48,7 +50,7 @@ function Navbar() {
         >
             <div className="container mx-auto px-4 py-4 flex items-center justify-between">
                 <Link to="/" className="flex items-center gap-3">
-                    <div className="relative h-12 w-16 flex items-center justify-center overflow-hidden">
+                    <div className="relative h-[4.32rem] w-[5.76rem] flex items-center justify-center overflow-hidden">
                         <img
                             src={logoLight}
                             alt="Logo"
@@ -61,7 +63,7 @@ function Navbar() {
                         />
                     </div>
                     <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 hidden lg:block tracking-tight">
-                        Inventario Gastronómico
+                        Kitchy
                     </h1>
                 </Link>
 

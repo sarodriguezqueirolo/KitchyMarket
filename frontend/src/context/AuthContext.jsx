@@ -41,29 +41,34 @@ export const AuthProvider = ({ children }) => {
      * Función para iniciar sesión.
      * Guarda el token y los datos del usuario en el estado y en localStorage.
      */
-    const login = (newToken, userData) => {
+    const login = (newToken, userData, redirectTo) => {
 
-        // Validamos que el token sea un string no vacío
         if (!newToken || typeof newToken !== 'string') {
-            console.error('Token inválido');
+            if (process.env.NODE_ENV !== 'production') {
+                console.error('Token inválido');
+            }
             return;
         }
 
-        // Validamos que userData sea un objeto con al menos un email
         if (!userData || typeof userData !== 'object' || !userData.email) {
-            console.error('Usuario inválido');
+            if (process.env.NODE_ENV !== 'production') {
+                console.error('Usuario inválido');
+            }
             return;
         }
         localStorage.setItem('token', newToken);
         localStorage.setItem('user', JSON.stringify(userData));
         setToken(newToken);
         setUser(userData);
-        // Redirige según el rol
-        if (userData.rol === 'cajero') {
-            navigate('/platos');
+        let destino;
+        if (redirectTo && typeof redirectTo === 'string') {
+            destino = redirectTo;
+        } else if (userData.rol === 'cajero') {
+            destino = '/platos';
         } else {
-            navigate('/');
+            destino = '/';
         }
+        queueMicrotask(() => navigate(destino));
     };
 
     /**

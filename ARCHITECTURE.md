@@ -98,26 +98,28 @@ Se ha implementado una capa de exportación para facilitar la auditoría externa
 
 El backend se organiza en una arquitectura modular por componentes de dominio dentro de `src/`:
 
-*   **`main.py`**: Entry point. Registra CORS, middleware de logging de excepciones y vincula los routers (`productos`, `platos`, `ordenes`, `auth`, `admin_usuarios`, `admin_cajeros`, `manager_usuarios`, `stock_grupos`, `manager_alertas`). Incluye lifespan para inicializar BD y scheduler.
+*   **`main.py`**: Entry point. Registra CORS, middleware de logging de excepciones y vincula los routers (`productos`, `platos`, `ordenes`, `auth`, `admin_usuarios`, `admin_cajeros`, `manager_usuarios`, `stock_grupos`, `manager_alertas`, `payments`). Incluye lifespan para inicializar BD y scheduler.
 *   **`src/db/connection.py`**: Gestión de sesiones de DB con rollback en errores y dependencias de seguridad (`get_current_user`).
 *   **`src/services/auth.py`**: Lógica centralizada de seguridad: hashing de contraseñas con `bcrypt` y generación/validación de tokens JWT.
-*   **`src/db/models.py`**: Estructuras ORM. Incluye modelos `Usuario`, `StockGrupo`, `Plan` (con `max_grupos`).
-*   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos (incluye `StockGrupoCreate/Update/Out`, `AlertaConfigUpdate/Out`).
+*   **`src/db/models.py`**: Estructuras ORM. Incluye modelos `Usuario`, `StockGrupo`, `Plan` (con `max_grupos`, `precio`, `moneda`, `intervalo`, `stripe_price_id`), `Suscripcion`.
+*   **`src/schemas/schemas.py`**: Definiciones Pydantic para entrada/salida de datos (incluye `PlanOut`, `SuscripcionOut`, `StockGrupoCreate/Update/Out`, `AlertaConfigUpdate/Out`).
 *   **`src/routers/`**: Controladores que exponen la funcionalidad vía HTTP.
-*   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth, Usuarios).
+*   **`src/services/`**: Lógica de negocio (Stock, Alertas, Auth, Usuarios, Payments/Stripe).
+*   **`src/services/payments/stripe_service.py`**: Integración con Stripe: creación de Checkout Sessions, cancelación de suscripciones, construcción y verificación de eventos webhook.
 *   **`src/services/scheduler.py`**: Scheduler APScheduler para alertas batch cada 24h.
-*   **`src/services/alerts.py`**: Servicio de envío batch por email (SMTP) y WhatsApp (CallMeBot).
+*   **`src/services/alerts.py`**: Servicio de envío de emails transaccionales vía Brevo API (con templates HTML renderizados con React Email) y WhatsApp (CallMeBot). Soporta verificación de email, recuperación de contraseña, alertas de stock individuales/batch y alertas de rendimientos.
 *   **`src/routers/rendimientos.py`**: Gestión de control de mermas y transformación de stock bruto a trabajado.
 *   **`src/routers/auth.py`**: Endpoints de login, autoregistro, verificación de email y recuperación de contraseña.
+*   **`src/routers/payments.py`**: Endpoints de suscripciones: listado público de planes, creación de sesión Checkout, webhooks Stripe, confirmación de transferencias bancarias.
 *   **`src/utils/logging.py`**: Configuración de structlog para logging estructurado.
 
 ---
 
-## Sistema de Alertas Batch
+## Sistema de Alertas y Notificaciones
 
-El sistema implementa un mecanismo de alertas batch para notificar cuando el stock baja del umbral crítico.
+El sistema implementa un mecanismo completo de notificaciones para alertar cuando el stock baja del umbral crítico y para enviar emails transaccionales con diseño profesional.
 
-### Arquitectura de Alertas
+### Arquitectura de Alertas de Stock
 
 ```
 [SCHEDULER (24h)] ──> [src/services/scheduler.py]
@@ -134,24 +136,65 @@ El sistema implementa un mecanismo de alertas batch para notificar cuando el sto
                     ┌─────────┴─────────┐
                     ▼                   ▼
              [Email Batch]      [WhatsApp Batch]
+                 (con HTML)      (CallMeBot)
 ```
+
+### Email Rendering Pipeline (React Email + Brevo)
+
+Los emails transaccionales usan React Email para generar HTML profesional renderizado desde el frontend:
+
+```
+alerts.py (backend)                     Vite dev server (frontend)
+       │                                       │
+       │  POST /render-email/<template>         │
+       │  json:{ products, tipo, logoUrl, ... } │
+       │─────────────────────────────────────>  │
+       │                                       │  render(<Template props />)
+       │                                       │  ──────────────→ HTML string
+       │  <── 200 OK (text/html) ──────────────│
+       │                                       │
+       │  Enviar por Brevo API                  │
+       │  payload { htmlContent, ... }          │
+       │────────────────────────────────────>   │
+       │  (proveedor externo)                   │
+```
+
+**Templates disponibles:**
+
+| Template | Props | Uso |
+|----------|-------|-----|
+| `verification` | `{ verificationLink, logoUrl }` | Verificación de email tras registro |
+| `reset-password` | `{ resetLink, logoUrl }` | Recuperación de contraseña |
+| `stock-alert` | `{ products, tipo, logoUrl }` | Alertas de stock bajo (stock/rendimientos) |
+
+**Diseño y branding:**
+- Todos los templates incluyen el **logo de Kitchy** (`/logo_light.svg`) en la cabecera, sobre fondo lila (`#f5f0ff`).
+- Usan la tipografía **Roboto** (cargada vía Google Fonts con `<Font>` de React Email), con fallback a sans-serif del sistema.
+- Esquema de colores: azul Kitchy (`#2563eb`) para botones y acentos, lila (`#863bff`) para la marca en footer.
+- Los títulos de alertas tienen una **barra lateral azul** (`border-left: 4px solid #2563eb`) como indicador visual, sin emojis.
+- Footer unificado con el nombre "Kitchy", año dinámico, y mensaje contextual.
+
+**Mecanismo de fallback:** Si el render service no responde o devuelve error, se envía el contenido en texto plano.
 
 ### Componentes del Sistema
 
 | Archivo | Responsabilidad |
 |---------|-----------------|
 | `src/services/scheduler.py` | Scheduler APScheduler, busca productos bajo mínimo, acumula y envía batch |
-| `src/services/alerts.py` | Métodos batch para email y WhatsApp |
+| `src/services/alerts.py` | Métodos batch para email y WhatsApp + render de templates React Email. Incluye `LOGO_URL` construido desde `FRONTEND_URL` |
 | `src/services/stock.py` | Actualiza `ultima_alerta` para tracking de cooldown |
+| `frontend/vite.config.js` | Middleware `email-render` con ruta `/render-email/:template` |
+| `frontend/src/emails/*.jsx` | Templates React Email con logo Kitchy, Roboto, diseño moderno (VerificationEmail, ResetPasswordEmail, StockAlertEmail) |
 
-### Flujo de Alertas
+### Flujo de Alertas de Stock
  
  1. **Scheduler automático**: Cada 24h verifica todos los productos activos y todos los rendimientos con `reposicion_trabajado > 0`.
  2. **Acumulación**: Incluye todos los productos con `stock <= reposicion` y rendimientos con `stock_trabajado <= reposicion_trabajado`.
- 3. **Envío batch**: Un solo email + un solo WhatsApp por manager, consolidando tanto productos brutos como trabajados.
- 4. **Cooldown**: Marca `ultima_alerta` (en productos) para evitar duplicados en la siguiente corrida.
+ 3. **Render HTML**: `_render_email_template()` POSTea al Vite middleware para obtener HTML profesional.
+ 4. **Envío batch**: Un solo email HTML + un solo WhatsApp por manager, consolidando tanto productos brutos como trabajados.
+ 5. **Cooldown**: Marca `ultima_alerta` (en productos) para evitar duplicados en la siguiente corrida.
 
-### Alertas por Manager (Nuevo)
+### Alertas por Manager
 
 Además de las alertas globales del sistema, cada **manager** puede configurar sus propias alertas:
 - Campos en la tabla `usuarios`: `alerta_email`, `alerta_email_activo`, `alerta_whatsapp`, `alerta_whatsapp_key`, `alerta_whatsapp_activo`
@@ -167,16 +210,13 @@ Authorization: Bearer <token>
 
 ### Formato del Mensaje
 
-**Email:**
-```
-ALERTA: Stock bajo en 3 productos
-
-Los siguientes productos tienen stock por debajo del mínimo:
-
-• Pollo: 5.00 kg (mín: 10.00 kg)
-• Carne: 2.00 kg (mín: 5.00 kg)
-
-Por favor, realice los pedidos correspondientes.
+**Email (React Email HTML):**
+```html
+<!-- Templates profesionales con estilos inline, logo Kitchy y tipografía Roboto -->
+Stock bajo en 3 productos
+Los siguientes productos tienen stock por debajo del nivel de reposición:
+• Pollo: 5.00 kg — Mínimo: 10.00 kg
+• Carne: 2.00 kg — Mínimo: 5.00 kg
 ```
 
 **WhatsApp:**
@@ -192,19 +232,191 @@ Los siguientes productos tienen stock bajo:
 ### Variables de Entorno
 
 ```env
+# Brevo (Email transaccional)
+BREVO_API_KEY=xxxxx
+SMTP_USER=tu-email@gmail.com
+
 # CallMeBot (WhatsApp)
 CALLMEBOT_PHONE=+34...
 CALLMEBOT_APIKEY=...
 
-# Email (SMTP)
+# Email (SMTP - legacy)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=tu-email@gmail.com
 SMTP_PASS=tu-contraseña-app
 ALERTS_RECIPIENT=destinatario@ejemplo.com
+
+# React Email Render Service
+RENDER_EMAIL_URL=http://frontend:5173/render-email
+
+# Frontend URL (para links y logo en emails)
+FRONTEND_URL=http://localhost:5173
 ```
 
 ---
+
+## Sistema de Membresías y Pagos (Stripe)
+
+El sistema implementa un módulo completo de suscripciones SaaS para monetizar el acceso a la plataforma según el plan contratado.
+
+### Modelos
+
+```
+Plan (tabla: planes)
+├── id: int (PK)
+├── nombre: str (unique)           # básico, profesional, enterprise
+├── max_cajeros: int
+├── max_grupos: int
+├── precio: float                  # 9.99 / 19.99 / 49.99
+├── moneda: str(3)                 # EUR
+├── intervalo: str(10)             # monthly
+└── stripe_price_id: str(255)      # ID del Price en Stripe (nullable)
+
+Suscripcion (tabla: suscripciones)
+├── id: int (PK)
+├── usuario_id: int (FK → usuarios)
+├── plan_id: int (FK → planes)
+├── metodo: str                    # stripe | transferencia
+├── estado: str                    # active | past_due | cancelled | pending | expired
+├── gateway_suscripcion_id: str    # ID de Stripe Subscription (nullable)
+├── gateway_cliente_id: str        # ID de Stripe Customer (nullable)
+├── fecha_inicio: datetime
+├── fecha_fin: datetime (nullable)
+├── proximo_pago: datetime (nullable)
+└── actualizado_en: datetime
+```
+
+### Integración con Stripe
+
+Se utiliza Stripe Checkout para procesar pagos con tarjeta de crédito/débito. Los planes del sistema se sincronizan como Productos y Prices en Stripe mediante el script `sync_stripe_plans.py`.
+
+**Servicio Stripe (`src/services/payments/stripe_service.py`):**
+
+| Función | Propósito |
+|---------|-----------|
+| `create_checkout_session()` | Crea una sesión de Stripe Checkout (modo suscripción). Si el plan tiene `stripe_price_id` usa el Price existente; si no, crea Price dinámico con `price_data`. |
+| `cancel_subscription()` | Cancela una suscripción en Stripe vía `stripe.Subscription.delete()`. |
+| `construct_webhook_event()` | Verifica la firma del webhook con `stripe.Webhook.construct_event()` y el `STRIPE_WEBHOOK_SECRET`. |
+| `parse_subscription_data()` | Extrae campos normalizados (gateway_id, estado, fechas) del objeto Subscription de Stripe. |
+
+### Router de Pagos (`src/routers/payments.py`)
+
+**Endpoints REST:**
+
+| Método | Endpoint | Auth | Descripción |
+|--------|---------|------|-------------|
+| GET | `/planes` | Público | Lista todos los planes con precios |
+| POST | `/checkout/session` | manager+ | Crea sesión Stripe Checkout y devuelve URL de pago |
+| POST | `/webhooks/stripe` | (firma) | Recibe webhooks de Stripe con verificación de firma |
+| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Cambia suscripción de `pending` a `active` (pago manual) |
+
+**Webhooks manejados:**
+
+| Evento Stripe | Handler | Acción |
+|---------------|---------|--------|
+| `checkout.session.completed` | `_handle_checkout_completed` | Crea `Suscripcion` activa, obtiene datos de Stripe Subscription, asigna plan al usuario, activa usuario |
+| `customer.subscription.updated` | `_handle_subscription_updated` | Actualiza estado (active/past_due/incomplete) y `proximo_pago`. Si pasó a moroso, desactiva usuario |
+| `customer.subscription.deleted` | `_handle_subscription_deleted` | Marca `Suscripcion` como `cancelled`, establece `fecha_fin`, desactiva usuario |
+| `invoice.payment_succeeded` | `_handle_invoice_payment_succeeded` | Actualiza estado a `active` y renueva `proximo_pago` |
+| `invoice.payment_failed` | `_handle_invoice_payment_failed` | Marca como `past_due` y desactiva usuario |
+
+### Flujo de Suscripción
+
+```
+[Usuario] ──POST /checkout/session──> [Stripe Checkout]
+                                              │
+                                     (Paga con tarjeta)
+                                              │
+                                              ▼
+                              Stripe → POST /webhooks/stripe
+                                       checkout.session.completed
+                                              │
+                                              ▼
+                              _handle_checkout_completed():
+                              1. Crea Suscripcion (estado=active)
+                              2. Asigna plan_id al usuario
+                              3. Activa usuario (esta_activo=True)
+                                              │
+                                     [Cobro mensual recurrente]
+                                              │
+                              ┌─────────────────┼─────────────────┐
+                              ▼                 ▼                 ▼
+                    invoice.payment    invoice.payment    subscription.
+                    _succeeded         _failed            deleted
+                              │                 │                 │
+                              ▼                 ▼                 ▼
+                    active +           past_due +          cancelled +
+                    proximo_pago       usuario             usuario
+                    actualizado        desactivado         desactivado
+```
+
+### Confirmación Manual (Transferencia Bancaria)
+
+El admin puede confirmar pagos por transferencia mediante `POST /admin/suscripciones/{id}/confirmar-transferencia`:
+1. Cambia `Suscripcion.estado` de `pending` a `active`
+2. Asigna `plan_id` al usuario
+3. Activa al usuario (`esta_activo = True`)
+
+### Variables de Entorno
+
+```env
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+---
+
+## Validación de Formularios (Zod + React Hook Form)
+
+El frontend implementa una capa de validación en tiempo real que replica las reglas de Pydantic del backend, usando **Zod** + **React Hook Form**.
+
+### Arquitectura
+
+```
+Pydantic (backend) ← → Zod schemas (frontend)
+                           │
+                    @hookform/resolvers
+                           │
+                    React Hook Form (useForm)
+                           │
+              ┌────────────┼────────────┐
+              │            │            │
+         register()    setValue()   watch()
+        (text inputs)  (Numpad /   (vista previa
+                       PremiumSelect) en vivo)
+```
+
+### Schemas Zod (`frontend/src/schemas/`)
+
+| Schema | Archivo | Validaciones clave | Equivalente Pydantic |
+|--------|---------|-------------------|---------------------|
+| `productoSchema` | `productoSchema.js` | nombre min 1, cantidad > 0, costo > 0, unidad enum | `ProductoCreate` |
+| `platoSchema` | `platoSchema.js` | nombre min 1, precio > 0, ingredientes min 1 | `PlatoCreate` |
+| `ingredienteSchema` | `platoSchema.js` | producto_id > 0, cantidad > 0 | `IngredienteReceta` |
+| `loginSchema` | `authSchema.js` | email válido, password no vacío | `OAuth2` |
+| `registerSchema` | `authSchema.js` | email válido, password ≥ 4, confirmación match | `ManagerRegisterRequest` |
+| `resetPasswordSchema` | `authSchema.js` | token no vacío, password ≥ 4, confirmación match | `ResetPasswordRequest` |
+
+### Integración con formularios
+
+Los formularios migrados a React Hook Form siguen este patrón:
+
+1. **Hook personalizado** (ej. `useProductoForm.js`) crea `useForm({ resolver: zodResolver(schema) })`
+2. **Inputs de texto**: usan `{...register('campo')}` para binding automático
+3. **Selects personalizados** (PremiumSelect, Numpad): usan `setValue('campo', valor)` programático
+4. **Errores**: se muestran con `<FieldError message={errors.campo?.message} />`
+5. **Submit**: `handleSubmit(onSubmit)` valida antes de llamar a la API
+
+### Beneficios respecto al patrón anterior (useState crudo)
+
+| Aspecto | Antes (useState) | Ahora (RHF + Zod) |
+|---------|-----------------|-------------------|
+| Validación | Solo manual en submit | Automática por campo en tiempo real |
+| Feedback | Solo error genérico al enviar | Error específico al escribir |
+| Binding inputs | `setForm({...form, campo: e.target.value})` | `{...register('campo')}` |
+| Submit | `handleSubmit` manual con ifs | `handleSubmit(onSubmit)` con validación |
+| Tipos | Ninguno | Inferidos de Zod (`z.infer`) |
 
 ## Arquitectura Frontend (React/Vite)
 
@@ -222,7 +434,8 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ### 2. Capa de Lógica de UI (`src/hooks/`)
 *   **Custom Hooks (ej., `usePlatos`, `useProductoForm`, `useOrdenesFilters`)**: Encapsulan la gestión del estado de React, la interacción con la API, validaciones de formularios y reglas de interfaz. Inyectan los datos y funciones listos para usar en la capa de vista. `usePlatos` incluye `handleEliminar` (soft delete) y `handleEliminarFisico` (hard delete) con feedback visual.
 
-### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`)
+### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`, `src/schemas/`)
+*   **`src/schemas/`**: Schemas Zod para validación de formularios. Reflejan las reglas de validación Pydantic del backend. Incluye `productoSchema.js`, `platoSchema.js`, `authSchema.js`.
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
 *   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`, `rendimientosService`) que encapsulan la lógica de las peticiones HTTP.
@@ -256,7 +469,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │  (productos, platos, ordenes,                 │
 │   admin_usuarios, admin_cajeros,              │
 │   manager_usuarios, stock_grupos,             │
-│   manager_alertas)                            │ 
+│   manager_alertas, payments)                  │ 
 │  (Check get_current_user)                     │
 │                       │                       │
 │                       ▼                       │

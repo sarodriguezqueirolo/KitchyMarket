@@ -245,7 +245,7 @@ export default function AdminUsuarios() {
                                             </td>
                                             <td className="px-8 py-6">
                                                 {manager.rol === 'manager' && !isOrphan ? (
-                                                    <div className="min-w-[150px]">
+                                                    <div className="min-w-37.5">
                                                         <PremiumSelect
                                                             value={manager.plan_id || ''}
                                                             onChange={(val) => asignarPlan(manager.id, val)}

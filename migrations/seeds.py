@@ -10,9 +10,9 @@ async def seed():
 
         # Seed planes
         planes = [
-            {'nombre': 'básico', 'max_cajeros': 2, 'max_grupos': 1},
-            {'nombre': 'profesional', 'max_cajeros': 4, 'max_grupos': 2},
-            {'nombre': 'enterprise', 'max_cajeros': 10, 'max_grupos': 5},
+            {'nombre': 'básico', 'max_cajeros': 2, 'max_grupos': 1, 'precio': 9.99, 'moneda': 'EUR', 'intervalo': 'monthly'},
+            {'nombre': 'profesional', 'max_cajeros': 4, 'max_grupos': 2, 'precio': 19.99, 'moneda': 'EUR', 'intervalo': 'monthly'},
+            {'nombre': 'enterprise', 'max_cajeros': 10, 'max_grupos': 5, 'precio': 49.99, 'moneda': 'EUR', 'intervalo': 'monthly'},
         ]
         for plan_data in planes:
             result = await db.execute(select(Plan).where(Plan.nombre == plan_data['nombre']))

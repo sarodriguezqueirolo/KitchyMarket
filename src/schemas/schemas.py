@@ -281,6 +281,26 @@ class PlanOut(BaseModel):
     nombre: str
     max_cajeros: int
     max_grupos: int
+    precio: float
+    moneda: str
+    intervalo: str
+
+    model_config = {"from_attributes": True}
+
+
+class SuscripcionOut(BaseModel):
+    """Esquema de salida para una suscripción."""
+    id: int
+    usuario_id: int
+    plan_id: int
+    metodo: str
+    estado: str
+    gateway_suscripcion_id: Optional[str] = None
+    fecha_inicio: datetime
+    proximo_pago: Optional[datetime] = None
+    fecha_fin: Optional[datetime] = None
+    creado_en: datetime
+    plan: Optional[PlanOut] = None
 
     model_config = {"from_attributes": True}
 
