@@ -84,13 +84,26 @@ async def asignar_plan(
     if not user.esta_activo:
         user.esta_activo = True
 
-    suscripcion = Suscripcion(
-        usuario_id=user.id,
-        plan_id=data.plan_id,
-        metodo="manual",
-        estado="active",
+    # Buscar suscripción activa existente para no duplicar
+    result = await db.execute(
+        select(Suscripcion).where(
+            Suscripcion.usuario_id == user.id,
+            Suscripcion.estado.in_(["active", "past_due"]),
+        ).limit(1)
     )
-    db.add(suscripcion)
+    suscripcion_existente = result.scalar_one_or_none()
+
+    if suscripcion_existente:
+        suscripcion_existente.plan_id = data.plan_id
+        suscripcion_existente.estado = "active"
+    else:
+        suscripcion = Suscripcion(
+            usuario_id=user.id,
+            plan_id=data.plan_id,
+            metodo="manual",
+            estado="active",
+        )
+        db.add(suscripcion)
     await db.commit()
     
     result = await db.execute(
