@@ -104,9 +104,14 @@ function Navbar() {
                                     </p>
                                 </div>
 
-                                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {user.email}
-                                </p>
+                                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        {user.email}
+                                    </p>
+                                    {user.rol === 'manager' && (
+                                        <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mt-0.5">
+                                            {user.plan?.nombre || 'Sin plan'}
+                                        </p>
+                                    )}
                             </div>
 
                             <button

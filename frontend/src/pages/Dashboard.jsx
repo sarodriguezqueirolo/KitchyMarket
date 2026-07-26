@@ -1,4 +1,5 @@
 import {
+    AlertTriangle,
     ArrowUpRight,
     ChevronRight,
     DollarSign,
@@ -156,6 +157,27 @@ const Dashboard = () => {
                     />
                 </div>
             </div>
+
+            {user?.rol === 'manager' && (!user.plan || user.plan?.estado === 'past_due') && (
+                <div className="p-5 bg-yellow-50 dark:bg-yellow-900/20 rounded-3xl border border-yellow-200 dark:border-yellow-700/50 flex items-center gap-4">
+                    <div className="p-3 bg-yellow-100 dark:bg-yellow-800/30 rounded-2xl shrink-0">
+                        <AlertTriangle size={24} className="text-yellow-600 dark:text-yellow-400" />
+                    </div>
+                    <div className="flex-1">
+                        <p className="font-black text-yellow-800 dark:text-yellow-300">
+                            {!user.plan
+                                ? 'No tienes un plan activo. Contrata una suscripción para seguir usando el sistema.'
+                                : 'Tu pago está pendiente. Regulariza tu situación para evitar la suspensión del servicio.'}
+                        </p>
+                    </div>
+                    <a
+                        href="/suscripciones"
+                        className="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-black rounded-2xl text-sm transition-all shrink-0"
+                    >
+                        {!user.plan ? 'Ver planes' : 'Ir a mi plan'}
+                    </a>
+                </div>
+            )}
 
             {/* Stats Grid */}
             <AnimatedList className="grid grid-cols-1 md:grid-cols-3 gap-8">

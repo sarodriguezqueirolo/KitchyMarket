@@ -19,6 +19,7 @@ import Suscripciones from './pages/Suscripciones'
 import SuscripcionExito from './pages/SuscripcionExito'
 import SuscripcionCancelar from './pages/SuscripcionCancelar'
 import MiPlan from './pages/MiPlan'
+import TransferenciaBancaria from './pages/TransferenciaBancaria'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -124,6 +125,14 @@ function App() {
                     element={
                       <ProtectedRoute allowedRoles={['manager']}>
                         <MiPlan />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/suscripcion/transferencia"
+                    element={
+                      <ProtectedRoute allowedRoles={['manager']}>
+                        <TransferenciaBancaria />
                       </ProtectedRoute>
                     }
                   />

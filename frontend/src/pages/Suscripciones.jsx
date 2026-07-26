@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { Building2, CheckCircle, CreditCard } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { pagosService } from '../services/api'
 
 const features = {
@@ -10,6 +12,7 @@ const features = {
 }
 
 function Suscripciones() {
+  const { user } = useAuth()
   const [planes, setPlanes] = useState([])
   const [loading, setLoading] = useState(true)
   const [comprando, setComprando] = useState(null)
@@ -54,8 +57,11 @@ function Suscripciones() {
 
       <div className="grid md:grid-cols-3 gap-8">
         {planes.map((plan, i) => {
+          const esPlanActual = user?.plan?.id === plan.id
           let buttonClass;
-          if (comprando === plan.id) {
+          if (esPlanActual) {
+            buttonClass = 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed opacity-60';
+          } else if (comprando === plan.id) {
             buttonClass = 'bg-gray-400 cursor-not-allowed';
           } else if (i === 1) {
             buttonClass = 'bg-linear-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700';
@@ -98,10 +104,15 @@ function Suscripciones() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleSeleccionar(plan)}
-                  disabled={comprando === plan.id}
+                  disabled={esPlanActual || comprando === plan.id}
                   className={`w-full py-4 rounded-2xl font-black text-white shadow-lg transition-all ${buttonClass}`}
                 >
-                  {comprando === plan.id ? (
+                  {esPlanActual ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <CheckCircle size={18} />
+                      Plan actual
+                    </span>
+                  ) : comprando === plan.id ? (
                     <span className="flex items-center justify-center gap-2">
                       <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
@@ -127,9 +138,9 @@ function Suscripciones() {
           <Building2 size={20} className="text-gray-400" />
           <span className="text-sm text-gray-500 dark:text-gray-400">
             ¿Prefieres pagar por transferencia bancaria?{' '}
-            <a href="mailto:soporte@kitchy.com" className="text-blue-600 font-bold hover:underline">
-              Contáctanos
-            </a>
+            <Link to="/suscripcion/transferencia" className="text-blue-600 font-bold hover:underline">
+              Ver datos bancarios
+            </Link>
           </span>
         </div>
       </div>

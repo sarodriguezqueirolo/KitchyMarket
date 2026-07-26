@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowLeftRight, CreditCard } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, CreditCard, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { pagosService } from '../services/api'
@@ -23,6 +23,7 @@ function MiPlan() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cancelando, setCancelando] = useState(false)
+  const [showModal, setShowModal] = useState(false)
   const navigate = useNavigate()
 
   const cargar = () => {
@@ -141,9 +142,56 @@ function MiPlan() {
             </div>
           </div>
 
+          {showModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+              <div className="absolute inset-0 bg-black/50" />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative bg-white dark:bg-gray-800 p-8 rounded-3xl shadow-2xl w-full max-w-sm border border-gray-100 dark:border-gray-700 text-center"
+              >
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="absolute top-4 right-4 p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors"
+                >
+                  <X size={20} className="text-gray-400" />
+                </button>
+                <div className="mb-6">
+                  <div className="inline-flex p-4 bg-blue-100 dark:bg-blue-900/30 rounded-full mb-4">
+                    <ArrowLeftRight size={28} className="text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <h3 className="text-xl font-black text-gray-900 dark:text-gray-100 mb-2">
+                    ¿Cambiar de plan?
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Al cambiar de plan, tu suscripción actual se actualizará de inmediato. El cobro se prorrateará según el tiempo restante.
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="flex-1 py-3 rounded-2xl font-black text-gray-900 dark:text-gray-100 border-2 border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowModal(false)
+                      navigate('/suscripciones?cambio=true')
+                    }}
+                    className="flex-1 py-3 rounded-2xl font-black text-white bg-blue-600 hover:bg-blue-700 transition-all"
+                  >
+                    Continuar
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <button
-              onClick={() => navigate('/suscripciones')}
+              onClick={() => setShowModal(true)}
               className="flex-1 py-4 rounded-2xl font-black text-gray-900 dark:text-gray-100 border-2 border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all flex items-center justify-center gap-2"
             >
               <ArrowLeftRight size={18} />
