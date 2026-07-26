@@ -42,7 +42,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 - **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
 - **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
-- **Membresías y Pagos (Stripe)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), y páginas de retorno Stripe (éxito/cancelación).
+- **Membresías y Pagos (Stripe + Transferencia)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual con expiración a 30 días y recordatorio por email. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), historial de pagos (`/pagos/historial`), panel admin de suscripciones (`/admin/suscripciones`), y páginas de retorno Stripe (éxito/cancelación).
 - **Inicialización Automática** — Script `migrations/seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
@@ -251,7 +251,9 @@ inventario-restaurante/
 | GET | `/planes` | Público | Lista todos los planes con precios |
 | POST | `/checkout/session` | manager+ | Crea sesión de Stripe Checkout para suscripción |
 | POST | `/webhooks/stripe` | (firma) | Webhooks de Stripe (checkout.completed, subscription.updated/deleted, invoice.*) |
-| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia bancaria manual |
+| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia (nueva o reactivación). Setea `proximo_pago = hoy + 30d` |
+| GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos |
+| GET | `/admin/suscripciones` | admin | Lista todas las suscripciones con usuario, plan, estado, método, fechas |
 
 ---
 

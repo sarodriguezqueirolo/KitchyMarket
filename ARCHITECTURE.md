@@ -255,9 +255,9 @@ FRONTEND_URL=http://localhost:5173
 
 ---
 
-## Sistema de Membresías y Pagos (Stripe)
+## Sistema de Membresías y Pagos (Stripe + Transferencia)
 
-El sistema implementa un módulo completo de suscripciones SaaS para monetizar el acceso a la plataforma según el plan contratado.
+El sistema implementa un módulo completo de suscripciones SaaS para monetizar el acceso a la plataforma según el plan contratado. Soporta dos métodos de pago: Stripe (tarjeta, recurrente automático) y Transferencia bancaria (manual, con expiración a 30 días).
 
 ### Modelos
 
@@ -274,9 +274,9 @@ Plan (tabla: planes)
 
 Suscripcion (tabla: suscripciones)
 ├── id: int (PK)
-├── usuario_id: int (FK → usuarios)
+├── usuario_id: int (FK → usuarios, ON DELETE CASCADE)
 ├── plan_id: int (FK → planes)
-├── metodo: str                    # stripe | transferencia
+├── metodo: str                    # stripe | transferencia | manual
 ├── estado: str                    # active | past_due | cancelled | pending | expired
 ├── gateway_suscripcion_id: str    # ID de Stripe Subscription (nullable)
 ├── gateway_cliente_id: str        # ID de Stripe Customer (nullable)
@@ -284,6 +284,19 @@ Suscripcion (tabla: suscripciones)
 ├── fecha_fin: datetime (nullable)
 ├── proximo_pago: datetime (nullable)
 └── actualizado_en: datetime
+
+Pago (tabla: pagos)
+├── id: int (PK)
+├── usuario_id: int (FK → usuarios, ON DELETE CASCADE)
+├── suscripcion_id: int (FK → suscripciones, ON DELETE SET NULL)
+├── plan_nombre: str(50)           # denormalizado para histórico
+├── monto: float
+├── moneda: str(10)
+├── metodo: str                    # stripe | transferencia
+├── gateway_pago_id: str(255)      # ID de Stripe Invoice (nullable)
+├── hosted_invoice_url: str(500)   # URL de factura Stripe (nullable)
+├── estado: str                    # completed
+└── creado_en: datetime
 ```
 
 ### Integración con Stripe
@@ -308,7 +321,9 @@ Se utiliza Stripe Checkout para procesar pagos con tarjeta de crédito/débito. 
 | GET | `/planes` | Público | Lista todos los planes con precios |
 | POST | `/checkout/session` | manager+ | Crea sesión Stripe Checkout y devuelve URL de pago |
 | POST | `/webhooks/stripe` | (firma) | Recibe webhooks de Stripe con verificación de firma |
-| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Cambia suscripción de `pending` a `active` (pago manual) |
+| POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia. Acepta `pending` (nueva) y `past_due` (reactivación). Setea `proximo_pago = hoy + 30d` |
+| GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos |
+| GET | `/admin/suscripciones` | admin | Lista todas las suscripciones con usuario, plan, estado, método, fechas |
 
 **Webhooks manejados:**
 
@@ -353,9 +368,56 @@ Se utiliza Stripe Checkout para procesar pagos con tarjeta de crédito/débito. 
 ### Confirmación Manual (Transferencia Bancaria)
 
 El admin puede confirmar pagos por transferencia mediante `POST /admin/suscripciones/{id}/confirmar-transferencia`:
-1. Cambia `Suscripcion.estado` de `pending` a `active`
-2. Asigna `plan_id` al usuario
-3. Activa al usuario (`esta_activo = True`)
+1. Cambia `Suscripcion.estado` a `active` (acepta `pending` y `past_due`)
+2. Setea `proximo_pago = hoy + 30 días`
+3. Asigna `plan_id` al usuario
+4. Activa al usuario (`esta_activo = True`)
+5. Crea un registro en la tabla `Pago`
+
+### Expiración de Suscripciones por Transferencia
+
+El scheduler (`src/services/scheduler.py`) ejecuta cada 24h `verificar_suscripciones_transferencia()`:
+
+```
+Scheduler cada 24h:
+  → Busca suscripciones transferencia activas/past_due con proximo_pago
+  → Por cada una:
+       ├── ¿proximo_pago < hoy?
+       │      → Suscripcion.estado = "past_due"
+       │      → Usuario.esta_activo = False (login bloqueado)
+       │
+       └── ¿quedan ≤ 5 días?
+              → Envía email recordatorio (día 25 del ciclo)
+```
+
+El recordatorio se envía mediante **Brevo API** con template React Email `PaymentReminderEmail` renderizado por el middleware de Vite (`/render-email/payment-reminder`).
+
+### Ciclo de Vida Completo (Transferencia)
+
+```
+Primer pago:
+  Manager elige transferencia → datos bancarios → transfiere
+  → Admin confirma (suscripción pending)
+  → Suscripción active + proximo_pago = hoy+30
+
+Día 25: 📧 Email recordatorio "vence en 5 días"
+Día 30: Si no pagó → past_due + usuario desactivado
+
+Reactivación:
+  Usuario contacta al admin → hace nueva transferencia
+  → Admin confirma (suscripción past_due)
+  → Suscripción active + nuevo proximo_pago = hoy+30
+  → Usuario reactivado ✅
+```
+
+### Frontend
+
+| Página | Ruta | Rol | Descripción |
+|--------|------|-----|-------------|
+| HistorialPagos | `/pagos/historial` | admin/manager | Admin ve todos los pagos; manager solo los suyos. Columna "Usuario" visible para admin |
+| AdminSuscripciones | `/admin/suscripciones` | admin | Tabla con todas las suscripciones: usuario, plan, estado (con colores), método, inicio, próximo pago |
+| Navbar link Suscripciones | — | admin | Enlace en Navbar a la lista de suscripciones |
+| Navbar link Pagos | — | admin/manager | Enlace en Navbar al historial de pagos |
 
 ### Variables de Entorno
 
