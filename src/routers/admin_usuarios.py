@@ -361,8 +361,9 @@ async def eliminar_manager(
         sql_delete(Usuario).where(Usuario.manager_id == user_id).where(Usuario.rol == "cajero")
     )
 
-    # PASO 7 — El propio manager
-    await db.delete(manager)
+    # PASO 7 — El propio manager (SQL directo, no ORM, para que el CASCADE de la BD
+    # maneje suscripciones y pagos sin interferencia del ORM)
+    await db.execute(sql_delete(Usuario).where(Usuario.id == user_id))
     await db.commit()
 
     logger.info("manager_deleted", manager_id=user_id, email=manager.email)
