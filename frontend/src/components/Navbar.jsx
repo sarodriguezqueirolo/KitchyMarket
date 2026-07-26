@@ -20,7 +20,8 @@ function Navbar() {
         { id: 'nav-link-mis-cajeros', path: '/manager/cajeros', label: 'Mis Cajeros', roles: ['manager'] },
         { id: 'nav-link-alertas', path: '/manager/alertas', label: 'Alertas', roles: ['manager'] },
         { id: 'nav-link-planes', path: '/suscripciones', label: 'Planes', roles: ['manager'] },
-        { id: 'nav-link-suscripcion', path: '/suscripcion/mi-plan', label: 'Mi Plan', roles: ['manager'] }
+        { id: 'nav-link-suscripcion', path: '/suscripcion/mi-plan', label: 'Mi Plan', roles: ['manager'] },
+        { id: 'nav-link-pagos', path: '/pagos/historial', label: 'Historial', roles: ['admin', 'manager'] }
     ]
 
     const links = allLinks.filter(

@@ -20,6 +20,7 @@ import SuscripcionExito from './pages/SuscripcionExito'
 import SuscripcionCancelar from './pages/SuscripcionCancelar'
 import MiPlan from './pages/MiPlan'
 import TransferenciaBancaria from './pages/TransferenciaBancaria'
+import HistorialPagos from './pages/HistorialPagos'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -133,6 +134,14 @@ function App() {
                     element={
                       <ProtectedRoute allowedRoles={['manager']}>
                         <TransferenciaBancaria />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/pagos/historial"
+                    element={
+                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                        <HistorialPagos />
                       </ProtectedRoute>
                     }
                   />

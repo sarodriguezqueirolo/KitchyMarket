@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep, require_rol
-from src.db.models import Plan, Suscripcion, Usuario
-from src.schemas.schemas import PlanOut, SuscripcionOut
+from src.db.models import Plan, Suscripcion, Usuario, Pago
+from src.schemas.schemas import PlanOut, SuscripcionOut, PagoOut
 from src.config import CONFIG
 from src.services.payments.stripe_service import (
     create_checkout_session,
@@ -308,6 +308,18 @@ async def confirmar_transferencia(
         usuario.esta_activo = True
         await db.commit()
 
+    pago = Pago(
+        usuario_id=usuario.id,
+        suscripcion_id=suscripcion.id,
+        plan_nombre=suscripcion.plan.nombre if suscripcion.plan else "—",
+        monto=suscripcion.plan.precio if suscripcion.plan else 0,
+        moneda=suscripcion.plan.moneda if suscripcion.plan else "EUR",
+        metodo="transferencia",
+        estado="completed",
+    )
+    db.add(pago)
+    await db.commit()
+
     await db.refresh(suscripcion)
     logger.info(
         "transferencia_confirmada",
@@ -468,6 +480,20 @@ async def _handle_invoice_payment_succeeded(event: dict, db) -> None:
         usuario.esta_activo = True
         await db.commit()
 
+    pago = Pago(
+        usuario_id=usuario.id,
+        suscripcion_id=suscripcion.id if suscripcion else None,
+        plan_nombre=suscripcion.plan.nombre if suscripcion and suscripcion.plan else "—",
+        monto=invoice.get("amount_paid", 0) / 100,
+        moneda=invoice.get("currency", "eur").upper(),
+        metodo="stripe",
+        gateway_pago_id=invoice.get("id"),
+        hosted_invoice_url=invoice.get("hosted_invoice_url"),
+        estado="completed",
+    )
+    db.add(pago)
+    await db.commit()
+
     logger.info("invoice_payment_succeeded", subscription_id=subscription_id)
 
 
@@ -496,6 +522,18 @@ async def _handle_invoice_payment_failed(event: dict, db) -> None:
         subscription_id=subscription_id,
         grace_hours=GRACE_PERIOD_HOURS,
     )
+
+
+@router.get("/pagos/historial", response_model=list[PagoOut])
+async def historial_pagos(
+    db: SessionDep,
+    current_user: Annotated[Usuario, Depends(require_rol("admin", "manager"))],
+):
+    query = select(Pago).options(selectinload(Pago.usuario)).order_by(Pago.creado_en.desc())
+    if current_user.rol == "manager":
+        query = query.where(Pago.usuario_id == current_user.id)
+    result = await db.execute(query)
+    return result.scalars().all()
 
 
 def _map_stripe_status(stripe_status: str) -> str:

@@ -256,6 +256,7 @@ class Suscripcion(Base):
 
     usuario: Mapped["Usuario"] = relationship(back_populates="suscripciones")
     plan: Mapped["Plan"] = relationship(back_populates="suscripciones")
+    pagos: Mapped[List["Pago"]] = relationship(back_populates="suscripcion")
 
     def __repr__(self):
         return (
@@ -279,6 +280,7 @@ class Usuario(Base):
 
     plan: Mapped[Optional["Plan"]] = relationship(back_populates="managers")
     suscripciones: Mapped[List["Suscripcion"]] = relationship(back_populates="usuario")
+    pagos: Mapped[List["Pago"]] = relationship(back_populates="usuario")
     manager: Mapped[Optional["Usuario"]] = relationship("Usuario", remote_side=[id], back_populates="cajeros")
     cajeros: Mapped[List["Usuario"]] = relationship("Usuario", back_populates="manager")
     productos: Mapped[List["Producto"]] = relationship(back_populates="created_by")
@@ -370,4 +372,23 @@ class RendimientoAlimento(Base):
             f"rendimiento={self.porcentaje_rendimiento*100:.0f}%, "
             f"stock_trabajado={self.stock_trabajado})>"
         )
+
+
+class Pago(Base):
+    __tablename__ = "pagos"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    suscripcion_id: Mapped[Optional[int]] = mapped_column(ForeignKey("suscripciones.id", ondelete="SET NULL"), nullable=True)
+    plan_nombre: Mapped[str] = mapped_column(String(50), nullable=False)
+    monto: Mapped[float] = mapped_column(Float, nullable=False)
+    moneda: Mapped[str] = mapped_column(String(10), nullable=False)
+    metodo: Mapped[str] = mapped_column(String(20), nullable=False)
+    gateway_pago_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    hosted_invoice_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    estado: Mapped[str] = mapped_column(String(20), default="completed", nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    usuario: Mapped["Usuario"] = relationship(back_populates="pagos")
+    suscripcion: Mapped[Optional["Suscripcion"]] = relationship(back_populates="pagos")
 

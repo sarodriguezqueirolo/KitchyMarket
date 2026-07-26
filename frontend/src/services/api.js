@@ -195,6 +195,7 @@ export const pagosService = {
     miSuscripcion: () => api.get('/suscripcion/mi-suscripcion'),
     cancelar: () => api.post('/suscripcion/cancelar'),
     cambiarPlan: (planId) => api.post(`/suscripcion/cambiar-plan?plan_id=${planId}`),
+    historial: () => api.get('/pagos/historial'),
 }
 
 export default api

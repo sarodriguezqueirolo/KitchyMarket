@@ -423,3 +423,19 @@ class ResetPasswordRequest(BaseModel):
     token: str
     password: str = Field(min_length=4)
     password_confirm: str
+
+
+class PagoOut(BaseModel):
+    id: int
+    usuario_id: int
+    suscripcion_id: Optional[int] = None
+    plan_nombre: str
+    monto: float
+    moneda: str
+    metodo: str
+    gateway_pago_id: Optional[str] = None
+    hosted_invoice_url: Optional[str] = None
+    estado: str
+    creado_en: datetime
+
+    model_config = {"from_attributes": True}
