@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from src.db.connection import SessionDep, require_rol
 from src.db.models import Plan, Suscripcion, Usuario, Pago
-from src.schemas.schemas import PlanOut, SuscripcionOut, PagoOut
+from src.schemas.schemas import PlanOut, SuscripcionOut, SuscripcionAdminOut, PagoOut
 from src.config import CONFIG
 from src.services.payments.stripe_service import (
     create_checkout_session,
@@ -534,6 +534,35 @@ async def historial_pagos(
         query = query.where(Pago.usuario_id == current_user.id)
     result = await db.execute(query)
     return result.scalars().all()
+
+
+@router.get("/admin/suscripciones", response_model=list[SuscripcionAdminOut])
+async def listar_suscripciones_admin(
+    db: SessionDep,
+    current_user: AdminDep,
+):
+    result = await db.execute(
+        select(Suscripcion)
+        .options(selectinload(Suscripcion.plan), selectinload(Suscripcion.usuario))
+        .order_by(Suscripcion.creado_en.desc())
+    )
+    suscripciones = result.scalars().all()
+    return [
+        SuscripcionAdminOut(
+            id=s.id,
+            usuario_id=s.usuario_id,
+            usuario_email=s.usuario.email if s.usuario else "",
+            plan_id=s.plan_id,
+            metodo=s.metodo,
+            estado=s.estado,
+            fecha_inicio=s.fecha_inicio,
+            proximo_pago=s.proximo_pago,
+            fecha_fin=s.fecha_fin,
+            creado_en=s.creado_en,
+            plan=s.plan,
+        )
+        for s in suscripciones
+    ]
 
 
 def _map_stripe_status(stripe_status: str) -> str:

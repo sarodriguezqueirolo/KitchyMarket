@@ -21,6 +21,7 @@ import SuscripcionCancelar from './pages/SuscripcionCancelar'
 import MiPlan from './pages/MiPlan'
 import TransferenciaBancaria from './pages/TransferenciaBancaria'
 import HistorialPagos from './pages/HistorialPagos'
+import AdminSuscripciones from './pages/AdminSuscripciones'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -145,6 +146,14 @@ function App() {
                       </ProtectedRoute>
                     }
                   />
+                    <Route
+                      path="/admin/suscripciones"
+                      element={
+                        <ProtectedRoute allowedRoles={['admin']}>
+                          <AdminSuscripciones />
+                        </ProtectedRoute>
+                      }
+                    />
                 </Routes>
               </motion.div>
             </AnimatePresence>

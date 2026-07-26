@@ -23,7 +23,8 @@ function Navbar() {
         { id: 'nav-link-alertas', path: '/manager/alertas', label: 'Alertas', roles: ['manager'] },
         { id: 'nav-link-planes', path: '/suscripciones', label: 'Planes', roles: ['manager'] },
         { id: 'nav-link-suscripcion', path: '/suscripcion/mi-plan', label: 'Mi Plan', roles: ['manager'] },
-        { id: 'nav-link-pagos', path: '/pagos/historial', label: 'Historial', roles: ['admin', 'manager'] },
+        { id: 'nav-link-suscripciones', path: '/admin/suscripciones', label: 'Suscripciones', roles: ['admin'] },
+        { id: 'nav-link-pagos', path: '/pagos/historial', label: 'Pagos', roles: ['admin', 'manager'] },
     ]
 
     const links = allLinks.filter(

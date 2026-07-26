@@ -305,6 +305,23 @@ class SuscripcionOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SuscripcionAdminOut(BaseModel):
+    """Esquema de salida para una suscripción (vista admin con email del usuario)."""
+    id: int
+    usuario_id: int
+    usuario_email: str = ""
+    plan_id: int
+    metodo: str
+    estado: str
+    fecha_inicio: datetime
+    proximo_pago: Optional[datetime] = None
+    fecha_fin: Optional[datetime] = None
+    creado_en: datetime
+    plan: Optional[PlanOut] = None
+
+    model_config = {"from_attributes": True}
+
+
 class UsuarioOut(BaseModel):
     """Esquema de salida para un usuario."""
     id: int
