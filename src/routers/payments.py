@@ -289,7 +289,7 @@ async def confirmar_transferencia(
     if not suscripcion:
         raise HTTPException(status_code=404, detail="Suscripción no encontrada")
 
-    if suscripcion.estado != "pending":
+    if suscripcion.estado not in ("pending", "past_due"):
         raise HTTPException(
             status_code=400,
             detail=f"Suscripción en estado {suscripcion.estado}, no se puede confirmar",
