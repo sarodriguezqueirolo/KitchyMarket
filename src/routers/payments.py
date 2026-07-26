@@ -1,7 +1,7 @@
 import stripe
 import structlog
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from typing import Annotated
 from sqlalchemy import select
@@ -296,7 +296,7 @@ async def confirmar_transferencia(
         )
 
     suscripcion.estado = "active"
-    suscripcion.proximo_pago = None
+    suscripcion.proximo_pago = datetime.now(timezone.utc) + timedelta(days=30)
     await db.commit()
 
     result = await db.execute(

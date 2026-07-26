@@ -338,3 +338,43 @@ class AlertService:
             logger.info("email_reset_sent", email=email_destino)
         else:
             logger.error("email_reset_send_failed", email=email_destino)
+
+    @staticmethod
+    def enviar_recordatorio_pago(
+        usuario,
+        plan_nombre: str,
+        monto: float,
+        moneda: str,
+        dias_restantes: int,
+        proximo_pago,
+    ):
+        """Envía recordatorio de pago próximo por transferencia."""
+        email = getattr(usuario, "email", None) or getattr(usuario, "alerta_email", None)
+        if not email:
+            logger.warning("recordatorio_pago_sin_email", usuario_id=usuario.id)
+            return
+
+        fecha_str = proximo_pago.strftime("%d/%m/%Y") if proximo_pago else "—"
+        asunto = f"🔔 Tu suscripción vence en {dias_restantes} días — Kitchy"
+        cuerpo = (
+            f"Hola,\n\n"
+            f"Te recordamos que tu suscripción al plan {plan_nombre} "
+            f"vence el {fecha_str} (en {dias_restantes} días).\n\n"
+            f"Importe: {monto:.2f} {moneda}\n\n"
+            f"Realiza la transferencia a los datos bancarios que aparecen en tu panel "
+            f"para evitar la desactivación de tu cuenta.\n\n"
+            f"Gracias,\n"
+            f"Equipo Kitchy"
+        )
+        html = cls._render_email_template("payment-reminder", {
+            "planNombre": plan_nombre,
+            "monto": f"{monto:.2f}",
+            "moneda": moneda,
+            "diasRestantes": str(dias_restantes),
+            "fechaVencimiento": fecha_str,
+            "logoUrl": LOGO_URL,
+        })
+        if cls._enviar_email_brevo(email, asunto, cuerpo, html):
+            logger.info("recordatorio_pago_enviado", email=email, dias_restantes=dias_restantes)
+        else:
+            logger.error("recordatorio_pago_fallo_envio", email=email)

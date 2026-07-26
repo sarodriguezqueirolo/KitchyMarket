@@ -5,11 +5,13 @@ import { render } from '@react-email/render'
 import VerificationEmail from './src/emails/VerificationEmail'
 import ResetPasswordEmail from './src/emails/ResetPasswordEmail'
 import StockAlertEmail from './src/emails/StockAlertEmail'
+import PaymentReminderEmail from './src/emails/PaymentReminderEmail'
 
 const TEMPLATES = {
   verification: VerificationEmail,
   'reset-password': ResetPasswordEmail,
   'stock-alert': StockAlertEmail,
+  'payment-reminder': PaymentReminderEmail,
 }
 
 export default defineConfig({
