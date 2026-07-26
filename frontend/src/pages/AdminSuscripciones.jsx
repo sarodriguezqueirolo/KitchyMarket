@@ -114,7 +114,7 @@ function AdminSuscripciones() {
                                                         ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
                                                         : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
                                                 }`}>
-                                                    {s.metodo === 'stripe' ? 'Stripe' : 'Transferencia'}
+                                                    {s.metodo === 'stripe' ? 'Stripe' : s.metodo === 'transferencia' ? 'Transferencia' : 'Manual'}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">
