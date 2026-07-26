@@ -64,6 +64,8 @@ function Login() {
             const response = await authService.login(email, password);
             const accessToken = response?.data?.access_token;
             const userData = response?.data?.user;
+            const planData = response?.data?.plan;
+            if (planData) userData.plan = planData;
 
             if (!accessToken || typeof accessToken !== 'string') {
                 setError('Token de acceso inválido');

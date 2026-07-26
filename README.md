@@ -42,7 +42,7 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 - **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
 - **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
-- **Membresías y Pagos (Stripe)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual. Los planes se sincronizan automáticamente como Productos/Prices en Stripe.
+- **Membresías y Pagos (Stripe)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), y páginas de retorno Stripe (éxito/cancelación).
 - **Inicialización Automática** — Script `migrations/seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
@@ -235,6 +235,17 @@ inventario-restaurante/
 | DELETE | `/rendimientos/{id}` | Eliminar definición |
 
 ### Pagos y Suscripciones
+
+**Frontend (rutas protegidas para manager):**
+| Ruta | Página | Descripción |
+|------|--------|-------------|
+| `/suscripciones` | `Suscripciones.jsx` | Pricing page con planes, Stripe Checkout y enlace a transferencia |
+| `/suscripcion/mi-plan` | `MiPlan.jsx` | Detalle de suscripción activa, cambiar plan (modal) y cancelar |
+| `/suscripcion/transferencia` | `TransferenciaBancaria.jsx` | Datos bancarios para pago por transferencia |
+| `/suscripcion/exito` | `SuscripcionExito.jsx` | Confirmación post-pago Stripe exitoso |
+| `/suscripcion/cancelar` | `SuscripcionCancelar.jsx` | Aviso de pago cancelado |
+
+**Backend (endpoints API):**
 | Método | Endpoint | Auth | Descripción |
 |--------|---------|------|-------------|
 | GET | `/planes` | Público | Lista todos los planes con precios |

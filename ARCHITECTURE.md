@@ -424,6 +424,11 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 
 ### 1. Capa de Vista (`src/pages/` y `src/components/`)
 *   **`src/pages/*.jsx`**: Componentes de nivel superior que actúan exclusivamente como orquestadores. Solo importan hooks y renderizan la interfaz (JSX y Tailwind CSS), sin contener lógica compleja de negocio o estado masivo. Incluye `ManagerAlertas.jsx` para configuración de alertas.
+*   **Páginas de Suscripciones**:
+    *   **`Suscripciones.jsx`** — Pricing page con grid de planes, redirección a Stripe Checkout, detección del plan actual del usuario (muestra "Plan actual" deshabilitado) y enlace a transferencia bancaria.
+    *   **`MiPlan.jsx`** — Detalle de suscripción activa: badge de estado (Activa/Morosa/Cancelada), plan, precio, método de pago, próximos pagos. Botones para cambiar plan (con modal de confirmación) y cancelar suscripción.
+    *   **`TransferenciaBancaria.jsx`** — Página con datos bancarios (IBAN, BIC, banco, beneficiario), referencia personalizada con el email del usuario autenticado, y botones para copiar al portapapeles. Ruta: `/suscripcion/transferencia`.
+    *   **`SuscripcionExito.jsx`** / **`SuscripcionCancelar.jsx`** — Páginas de retorno post-Stripe Checkout (éxito/cancelación).
 *   **`src/components/ProtectedRoute.jsx`**: Componente de orden superior que envuelve las rutas privadas, redirigiendo al login si no hay un token válido.
 *   **`src/components/DateRangeFilter.jsx`, `NumpadModal.jsx`, `GruposModal.jsx`, `AlertModal.jsx`, etc.**: Componentes de UI modulares y reutilizables.
 *   **`src/components/ThemeToggle.jsx`**: Toggle dark/light mode con hook `useDarkMode` exportable.
@@ -437,7 +442,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 ### 3. Capa de Utilidades y Servicios (`src/utils/`, `src/services/`, `src/context/`, `src/schemas/`)
 *   **`src/schemas/`**: Schemas Zod para validación de formularios. Reflejan las reglas de validación Pydantic del backend. Incluye `productoSchema.js`, `platoSchema.js`, `authSchema.js`.
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
-*   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación.
+*   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación. `user.plan` contiene los datos del plan activo del usuario (nombre, id, estado) y se utiliza en Navbar para mostrar el badge de plan y en Dashboard para alertas de suscripción.
 *   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`, `rendimientosService`) que encapsulan la lógica de las peticiones HTTP.
 *   **`Rendimientos.jsx`**: Nueva página principal para la gestión de productos trabajados.
 *   **`Modal.jsx`**: Componente de propósito general para diálogos premium.
