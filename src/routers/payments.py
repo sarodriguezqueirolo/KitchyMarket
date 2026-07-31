@@ -11,6 +11,7 @@ from src.db.connection import SessionDep, require_rol
 from src.db.models import Plan, Suscripcion, Usuario, Pago
 from src.schemas.schemas import PlanOut, SuscripcionOut, SuscripcionAdminOut, PagoOut
 from src.config import CONFIG
+from src.services.alerts import AlertService
 from src.services.payments.stripe_service import (
     create_checkout_session,
     cancel_subscription,
@@ -320,6 +321,8 @@ async def confirmar_transferencia(
     db.add(pago)
     await db.commit()
 
+    await _enviar_factura_pago_y_marcar(pago, usuario.email if usuario else None, db)
+
     await db.refresh(suscripcion)
     logger.info(
         "transferencia_confirmada",
@@ -494,6 +497,12 @@ async def _handle_invoice_payment_succeeded(event: dict, db) -> None:
     db.add(pago)
     await db.commit()
 
+    await _enviar_factura_pago_y_marcar(
+        pago,
+        usuario.email if usuario and usuario.email else None,
+        db,
+    )
+
     logger.info("invoice_payment_succeeded", subscription_id=subscription_id)
 
 
@@ -534,6 +543,45 @@ async def historial_pagos(
         query = query.where(Pago.usuario_id == current_user.id)
     result = await db.execute(query)
     return result.scalars().all()
+
+
+@router.post("/pagos/{pago_id}/reenviar-factura")
+async def reenviar_factura(
+    pago_id: int,
+    db: SessionDep,
+    current_user: Annotated[Usuario, Depends(require_rol("admin", "manager"))],
+) -> dict:
+    result = await db.execute(
+        select(Pago)
+        .options(selectinload(Pago.usuario))
+        .where(Pago.id == pago_id)
+    )
+    pago = result.scalar_one_or_none()
+    if not pago:
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+
+    if current_user.rol == "manager" and pago.usuario_id != current_user.id:
+        raise HTTPException(status_code=403, detail="No tenés permiso para reenviar esta factura")
+
+    email_destino = pago.usuario.email if pago.usuario else None
+    if not email_destino:
+        raise HTTPException(status_code=502, detail="El usuario del pago no tiene email registrado")
+
+    # ponytail: reenvío sin contador de envíos; solo se reusa el flag
+    ok = AlertService.enviar_factura_pago(
+        email_destino,
+        pago.plan_nombre,
+        pago.monto,
+        pago.moneda,
+        pago.creado_en,
+        pago.hosted_invoice_url,
+    )
+    if not ok:
+        raise HTTPException(status_code=502, detail="No se pudo enviar la factura")
+
+    pago.email_factura_enviado = True
+    await db.commit()
+    return {"ok": True}
 
 
 @router.get("/admin/suscripciones", response_model=list[SuscripcionAdminOut])
@@ -577,3 +625,34 @@ def _map_stripe_status(stripe_status: str) -> str:
         "paused": "active",
     }
     return mapping.get(stripe_status, "unknown")
+
+
+async def _enviar_factura_pago_y_marcar(pago: Pago, email_destino: str, db) -> None:
+    # ponytail: sin reintentos ni colas; el fallo de email nunca rompe el flujo del pago
+    try:
+        if pago.gateway_pago_id:
+            replay = await db.execute(
+                select(Pago.id).where(
+                    Pago.gateway_pago_id == pago.gateway_pago_id,
+                    Pago.email_factura_enviado == True,  # noqa: E712
+                    Pago.id != pago.id,
+                )
+            )
+            if replay.scalar_one_or_none():
+                logger.info("factura_ya_enviada_replay", gateway_pago_id=pago.gateway_pago_id)
+                return
+
+        ok = AlertService.enviar_factura_pago(
+            email_destino,
+            pago.plan_nombre,
+            pago.monto,
+            pago.moneda,
+            pago.creado_en,
+            pago.hosted_invoice_url,
+        )
+        if ok:
+            pago.email_factura_enviado = True
+            await db.commit()
+            logger.info("factura_pago_marcada_enviada", pago_id=pago.id)
+    except Exception as e:  # noqa: BLE001
+        logger.error("factura_pago_trigger_error", pago_id=pago.id, error=str(e))
