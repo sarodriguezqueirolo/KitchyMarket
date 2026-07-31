@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
+from src.config import CONFIG
 from src.db.connection import SessionDep, get_current_user
 from src.db.models import Usuario
 from src.schemas.schemas import (
@@ -301,8 +302,8 @@ async def google_login():
 
     from urllib.parse import urlencode
     params = urlencode({
-        "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
-        "redirect_uri": os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/google/callback"),
+        "client_id": CONFIG.GOOGLE_CLIENT_ID,
+        "redirect_uri": CONFIG.GOOGLE_REDIRECT_URI,
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
