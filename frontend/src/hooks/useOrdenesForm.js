@@ -1,83 +1,93 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ordenSchema } from '../schemas/ordenSchema';
 import { ordenesService } from '../services/api';
 
+const emptyForm = { items: [{ plato_id: '', cantidad: 1 }] };
+
 const useOrdenesForm = (platos, cargarDatos) => {
-    const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState({
-        items: [{ plato_id: '', cantidad: 1 }]
+    const { control, register, handleSubmit: rhfHandleSubmit, formState: { errors }, reset, setValue, watch } = useForm({
+        resolver: zodResolver(ordenSchema),
+        defaultValues: emptyForm,
     });
+
+    const { fields, append, remove } = useFieldArray({ control, name: 'items' });
+
+    // UI state
+    const [showForm, setShowForm] = useState(false);
     const [error, setError] = useState(null);
 
-    const resetForm = () => {
-        setForm({ items: [{ plato_id: '', cantidad: 1 }] });
+    const resetForm = useCallback(() => {
+        reset(emptyForm);
         setShowForm(false);
         setError(null);
-    };
+    }, [reset]);
 
-    const agregarFila = () => {
-        setForm({
-            ...form,
-            items: [...form.items, { plato_id: '', cantidad: 1 }]
-        });
-    };
+    const agregarFila = useCallback(() => {
+        append({ plato_id: '', cantidad: 1 });
+    }, [append]);
 
-    const eliminarFila = (index) => {
-        if (form.items.length === 1) return; // No dejar el formulario vacío
-        const nuevosItems = form.items.filter((_, i) => i !== index);
-        setForm({ ...form, items: nuevosItems });
-    };
+    const eliminarFila = useCallback((index) => {
+        if (fields.length === 1) return; // No dejar el formulario vacío
+        remove(index);
+    }, [fields.length, remove]);
 
-    const actualizarItem = (index, campo, valor) => {
-        const nuevosItems = [...form.items];
-        nuevosItems[index][campo] = valor;
-        setForm({ ...form, items: nuevosItems });
-    };
+    const actualizarItem = useCallback((index, campo, valor) => {
+        setValue(`items.${index}.${campo}`, valor === '' ? '' : Number(valor), { shouldValidate: true });
+    }, [setValue]);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const calcularTotalForm = useCallback(() => {
+        const items = watch('items');
+        return (items || []).reduce((total, item) => {
+            const plato = platos.find(p => p.id === Number.parseInt(item.plato_id));
+            return total + (Number(item.cantidad) || 0) * (plato?.precio_venta || 0);
+        }, 0);
+    }, [platos, watch]);
+
+    // Submit
+    const onSubmit = useCallback(async (data) => {
         setError(null);
         try {
-            // Limpiar y formatear items
             const payload = {
-                items: form.items.map(item => ({
+                items: data.items.map(item => ({
                     plato_id: Number.parseInt(item.plato_id),
-                    cantidad: Number.parseInt(item.cantidad)
-                }))
+                    cantidad: Number.parseInt(item.cantidad),
+                })),
             };
-
-            // Validación básica en frontend
-            if (payload.items.some(item => Number.isNaN(item.plato_id))) {
-                setError('Por favor selecciona un plato para todos los items.');
-                return;
-            }
-
             await ordenesService.crear(payload);
             await cargarDatos();
             resetForm();
             globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'order-created' } }));
-        } catch (error) {
-            setError(error.response?.data?.detail || 'Error al procesar la orden');
+        } catch (err) {
+            setError(err.response?.data?.detail || 'Error al procesar la orden');
         }
-    };
+    }, [cargarDatos, resetForm]);
 
-    const calcularTotalForm = () => {
-        return form.items.reduce((total, item) => {
-            const plato = platos.find(p => p.id === Number.parseInt(item.plato_id));
-            return total + (item.cantidad * (plato?.precio_venta || 0));
-        }, 0);
-    };
+    const handleSubmit = rhfHandleSubmit(onSubmit);
 
     return {
+        // RHF
+        register,
+        errors,
+        fields,
+        watch,
+        setValue,
+        control,
+
+        // UI state
         showForm,
         setShowForm,
-        form,
         error,
+        setError,
+
+        // Actions
         agregarFila,
         eliminarFila,
         actualizarItem,
         handleSubmit,
         resetForm,
-        calcularTotalForm
+        calcularTotalForm,
     };
 };
 

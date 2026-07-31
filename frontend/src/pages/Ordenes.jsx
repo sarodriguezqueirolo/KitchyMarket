@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import AlertModal from '../components/AlertModal';
 import { AnimatedCard, AnimatedHoverRow, AnimatedTableBody } from '../components/AnimatedWrapper';
 import DateRangeFilter from '../components/DateRangeFilter';
+import FieldError from '../components/FieldError';
 import NumericNumpad from '../components/NumericNumpad';
 import NumpadModal from '../components/NumpadModal';
 import PremiumSelect from '../components/PremiumSelect';
@@ -78,10 +79,12 @@ function Ordenes() {
     } = useOrdenes(filterStatus, filterDates, selectedManager, selectedGrupo)
 
     const {
+        fields,
+        watch,
         showForm,
         setShowForm,
-        form,
         error,
+        setError,
         agregarFila,
         eliminarFila,
         actualizarItem,
@@ -89,6 +92,8 @@ function Ordenes() {
         resetForm,
         calcularTotalForm
     } = useOrdenesForm(platos, cargarDatos)
+
+    const watchedItems = watch('items')
 
     const [numpad, setNumpad] = useState({
         isOpen: false,
@@ -163,8 +168,11 @@ function Ordenes() {
 
                     <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
                         <div className="space-y-4">
-                            {form.items.map((item, index) => (
-                                <div key={`${item.plato_id}-${index}`} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
+                            <FieldError message={errors.items?.message || errors.items?.root?.message} />
+                            {fields.map((field, index) => {
+                                const item = watchedItems?.[index] || field;
+                                return (
+                                <div key={field.id} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
                                     <div className="flex-1 w-full space-y-2">
                                         <label htmlFor={`plato-${index}`} className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
                                         <PremiumSelect
@@ -174,6 +182,7 @@ function Ordenes() {
                                             options={platos.filter(p => p.esta_activo).map(p => ({ value: p.id, label: p.nombre }))}
                                             placeholder="Seleccionar plato..."
                                         />
+                                        <FieldError message={errors.items?.[index]?.plato_id?.message} />
                                     </div>
                                     <div className="w-full md:w-32 space-y-2">
                                         <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 text-center block">Cantidad</span>
@@ -187,8 +196,9 @@ function Ordenes() {
                                         >
                                             {item.cantidad}
                                         </button>
+                                        <FieldError message={errors.items?.[index]?.cantidad?.message} />
                                     </div>
-                                    {form.items.length > 1 && (
+                                    {fields.length > 1 && (
                                         <div className="pt-6">
                                             <button
                                                 type="button"
@@ -200,14 +210,15 @@ function Ordenes() {
                                         </div>
                                     )}
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-indigo-50/50 dark:bg-indigo-900/10 rounded-4xl border border-indigo-100 dark:border-indigo-800/30">
                             <div className="flex items-center gap-6">
                                 <div className="text-center md:text-left">
                                     <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Items Totales</p>
-                                    <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{form.items.length}</p>
+                                    <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{fields.length}</p>
                                 </div>
                                 <div className="w-px h-12 bg-indigo-200 dark:bg-indigo-800" />
                                 <div className="text-center md:text-left">
@@ -444,7 +455,7 @@ function Ordenes() {
             {/* Modal de Error de Orden */}
             <AlertModal
                 isOpen={!!error}
-                onClose={resetForm}
+                onClose={() => setError(null)}
                 title="Error en la Orden"
                 message={error}
                 type="error"

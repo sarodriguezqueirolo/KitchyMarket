@@ -19,6 +19,7 @@ import {
 import { useState } from 'react';
 import AlertModal from '../components/AlertModal';
 import { AnimatedCard, AnimatedList } from '../components/AnimatedWrapper';
+import FieldError from '../components/FieldError';
 import NumericNumpad from '../components/NumericNumpad';
 import NumpadModal from '../components/NumpadModal';
 import PremiumSelect from '../components/PremiumSelect';
@@ -83,11 +84,14 @@ function Platos() {
     const { user } = useAuth()
 
     const {
-        form,
-        setForm,
-        editingId,
+        register,
+        errors,
+        fields,
+        watch,
+        setValue,
         showForm,
         setShowForm,
+        editingId,
         showZeroPriceModal,
         setShowZeroPriceModal,
         agregarIngrediente,
@@ -96,8 +100,13 @@ function Platos() {
         handleSubmit,
         handleEditar,
         ejecutarGuardado,
-        resetForm
-    } = usePlatoForm(productos, cargarDatos, selectedManager, stockGrupos)
+        resetForm,
+        error,
+        setError
+    } = usePlatoForm(productos, cargarDatos, selectedManager)
+
+    const watchedValues = watch()
+    const watchedIngredients = watch('ingredientes')
 
     // Estado para el acordeón
     const [expandedId, setExpandedId] = useState(null)
@@ -121,7 +130,7 @@ function Platos() {
 
     const confirmarNumpad = (nuevoValor) => {
         if (numpad.field === 'precio_venta') {
-            setForm(prev => ({ ...prev, precio_venta: nuevoValor }))
+            setValue('precio_venta', nuevoValor, { shouldValidate: true })
         } else {
             actualizarIngrediente(numpad.index, 'cantidad', nuevoValor)
         }
@@ -225,38 +234,39 @@ function Platos() {
                                 <input
                                     id="nombrePlato"
                                     type="text"
-                                    value={form.nombre}
-                                    onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                                    {...register('nombre')}
                                     className="w-full px-5 py-4 rounded-2xl border-2 border-transparent bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:bg-white dark:focus:bg-gray-700 focus:border-blue-500 outline-none transition-all"
                                     placeholder="Ej: Hamburguesa Especial"
-                                    required
                                 />
+                                <FieldError message={errors.nombre?.message} />
                             </div>
                             <div className="space-y-2">
                                 <label htmlFor='precioVenta' className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Precio de Venta</label>
                                 <button
                                     type="button"
-                                    onClick={() => abrirNumpad(0, 'Precio de Venta', form.precio_venta, 'precio_venta')}
+                                    onClick={() => abrirNumpad(0, 'Precio de Venta', watchedValues.precio_venta, 'precio_venta')}
                                     className="w-full px-5 py-4 rounded-2xl border-2 border-dashed border-emerald-100 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-900/10 text-left hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all group"
                                 >
                                     <span className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
-                                        {form.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                        {watchedValues.precio_venta?.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                     </span>
                                 </button>
+                                <FieldError message={errors.precio_venta?.message} />
                             </div>
                             <div className="space-y-2 flex flex-col justify-end">
                                 <label htmlFor="grupo_id" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1">
                                     Grupo / Negocio
                                 </label>
                                 <PremiumSelect
-                                    value={form.grupo_id || ''}
-                                    onChange={(val) => setForm({ ...form, grupo_id: val === '' ? null : Number(val) })}
+                                    value={watchedValues.grupo_id ?? ''}
+                                    onChange={(val) => setValue('grupo_id', val === '' ? null : Number(val))}
                                     options={[
                                         { value: '', label: 'Sin grupo específico' },
                                         ...stockGrupos.map(g => ({ value: g.id, label: g.nombre }))
                                     ]}
                                     placeholder="Seleccionar grupo..."
                                 />
+                                <FieldError message={errors.grupo_id?.message} />
                             </div>
                         </div>
 
@@ -277,8 +287,12 @@ function Platos() {
                             </div>
 
                             <div className="space-y-4">
-                                {form.ingredientes.map((ing, index) => (
-                                    <div key={ing.producto_id || index} className="space-y-2">
+                                <FieldError message={errors.ingredientes?.message || errors.ingredientes?.root?.message} />
+                                {fields.map((field, index) => {
+                                    // Usar watch() para valores actuales, no fields (que solo cambia estructuralmente)
+                                    const ing = watchedIngredients?.[index] || field;
+                                    return (
+                                    <div key={field.id} className="space-y-2">
                                         <div className="flex flex-col md:flex-row gap-4 items-center">
                                             <PremiumSelect
                                                 value={ing.producto_id}
@@ -338,10 +352,11 @@ function Platos() {
                                             </p>
                                         )}
                                     </div>
-                                ))}
+                                    );
+                                })}
                             </div>
 
-                            {form.ingredientes.length === 0 && (
+                            {fields.length === 0 && (
                                 <div className="text-center py-8 border-2 border-dashed border-gray-200 dark:border-gray-600 rounded-2xl">
                                     <p className="text-gray-400 text-sm font-medium italic">Empieza a construir tu receta añadiendo ingredientes.</p>
                                 </div>
@@ -349,24 +364,24 @@ function Platos() {
                         </div>
 
                         {/* Resumen de Costos en Formulario */}
-                        {form.ingredientes.length > 0 && (
+                        {fields.length > 0 && (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-6 bg-blue-50/50 dark:bg-blue-900/10 rounded-3xl border border-blue-100 dark:border-blue-800/30">
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Costo Total Receta</p>
                                     <p className="text-xl font-black text-gray-900 dark:text-gray-100">
-                                        {calcularCostoPlato(form, rendimientos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                        {calcularCostoPlato(watchedValues, rendimientos, productos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                     </p>
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Margen Bruto</p>
-                                    <p className={`text-xl font-black ${calcularMargen(form, rendimientos) > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                                        {calcularMargen(form, rendimientos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                                    <p className={`text-xl font-black ${calcularMargen(watchedValues, rendimientos, productos) > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                                        {calcularMargen(watchedValues, rendimientos, productos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                                     </p>
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest">% Rendimiento</p>
                                     <p className="text-xl font-black text-blue-600 dark:text-blue-400">
-                                        {form.precio_venta > 0 ? Math.round((calcularMargen(form, rendimientos) / form.precio_venta) * 100) : 0}%
+                                        {watchedValues.precio_venta > 0 ? Math.round((calcularMargen(watchedValues, rendimientos, productos) / watchedValues.precio_venta) * 100) : 0}%
                                     </p>
                                 </div>
                             </div>
@@ -621,6 +636,13 @@ function Platos() {
                 onClose={() => setErrorGeneral(null)}
                 title="Atención"
                 message={errorGeneral}
+                type="error"
+            />
+            <AlertModal
+                isOpen={!!error}
+                onClose={() => setError(null)}
+                title="Error al guardar"
+                message={error}
                 type="error"
             />
         </div>

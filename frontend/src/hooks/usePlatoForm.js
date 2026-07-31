@@ -1,61 +1,76 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { platoSchema } from '../schemas/platoSchema';
 import { platosService } from '../services/api';
 
-const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupos = []) => {
+const emptyForm = { nombre: '', precio_venta: 0, grupo_id: null, ingredientes: [] };
+
+const usePlatoForm = (productos, cargarDatos, selectedManager = null) => {
+    const { control, register, handleSubmit: rhfHandleSubmit, formState: { errors }, reset, setValue, watch, trigger } = useForm({
+        resolver: zodResolver(platoSchema),
+        defaultValues: emptyForm,
+    });
+
+    const { fields, append, remove } = useFieldArray({ control, name: 'ingredientes' });
+
+    // UI state (no mezclar con RHF)
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState(null);
-    const [form, setForm] = useState({ nombre: '', precio_venta: 0, grupo_id: null, ingredientes: [] });
     const [showZeroPriceModal, setShowZeroPriceModal] = useState(false);
     const [error, setError] = useState(null);
 
-    const agregarIngrediente = () => {
-        setForm({
-            ...form,
-            ingredientes: [...form.ingredientes, { producto_id: '', cantidad: 0, unidad_receta: '', rendimiento_id: null }]
-        });
-    };
+    // Agregar ingrediente
+    const agregarIngrediente = useCallback(() => {
+        append({ producto_id: '', cantidad: 0, unidad_receta: '', rendimiento_id: null });
+    }, [append]);
 
-    const actualizarIngrediente = (index, campo, valor) => {
-        const nuevos = [...form.ingredientes];
-        if (campo === 'cantidad') {
-            nuevos[index][campo] = Number.parseFloat(valor) || 0;
-        } else if (campo === 'producto_id') {
+    // Actualizar campo de un ingrediente (usado por Numpad y PremiumSelect)
+    const actualizarIngrediente = useCallback((index, campo, valor) => {
+        const current = watch(`ingredientes.${index}`);
+        if (!current) return;
+
+        if (campo === 'producto_id') {
             const pid = Number.parseInt(valor);
-            nuevos[index][campo] = pid;
-            nuevos[index]['rendimiento_id'] = null; // Reset yield when changing product
-            // Auto-completar la unidad con la preferida del producto
             const prod = productos.find(p => p.id === pid);
-            if (prod) {
-                nuevos[index]['unidad_receta'] = prod.unidad_preferida || prod.unidad || '';
-            }
+            const unidad = prod?.unidad_preferida || prod?.unidad || '';
+            // Necesitamos reemplazar el objeto entero
+            setValue(`ingredientes.${index}`, {
+                ...current,
+                producto_id: pid,
+                rendimiento_id: null,
+                unidad_receta: unidad,
+            }, { shouldValidate: true });
+        } else if (campo === 'cantidad') {
+            setValue(`ingredientes.${index}.cantidad`, Number.parseFloat(valor) || 0, { shouldValidate: true });
         } else if (campo === 'rendimiento_id') {
-            const rid = valor ? Number.parseInt(valor) : null;
-            nuevos[index][campo] = rid;
+            setValue(`ingredientes.${index}.rendimiento_id`, valor ? Number.parseInt(valor) : null, { shouldValidate: true });
         } else {
-            nuevos[index][campo] = valor;
+            setValue(`ingredientes.${index}.${campo}`, valor, { shouldValidate: true });
         }
-        setForm({ ...form, ingredientes: nuevos });
-    };
+    }, [watch, productos, setValue]);
 
-    const eliminarIngrediente = (index) => {
-        const nuevos = form.ingredientes.filter((_, i) => i !== index);
-        setForm({ ...form, ingredientes: nuevos });
-    };
+    // Eliminar ingrediente
+    const eliminarIngrediente = useCallback((index) => {
+        remove(index);
+    }, [remove]);
 
-    const resetForm = () => {
-        setForm({ nombre: '', precio_venta: 0, grupo_id: null, ingredientes: [] });
+    // Limpiar formulario
+    const resetForm = useCallback(() => {
+        reset(emptyForm);
         setEditingId(null);
         setShowForm(false);
         setShowZeroPriceModal(false);
         setError(null);
-    };
+    }, [reset]);
 
-    const ejecutarGuardado = async () => {
+    // Ejecutar guardado
+    const ejecutarGuardadoImpl = useCallback(async (data) => {
         try {
             if (editingId) {
-                await platosService.actualizar(editingId, form);
+                await platosService.actualizar(editingId, data);
             } else {
-                const payload = { ...form };
+                const payload = { ...data };
                 if (selectedManager && selectedManager !== '') {
                     payload.created_by_id = Number.parseInt(selectedManager);
                 }
@@ -65,69 +80,79 @@ const usePlatoForm = (productos, cargarDatos, selectedManager = null, stockGrupo
             globalThis.dispatchEvent(new CustomEvent('tutorial-action', { detail: { action: 'plato-created' } }));
             await cargarDatos(true);
         } catch (err) {
-            console.error('Error al guardar plato:', err);
-            console.error('Response data:', JSON.stringify(err.response?.data, null, 2)); // ← añade esto
-            setError(err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato');
+            const msg = err.response?.data?.detail?.[0]?.msg || err.response?.data?.detail || 'Error al guardar el plato';
+            setError(msg);
         }
-    };
+    }, [editingId, selectedManager, resetForm, cargarDatos]);
 
-    const handleSubmit = async (e) => {
-        if (e) e.preventDefault();
-
-        // Validación cliente: precio negativo
-        if (form.precio_venta < 0) {
-            setError('El precio de venta no puede ser negativo');
-            return;
-        }
-
-        // Si el precio es 0, advertir al usuario
-        if (form.precio_venta === 0) {
+    // Submit del formulario (RHF ya valida con Zod)
+    const onSubmit = useCallback(async (data) => {
+        if (data.precio_venta === 0) {
             setShowZeroPriceModal(true);
             return;
         }
+        await ejecutarGuardadoImpl(data);
+    }, [ejecutarGuardadoImpl]);
 
-        await ejecutarGuardado();
-    };
+    const handleSubmit = rhfHandleSubmit(onSubmit);
 
-    const handleEditar = async (id) => {
+    // Confirmar guardado desde modal de precio 0
+    const confirmarGuardadoConCero = useCallback(async () => {
+        setShowZeroPriceModal(false);
+        const data = watch();
+        await ejecutarGuardadoImpl(data);
+    }, [watch, ejecutarGuardadoImpl]);
+
+    // Cargar datos para editar
+    const handleEditar = useCallback(async (id) => {
         try {
             const res = await platosService.obtener(id);
             const plato = res.data;
-            setForm({
+            reset({
                 nombre: plato.nombre,
                 precio_venta: plato.precio_venta || 0,
-                grupo_id: plato.grupo_id || null, // ← añadir esta línea
-                // Incluir unidad_receta guardada para cada ingrediente
-                ingredientes: plato.ingredientes.map(i => ({
+                grupo_id: plato.grupo_id || null,
+                ingredientes: (plato.ingredientes || []).map(i => ({
                     producto_id: i.producto_id,
                     cantidad: i.cantidad,
                     unidad_receta: i.unidad_receta || i.producto?.unidad_preferida || i.producto?.unidad || '',
-                    rendimiento_id: i.rendimiento_id
-                }))
+                    rendimiento_id: i.rendimiento_id,
+                })),
             });
             setEditingId(id);
             setShowForm(true);
-        } catch (error) {
-            console.error('Error al obtener detalles del plato:', error);
+        } catch (err) {
+            console.error('Error al obtener detalles del plato:', err);
         }
-    };
+    }, [reset]);
 
     return {
-        form,
-        setForm,
-        editingId,
+        // RHF
+        register,
+        errors,
+        fields,
+        watch,
+        setValue,
+        trigger,
+        control,
+
+        // UI state
         showForm,
         setShowForm,
+        editingId,
         showZeroPriceModal,
         setShowZeroPriceModal,
+        error,
+        setError,
+
+        // Actions
         agregarIngrediente,
         actualizarIngrediente,
         eliminarIngrediente,
         handleSubmit,
         handleEditar,
-        ejecutarGuardado,
+        ejecutarGuardado: confirmarGuardadoConCero,
         resetForm,
-        error
     };
 };
 
