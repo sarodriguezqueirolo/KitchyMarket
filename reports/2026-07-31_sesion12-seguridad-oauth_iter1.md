@@ -288,3 +288,87 @@ Se requiere correccion de 2 fallas (1 CRITICA, 1 ALTA) antes de considerar este 
 Tests: 233 passed / 4 failed (mismos 4 pre-existentes)
 Frontend: build exitoso
 ```
+
+---
+
+## Puntos Auditados — Iteracion 2
+
+> **Auditado:** 2026-07-31
+> **Auditor:** Agente Auditor
+> **Veredicto:** APROBADO
+> **Commit auditado:** `b9c7ab9`
+
+### FALLA 1 — `create_access_token` ya no sobrescribe `type` [CORREGIDA ✓]
+
+**Verificacion en `src/services/auth.py:31-44`:**
+- `create_access_token` NO contiene `to_encode["type"]` ni `to_encode.update({"type"`. Solo copia `data` y agrega `exp`. Confirmado.
+
+**Verificacion de callers en `src/routers/auth.py`:**
+- Linea 88 (`POST /auth/login`): `data={"sub": user.email, "type": "access"}` ✓
+- Linea 136 (`POST /auth/refresh`): `data={"sub": user.email, "type": "access"}` ✓
+- Linea 383 (`GET /auth/google/callback`): `data={"sub": user.email, "type": "access"}` ✓
+
+**Verificacion de tokens especializados en `src/services/auth.py`:**
+- `create_verification_token` (linea 96-99): pasa `{"sub": email, "type": "email_verification"}` → no sobrescrito ✓
+- `create_reset_token` (linea 123-126): pasa `{"sub": email, "type": "password_reset"}` → no sobrescrito ✓
+- `verify_verification_token` (linea 106-112): verifica `type != "email_verification"` → funciona ✓
+- `verify_reset_token` (linea 133-139): verifica `type != "password_reset"` → funciona ✓
+
+**Verificacion de integridad del flujo:**
+- `verify_access_token` en `auth.py:46-53`: verifica `payload.get("type") != "access"` → los callers ahora pasan `"type": "access"`, por lo que el token decodificado lo contiene ✓
+- `get_current_user` en `connection.py:61`: usa `verify_access_token(token)` → los tokens de login/refresh/google_callback tienen `type: "access"` ✓
+
+### FALLA 2 — Callback OAuth verifica state anti-CSRF [CORREGIDA ✓]
+
+**Verificacion en `src/routers/auth.py:325-331` (`google_callback`):**
+- Parametro `state: str` aceptado como query param obligatorio (linea 326) ✓
+- Linea 327-328: `if not verify_oauth_state(state):` → si el JWT del state es invalido/expirado, lanza HTTPException 400 ✓
+- Linea 329-331: `cookie_state = request.cookies.get("oauth_state")` + comparacion `cookie_state != state` → si no coinciden, lanza HTTPException 400 ✓
+
+**Verificacion en `src/routers/auth.py:299-322` (`google_login`):**
+- Linea 300: `state = generate_oauth_state()` → genera JWT con type `oauth_state` ✓
+- Linea 314-321: `response.set_cookie(key="oauth_state", value=state, httponly=True, ...)` → cookie segura ✓
+
+**Verificacion en `src/services/security.py:95-100` (`verify_oauth_state`):**
+- Decodifica el JWT con `jwt.decode(state, CONFIG.SECRET_KEY, algorithms=[ALGORITHM])` ✓
+- Verifica `payload.get("type") == "oauth_state"` → rechaza tokens con otro tipo ✓
+- Captura `Exception` y retorna False en cualquier error (firma invalida, expiracion, etc.) ✓
+
+### Resultados de verificacion de integridad
+
+| Verificacion | Resultado |
+|-------------|-----------|
+| `docker compose exec app uv run pytest tests/ -q` | 233 passed / 4 failed (mismos 4 pre-existentes) |
+| `docker compose exec frontend npm run build` | Compilacion exitosa |
+| `docker compose exec app uv run python -c "from main import app; print('OK')"` | OK |
+
+### Resumen
+
+Ambas fallas reportadas en la iteracion 1 han sido corregidas satisfactoriamente. No se detectaron nuevas fallas introducidas por las correcciones. Los 4 tests que fallan son pre-existentes y no estan relacionados con los cambios de esta sesion.
+
+---
+
+## Documentacion aplicada (skill documentation.md)
+
+**Fecha:** 2026-07-31
+**Skill:** `.agents/skills/documentation.md`
+
+Se aplico la skill de documentacion automatica para reflejar la Sesion 12 en los archivos de documentacion del proyecto:
+
+### Archivos actualizados
+
+| Archivo | Cambio | Commit |
+|---------|--------|--------|
+| `ROADMAP.md` | Sesion 12 en completados, items de seguridad marcados [x], Google OAuth agregado, fecha actualizada | (gitignored, no commiteado) |
+| `ARCHITECTURE.md` | Subsecciones "Seguridad en Autenticacion" y "Google OAuth2" agregadas bajo Flujo de Autenticacion | `[pendiente]` |
+| `README.md` | 3 nuevas funcionalidades, 3 nuevos endpoints en tabla de auth | `[pendiente]` |
+| `reports/2026-07-31_sesion12-seguridad-oauth_iter1.md` | Esta seccion documentando la aplicacion de la skill | (parte del commit de este reporte) |
+
+### Verificacion de consistencia
+
+- [x] Enlaces internos entre documentos validos
+- [x] No hay informacion contradictoria entre archivos
+- [x] Tablas con mismo numero de columnas en todas las filas
+- [x] Ejemplos de codigo sintacticamente correctos
+- [x] Variables de entorno listadas existen en `.env.example`
+- [x] Nombres de archivos mencionados existen realmente en el proyecto
