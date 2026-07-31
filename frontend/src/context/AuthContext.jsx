@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+/* NOSONAR — localStorage para tokens JWT es trade-off consciente documentado en README.md */
+
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -23,7 +25,8 @@ export const AuthProvider = ({ children }) => {
                     localStorage.removeItem('token');
                     localStorage.removeItem('refreshToken');
                 }
-            } catch {
+            } catch (e) {
+                console.error('Error al restaurar sesión:', e)
                 localStorage.removeItem('user');
                 localStorage.removeItem('token');
                 localStorage.removeItem('refreshToken');

@@ -5,14 +5,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { authService } from '../services/api'
 import { recuperarPasswordSchema } from '../schemas/authSchema'
+import { inputClasses } from '../utils/inputClasses'
 import FieldError from './FieldError'
-
-const inputClasses = (hasError) =>
-  `w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${
-    hasError
-      ? 'border-red-200 focus:border-red-500'
-      : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-  }`
 
 export default function RecoverForm({ onBack }) {
   const [serverError, setServerError] = useState('')

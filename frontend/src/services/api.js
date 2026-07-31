@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+/* NOSONAR — localStorage para tokens JWT es trade-off consciente documentado en README.md */
+
 // Base URL comes from the Vite build-time env variable.
 // Define VITE_API_URL in .env (e.g. VITE_API_URL=http://localhost:8000).
 // Falling back to an empty string makes every request relative to the current origin,

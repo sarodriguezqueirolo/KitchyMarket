@@ -9,16 +9,15 @@ import {
   Img,
   Font,
 } from '@react-email/components'
-
-/* ── Brand constants ─────────────────────────────────── */
-const ACCENT_BLUE = '#2563eb'
-const BRAND_COLOR = '#863bff'
-const BRAND_LIGHT = '#f5f0ff'
-
-const LOGO_URL_DEFAULT = 'http://localhost:5173/logo_light.svg'
-const YEAR = new Date().getFullYear()
+import {
+  BRAND_COLOR,
+  BRAND_LIGHT,
+  LOGO_URL_DEFAULT,
+  YEAR,
+} from './emailStyles'
 
 /* ── Styles ──────────────────────────────────────────── */
+const ACCENT_BLUE = '#2563eb'
 const main = {
   fontFamily: 'Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
   backgroundColor: '#f4f4f5',

@@ -7,16 +7,10 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { authService } from '../services/api'
 import { loginSchema } from '../schemas/authSchema'
+import { inputClasses } from '../utils/inputClasses'
 import FieldError from './FieldError'
 
 const GOOGLE_LOGIN_URL = `${import.meta.env.VITE_API_URL || ''}/auth/google/login`
-
-const inputClasses = (hasError) =>
-  `w-full px-5 py-4 rounded-2xl border-2 outline-none transition-all bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 ${
-    hasError
-      ? 'border-red-200 focus:border-red-500'
-      : 'border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-gray-700'
-  }`
 
 export default function LoginForm({ onSwitchToRegister, onSwitchToRecover }) {
   const [serverError, setServerError] = useState('')
