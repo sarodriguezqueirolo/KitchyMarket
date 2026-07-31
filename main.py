@@ -74,6 +74,22 @@ async def exception_logging_middleware(request: Request, call_next):
             content={"detail": "Internal Server Error"}
         )
 
+# ─── Rate Limiting Middleware ────────────────────────────────────────────────
+from src.services.security import _rate_limiter, get_client_ip
+
+_rate_limited_paths = {"/auth/login", "/auth/registro", "/auth/recuperar-password"}
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if request.url.path in _rate_limited_paths:
+        client_ip = get_client_ip(request)
+        if not _rate_limiter.is_allowed(client_ip):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Demasiadas solicitudes. Intenta de nuevo en un minuto."}
+            )
+    return await call_next(request)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CONFIG.ALLOWED_ORIGINS.split(","),

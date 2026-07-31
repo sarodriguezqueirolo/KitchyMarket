@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordBearer
 from typing import Annotated, AsyncGenerator
 from src.config import CONFIG
 from src.db.models import Base, Usuario
-from src.services.auth import decode_token
+from src.services.auth import verify_access_token
 from src.services.usuarios import validar_usuario_activo
 import os
 
@@ -58,7 +58,7 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     
-    payload = decode_token(token)
+    payload = verify_access_token(token)
     if payload is None:
         raise credentials_exception
     
