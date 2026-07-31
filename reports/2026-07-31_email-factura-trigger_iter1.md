@@ -142,3 +142,74 @@ Disparar un email de recibo (`payment-receipt`) de forma inmediata al persistir 
   4. `test_db_connection.py::test_db_url_formato_correcto` — asume `@db/` en la URL pero el `.env` usa `@db:5432/mydatabase` (con puerto). Mismatch de config/test pre-existente.
 - **Working tree ajeno:** confirmados sin tocar los 6 archivos modificados + 1 sin seguimiento (`frontend/src/hooks/useOrdenesForm.js`, `usePlatoForm.js`, `pages/Ordenes.jsx`, `pages/Platos.jsx`, `schemas/platoSchema.js`, `utils/calculos.js`, `schemas/ordenSchema.js`). Ninguno fue stageado ni commiteado.
 - **Paso 9 — desvío:** `ROADMAP.md` está en `.gitignore` (línea 9) y nunca fue trackeado por git. Las líneas 190-191 y la fecha de "Última actualización" se actualizaron en el working tree según el plan, pero el commit `4f29771` incluye solo el reporte. No se forzó el add para respetar la convención del repo.
+
+---
+
+## Puntos Auditados
+
+> **Auditado:** 2026-07-31 12:25
+> **Auditor:** Agente Auditor
+> **Veredicto global:** APROBADO CON OBSERVACIONES
+> **Skills auditadas:** Buenas prácticas generales — no se encontraron skills específicas del proyecto (`.agents/skills/resumen.md` no existe; solo `documentation.md`). Auditoría contra buenas prácticas generales del stack FastAPI + SQLAlchemy async + React/Vite + React Email.
+> **Commits analizados:** 9 commits · `9151c96` → `3b2e90c`
+
+---
+
+### Criterios auditados
+
+| # | Criterio | Skill | Veredicto | Commits afectados |
+|---|----------|-------|-----------|-------------------|
+| 1 | Disparo INMEDIATO de factura al persistir Pago en los 2 puntos: `_handle_invoice_payment_succeeded` y `confirmar_transferencia` (ambos tras `db.add(pago)` + `await db.commit()`) | General | [✓] | `8c6648e` |
+| 2 | Columna `email_factura_enviado` (Boolean, default False, server_default `sa.false()`, nullable=False) en `Pago` + migración manual `729f498904b3765d` encadenada a `down_revision='4d989fde93ff'` (head previo) | General | [✓] | `9151c96` |
+| 3 | `AlertService.enviar_factura_pago(...)`: renderiza `payment-receipt` vía `_render_email_template`, envía por `_enviar_email_brevo`, asunto exacto `"🧾 Tu recibo de pago — Kitchy"`, props `{planNombre, monto, moneda, fechaPago, facturaUrl, logoUrl}`, email falsy → log + False, fallo Brevo → log + False (nunca lanza) | General | [✓] | `53a011c` |
+| 4 | Helper `_enviar_factura_pago_y_marcar`: try/except total no-propaga con log; idempotencia replay por `gateway_pago_id` + `email_factura_enviado == True` + `id != pago.id`; flag True + commit solo si envío OK | General | [✓] | `8c6648e` |
+| 5 | Helper usa SOLO `pago.plan_nombre` persistido (NO `suscripcion.plan` — evita MissingGreenlet) | General | [✓] | `8c6648e` |
+| 6 | Endpoint `POST /pagos/{pago_id}/reenviar-factura`: `require_rol("admin","manager")`, `selectinload(Pago.usuario)`, 404 si no existe, 403 manager ajeno, 502 sin email o si Brevo falla, idempotente, flag True + commit + `{"ok": True}` | General | [✓] | `8c6648e` |
+| 7 | Template `PaymentReceiptEmail.jsx`: estructura y branding heredados de PaymentReminderEmail (BRAND_COLOR #863bff, header logo, contentSection, divider, footer), `Button` "Ver factura en Stripe" solo si `facturaUrl`, rama manual sin facturaUrl | General | [✓] | `87e45f0` |
+| 8 | Registro `'payment-receipt': PaymentReceiptEmail` en `vite.config.js` — nombre consistente con el usado en `alerts.py` | General | [✓] | `87e45f0` |
+| 9 | `pagosService.reenviarFactura(id)` en api.js + botón "Reenviar" por fila en HistorialPagos con estado `reenviandoId`, spinner/disabled y feedback local, manteniendo link "Ver factura" | General | [✓] | `d886aba` |
+| 10 | Tests unitarios para `enviar_factura_pago` (éxito con props/asunto verificados, sin email, fallo de Brevo) — **3 passed** verificados ejecutando la suite | General | [✓] | `581a515` |
+| 11 | Suite completa: `203 passed, 4 failed` — los 4 fallos son pre-existentes (verificados presentes en HEAD `0c1fe44` anterior al plan); el test nuevo PASA; sin fallos nuevos | General | [✓] | `581a515` |
+| 12 | Migración aplicada en BD real: `alembic current` = `729f498904b3765d (head)`; columna `email_factura_enviado` verificada en `information_schema` (boolean NOT NULL default false) | General | [✓] | `9151c96` |
+| 13 | Restricciones ponytail: CERO dependencias nuevas (sin cambios en pyproject.toml/package.json/locks), cero abstracciones extra, comentarios `# ponytail:` presentes (2 en models.py, 2 en payments.py), `PagoOut`, scheduler y working tree ajeno intactos | General | [✓] | todos |
+| 14 | `git status --porcelain` muestra SOLO los 7 archivos ajenos al plan (6 modificados + `ordenSchema.js` sin seguimiento); ningún archivo del plan quedó sin commitear | General | [✓] | — |
+| 15 | ROADMAP.md: actualizado en working tree (líneas 190-191 + fecha), confirmado ignorado por `.gitignore:9` y nunca trackeado; desvío documentado en el reporte | General | [✓] | `4f29771` |
+| 16 | Documentación del reporte: "Registro de commits" lista el hash `c2b3f78` que NO existe en el repo; los commits reales de cierre son `52531c3` y `3b2e90c` | General | [!] | `52531c3`, `3b2e90c` |
+| 17 | Render del template: ambas ramas verificadas ejecutando `@react-email/render` (con facturaUrl → "Ver factura en Stripe"; sin → "Recibo emitido para transferencia bancaria"); JSX parsea con esbuild | General | [✓] | `87e45f0` |
+
+---
+
+### Detalle de fallas
+
+#### [!] Hash de cierre inexistente en "Registro de commits" del reporte
+
+**Skill:** Buenas prácticas generales (trazabilidad de documentación)
+**Commits involucrados:** `52531c3`, `3b2e90c`
+**Archivos afectados:** `reports/2026-07-31_email-factura-trigger_iter1.md`
+
+**Qué se encontró:**
+El reporte registra el commit de cierre como `c2b3f78 — docs: actualizar reporte con hash final del paso 9`. Ese hash no existe en el repositorio (`git cat-file -t c2b3f78` → "Not a valid object name"). Los commits reales son `52531c3` (mismo mensaje) y `3b2e90c` (registra el hash stale). El ejecutor probablemente commiteó, anotó el hash en el reporte y luego hizo amend/recommit, dejando la referencia obsoleta. El commit `3b2e90c` ni siquiera está listado en el reporte.
+
+**Por qué es importante corregirlo:**
+Rompe la trazabilidad: cualquier agente o persona que intente `git show c2b3f78` para auditar el cierre de docs fallará. Es un reporte de iteración, fuente primaria de evidencia para próximas sesiones.
+
+**Cómo corregirlo:**
+Reemplazar la línea `c2b3f78` por los hashes reales `52531c3` y `3b2e90c` en "Registro de commits", y enmendar el contenido del commit `3b2e90c` para registrar el hash final correcto.
+
+**Severidad:** BAJA
+Solo afecta documentación del reporte; ningún archivo de código involucrado, reversible en una edición.
+
+---
+
+### Resumen ejecutivo
+
+**Total de criterios evaluados:** 17
+**Aprobados:** 16 [✓]
+**Con observaciones:** 1 [!]
+**Fallidos:** 0 [✗]
+
+**Acción requerida:**
+Se recomienda abrir 1 ticket de deuda técnica para el ítem [!] antes de la próxima iteración sobre estos módulos.
+
+**Deuda técnica identificada:**
+- [ ] Corregir hash stale `c2b3f78` → `52531c3`/`3b2e90c` en "Registro de commits" del reporte — Severidad: BAJA — Archivos: `reports/2026-07-31_email-factura-trigger_iter1.md`
