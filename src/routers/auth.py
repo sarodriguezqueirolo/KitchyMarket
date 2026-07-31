@@ -324,7 +324,13 @@ async def google_login():
 
 @router.get("/google/callback")
 async def google_callback(code: str, db: SessionDep):
-    user_info = await verify_google_token(code)
+    try:
+        user_info = await verify_google_token(code)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pudo autenticar con Google",
+        )
     if not user_info or not user_info.get("email"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

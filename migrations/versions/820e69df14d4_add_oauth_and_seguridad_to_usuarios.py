@@ -26,11 +26,11 @@ def upgrade() -> None:
     op.add_column('usuarios', sa.Column('oauth_id', sa.String(100), nullable=True))
     op.add_column('usuarios', sa.Column('nombre', sa.String(100), nullable=True))
     op.add_column('usuarios', sa.Column('avatar_url', sa.Text(), nullable=True))
-    op.create_unique_constraint('uq_usuarios_oauth', 'usuarios', ['oauth_provider', 'oauth_id'])
+    op.execute("CREATE UNIQUE INDEX uq_usuarios_oauth ON usuarios (oauth_provider, oauth_id) WHERE oauth_provider IS NOT NULL AND oauth_id IS NOT NULL")
 
 
 def downgrade() -> None:
-    op.drop_constraint('uq_usuarios_oauth', 'usuarios', type_='unique')
+    op.execute('DROP INDEX IF EXISTS uq_usuarios_oauth')
     op.drop_column('usuarios', 'avatar_url')
     op.drop_column('usuarios', 'nombre')
     op.drop_column('usuarios', 'oauth_id')

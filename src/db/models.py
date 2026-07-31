@@ -311,10 +311,6 @@ class Usuario(Base):
         "StockGrupo", foreign_keys="[Usuario.grupo_id]"
     )
 
-    __table_args__ = (
-        UniqueConstraint("oauth_provider", "oauth_id", name="uq_usuarios_oauth"),
-    )
-
     @property
     def es_oauth(self) -> bool:
         return self.oauth_provider is not None

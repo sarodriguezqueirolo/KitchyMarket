@@ -142,6 +142,12 @@ async def init_db(intentos=5, espera=2):
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS stock_group_id INTEGER"))
                 await conn.execute(text("ALTER TABLE productos ADD COLUMN IF NOT EXISTS created_by_id INTEGER"))
                 await conn.execute(text("ALTER TABLE ordenes ADD COLUMN IF NOT EXISTS created_by_id INTEGER"))
+                # ponytail: partial unique index para OAuth (NULLs not equal in PG, but SQLite-friendly too)
+                await conn.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_usuarios_oauth "
+                    "ON usuarios (oauth_provider, oauth_id) "
+                    "WHERE oauth_provider IS NOT NULL AND oauth_id IS NOT NULL"
+                ))
                 logger.info("database_initialized", attempt=i+1, total_attempts=intentos)
                 return
         except OperationalError as e:

@@ -105,3 +105,127 @@ class TestDecodeToken:
     def test_decode_token_empty_string(self, mock_config):
         payload = decode_token("")
         assert payload is None
+
+
+class TestRefreshTokens:
+    def test_create_refresh_token(self, mock_config):
+        from src.services.auth import create_refresh_token
+        token = create_refresh_token({"sub": "test@test.com"})
+        assert isinstance(token, str)
+        assert len(token) > 0
+
+    def test_verify_refresh_token_valido(self, mock_config):
+        from src.services.auth import create_refresh_token, verify_refresh_token
+        token = create_refresh_token({"sub": "test@test.com"})
+        payload = verify_refresh_token(token)
+        assert payload is not None
+        assert payload["sub"] == "test@test.com"
+        assert payload["type"] == "refresh"
+
+    def test_verify_refresh_token_rechaza_access(self, mock_config):
+        from src.services.auth import create_access_token, verify_refresh_token
+        token = create_access_token({"sub": "test@test.com"})
+        payload = verify_refresh_token(token)
+        assert payload is None
+
+    def test_verify_access_token_rechaza_refresh(self, mock_config):
+        from src.services.auth import create_refresh_token, verify_access_token
+        token = create_refresh_token({"sub": "test@test.com"})
+        payload = verify_access_token(token)
+        assert payload is None
+
+    def test_verify_access_token_valido(self, mock_config):
+        from src.services.auth import create_access_token, verify_access_token
+        token = create_access_token({"sub": "test@test.com"})
+        payload = verify_access_token(token)
+        assert payload is not None
+        assert payload["type"] == "access"
+
+    def test_verify_refresh_token_invalido(self, mock_config):
+        from src.services.auth import verify_refresh_token
+        assert verify_refresh_token("invalid.token") is None
+
+
+class TestRateLimiter:
+    def test_is_allowed_bajo_limite(self):
+        from src.services.security import RateLimiter
+        rl = RateLimiter(window_seconds=60, max_requests=10)
+        for _ in range(10):
+            assert rl.is_allowed("127.0.0.1") is True
+
+    def test_is_allowed_excede_limite(self):
+        from src.services.security import RateLimiter
+        rl = RateLimiter(window_seconds=60, max_requests=3)
+        assert rl.is_allowed("127.0.0.1") is True
+        assert rl.is_allowed("127.0.0.1") is True
+        assert rl.is_allowed("127.0.0.1") is True
+        assert rl.is_allowed("127.0.0.1") is False
+
+    def test_clientes_independientes(self):
+        from src.services.security import RateLimiter
+        rl = RateLimiter(window_seconds=60, max_requests=2)
+        assert rl.is_allowed("10.0.0.1") is True
+        assert rl.is_allowed("10.0.0.1") is True
+        assert rl.is_allowed("10.0.0.1") is False
+        assert rl.is_allowed("10.0.0.2") is True
+
+    def test_reset_all(self):
+        from src.services.security import RateLimiter
+        rl = RateLimiter(window_seconds=60, max_requests=2)
+        rl.is_allowed("127.0.0.1")
+        rl.is_allowed("127.0.0.1")
+        rl.reset_all()
+        assert rl.is_allowed("127.0.0.1") is True
+
+
+class TestLoginBlocker:
+    def test_bloquea_despues_de_max_intentos(self):
+        from src.services.security import LoginBlocker
+        lb = LoginBlocker(max_attempts=3, block_minutes=15)
+        assert lb.is_blocked("test@test.com") is False
+        lb.record_failure("test@test.com")
+        lb.record_failure("test@test.com")
+        assert lb.is_blocked("test@test.com") is False
+        lb.record_failure("test@test.com")
+        assert lb.is_blocked("test@test.com") is True
+
+    def test_reset_limpia_intentos(self):
+        from src.services.security import LoginBlocker
+        lb = LoginBlocker(max_attempts=3, block_minutes=15)
+        lb.record_failure("test@test.com")
+        lb.record_failure("test@test.com")
+        lb.record_failure("test@test.com")
+        assert lb.is_blocked("test@test.com") is True
+        lb.reset("test@test.com")
+        assert lb.is_blocked("test@test.com") is False
+
+    def test_emails_independientes(self):
+        from src.services.security import LoginBlocker
+        lb = LoginBlocker(max_attempts=2, block_minutes=15)
+        lb.record_failure("a@test.com")
+        lb.record_failure("a@test.com")
+        assert lb.is_blocked("a@test.com") is True
+        assert lb.is_blocked("b@test.com") is False
+
+
+class TestOAuthState:
+    def test_generate_and_verify_oauth_state(self, mock_config):
+        from src.services.security import generate_oauth_state, verify_oauth_state
+        state = generate_oauth_state()
+        assert isinstance(state, str)
+        assert verify_oauth_state(state) is True
+
+    def test_verify_invalid_state(self, mock_config):
+        from src.services.security import verify_oauth_state
+        assert verify_oauth_state("invalid") is False
+
+    def test_verify_expired_state(self, mock_config):
+        from src.services.security import generate_oauth_state, verify_oauth_state
+        from datetime import datetime, timedelta, timezone
+        from jose import jwt
+        state = jwt.encode(
+            {"type": "oauth_state", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+            "test-secret-key-for-unit-tests-12345",
+            algorithm="HS256"
+        )
+        assert verify_oauth_state(state) is False
