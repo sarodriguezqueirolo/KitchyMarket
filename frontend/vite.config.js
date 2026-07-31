@@ -6,12 +6,14 @@ import VerificationEmail from './src/emails/VerificationEmail'
 import ResetPasswordEmail from './src/emails/ResetPasswordEmail'
 import StockAlertEmail from './src/emails/StockAlertEmail'
 import PaymentReminderEmail from './src/emails/PaymentReminderEmail'
+import PaymentReceiptEmail from './src/emails/PaymentReceiptEmail'
 
 const TEMPLATES = {
   verification: VerificationEmail,
   'reset-password': ResetPasswordEmail,
   'stock-alert': StockAlertEmail,
   'payment-reminder': PaymentReminderEmail,
+  'payment-receipt': PaymentReceiptEmail,
 }
 
 export default defineConfig({
