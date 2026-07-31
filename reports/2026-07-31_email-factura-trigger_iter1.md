@@ -127,6 +127,7 @@ Disparar un email de recibo (`payment-receipt`) de forma inmediata al persistir 
 - `d886aba` — feat(ui): botón Reenviar en HistorialPagos + reenviarFactura en api.js (`frontend/src/pages/HistorialPagos.jsx`, `frontend/src/services/api.js`)
 - `581a515` — test(alerts): cubrir enviar_factura_pago (éxito y fallo) (`tests/unit/test_alerts.py`, clase `TestEnviarFacturaPago`)
 - `4f29771` — docs: reporte de sesión (paso 9; `ROADMAP.md` quedó actualizado en working tree porque el archivo está en `.gitignore` y nunca fue trackeado en el repo)
+- `c2b3f78` — docs: actualizar reporte con hash final del paso 9
 
 ---
 
