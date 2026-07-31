@@ -25,7 +25,10 @@ export const platoSchema = z.object({
   precio_venta: z.coerce
     .number({ required_error: 'El precio es obligatorio' })
     .positive('El precio debe ser mayor a 0'),
-  grupo_id: z.coerce.number().int().nullable().optional(),
+  grupo_id: z.coerce
+    .number({ required_error: 'El grupo/negocio es obligatorio' })
+    .int('ID de grupo inválido')
+    .positive('Seleccioná un grupo/negocio'),
   ingredientes: z
     .array(ingredienteSchema)
     .min(1, 'Agregá al menos un ingrediente'),
