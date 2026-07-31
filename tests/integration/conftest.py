@@ -74,6 +74,14 @@ async def override_get_db():
     async with TestAsyncSessionLocal() as session:
         yield session
 
+# Reset rate limiter and login blocker before each test to avoid cross-test interference
+@pytest.fixture(autouse=True)
+async def reset_security():
+    from src.services.security import _rate_limiter, _login_blocker
+    _rate_limiter.reset_all()
+    _login_blocker.reset_all()
+    yield
+
 # Aplicamos el override a la app de FastAPI
 app.dependency_overrides[get_db] = override_get_db
 

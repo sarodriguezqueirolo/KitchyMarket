@@ -31,6 +31,9 @@ class RateLimiter:
     def reset(self, client_ip: str) -> None:
         self._clients.pop(client_ip, None)
 
+    def reset_all(self) -> None:
+        self._clients.clear()
+
 
 _rate_limiter = RateLimiter()
 
@@ -59,6 +62,9 @@ class LoginBlocker:
 
     def reset(self, email: str) -> None:
         self._attempts.pop(email, None)
+
+    def reset_all(self) -> None:
+        self._attempts.clear()
 
 
 _login_blocker = LoginBlocker()
