@@ -36,7 +36,8 @@ services:
       # CORS & URLs
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://${DOMAIN}}
       FRONTEND_URL: ${FRONTEND_URL:-https://${DOMAIN}}
-      RENDER_EMAIL_URL: http://emails:3001
+      # Email rendering — llama directo al Node.js que corre dentro del contenedor frontend
+      RENDER_EMAIL_URL: http://frontend:3001
       # General
       DEBUG: ${DEBUG:-false}
     expose:
@@ -49,22 +50,13 @@ services:
 
   frontend:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: frontend/Dockerfile.prod
     restart: unless-stopped
     depends_on:
       - app
-      - emails
     expose:
       - "80"
-
-  emails:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile.emails
-    restart: unless-stopped
-    expose:
-      - "3001"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
       interval: 30s
@@ -83,7 +75,6 @@ services:
     depends_on:
       - app
       - frontend
-      - emails
 
   db:
     image: postgres:16
