@@ -98,7 +98,7 @@ Se ha implementado una capa de exportación para facilitar la auditoría externa
 
 El backend se organiza en una arquitectura modular por componentes de dominio dentro de `src/`:
 
-*   **`main.py`**: Entry point. Registra CORS, middleware de logging de excepciones y vincula los routers (`productos`, `platos`, `ordenes`, `auth`, `admin_usuarios`, `admin_cajeros`, `manager_usuarios`, `stock_grupos`, `manager_alertas`, `payments`). Incluye lifespan para inicializar BD y scheduler.
+*   **`main.py`**: Entry point. Registra CORS, middleware de logging de excepciones y vincula los routers (`productos`, `platos`, `ordenes`, `auth`, `admin_usuarios`, `admin_cajeros`, `manager_usuarios`, `stock_grupos`, `manager_alertas`, `payments`, `onboarding`). Incluye lifespan para inicializar BD y scheduler.
 *   **`src/db/connection.py`**: Gestión de sesiones de DB con rollback en errores y dependencias de seguridad (`get_current_user`).
 *   **`src/services/auth.py`**: Lógica centralizada de seguridad: hashing de contraseñas con `bcrypt` y generación/validación de tokens JWT.
 *   **`src/db/models.py`**: Estructuras ORM. Incluye modelos `Usuario`, `StockGrupo`, `Plan` (con `max_grupos`, `precio`, `moneda`, `intervalo`, `stripe_price_id`), `Suscripcion`.
@@ -166,6 +166,8 @@ alerts.py (backend)                     Vite dev server (frontend)
 | `verification` | `{ verificationLink, logoUrl }` | Verificación de email tras registro |
 | `reset-password` | `{ resetLink, logoUrl }` | Recuperación de contraseña |
 | `stock-alert` | `{ products, tipo, logoUrl }` | Alertas de stock bajo (stock/rendimientos) |
+| `payment-reminder` | `{ ... }` | Recordatorio de vencimiento de suscripción por transferencia (día 25 del ciclo) |
+| `payment-receipt` | `{ pago, facturaUrl, logoUrl }` | Recibo de pago (automático al cobrar y reenvío manual) — ver "Email de Recibo" |
 
 **Diseño y branding:**
 - Todos los templates incluyen el **logo de Kitchy** (`/logo_light.svg`) en la cabecera, sobre fondo lila (`#f5f0ff`).
@@ -295,6 +297,7 @@ Pago (tabla: pagos)
 ├── metodo: str                    # stripe | transferencia
 ├── gateway_pago_id: str(255)      # ID de Stripe Invoice (nullable)
 ├── hosted_invoice_url: str(500)   # URL de factura Stripe (nullable)
+├── email_factura_enviado: bool    # idempotencia anti-replay del recibo automático (default False)
 ├── estado: str                    # completed
 └── creado_en: datetime
 ```
@@ -324,6 +327,7 @@ Se utiliza Stripe Checkout para procesar pagos con tarjeta de crédito/débito. 
 | POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia. Acepta `pending` (nueva) y `past_due` (reactivación). Setea `proximo_pago = hoy + 30d` |
 | GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos |
 | GET | `/admin/suscripciones` | admin | Lista todas las suscripciones con usuario, plan, estado, método, fechas |
+| POST | `/pagos/{pago_id}/reenviar-factura` | admin/manager | Reenvía el email de recibo de un pago. Admin: cualquier pago; manager: solo los suyos (403 si ajeno) |
 
 **Webhooks manejados:**
 
@@ -373,6 +377,26 @@ El admin puede confirmar pagos por transferencia mediante `POST /admin/suscripci
 3. Asigna `plan_id` al usuario
 4. Activa al usuario (`esta_activo = True`)
 5. Crea un registro en la tabla `Pago`
+
+### Email de Recibo (Factura)
+
+Cada `Pago` registrado dispara un email de recibo al usuario, de forma automática y/o manual:
+
+```
+[Pago creado] ── _enviar_factura_pago_y_marcar() ──> AlertService.enviar_factura_pago()
+       │                                                    │
+       ├─ webhook invoice.payment_succeeded                 │ render React Email (payment-receipt)
+       └─ confirmar-transferencia                           ▼
+                                              [Brevo API] → email al usuario
+```
+
+- **Disparo automático**: ocurre en los 2 puntos de creación de `Pago` (webhook `invoice.payment_succeeded` y `confirmar-transferencia`) vía el helper `_enviar_factura_pago_y_marcar()` en `src/routers/payments.py`. Solo envía si `Pago.email_factura_enviado == False` y lo marca a `True` tras el envío → **idempotencia anti-replay** (los webhooks duplicados de Stripe no generan emails duplicados).
+- **`AlertService.enviar_factura_pago`** (`src/services/alerts.py`): renderiza el template React Email `payment-receipt` vía el middleware Vite (`/render-email/payment-receipt`) y lo envía por Brevo API. Devuelve `True`/`False` según el éxito del envío.
+- **Template `PaymentReceiptEmail`** (`frontend/src/emails/PaymentReceiptEmail.jsx`, registrado como `payment-receipt` en `vite.config.js`): tiene 2 ramas según el método de pago:
+  - `facturaUrl` presente (Stripe): botón/URL a la factura alojada de Stripe (`hosted_invoice_url`).
+  - `facturaUrl` ausente (transferencia manual): recibo con los datos del pago (monto, plan, método, fecha).
+- **Reenvío manual**: endpoint `POST /pagos/{pago_id}/reenviar-factura` (`src/routers/payments.py`). Roles `admin` (cualquier pago) y `manager` (solo los suyos; 403 si ajeno). `404` si el pago no existe, `502` si no hay email de destino o si Brevo falla. A diferencia del trigger automático, **siempre envía** (no consulta el flag) — el flag solo se escribe.
+- **Frontend**: botón "Reenviar" por fila en `HistorialPagos.jsx`, que llama a `pagosService.reenviarFactura(id)` (`frontend/src/services/api.js`).
 
 ### Expiración de Suscripciones por Transferencia
 
@@ -505,7 +529,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 *   **`src/schemas/`**: Schemas Zod para validación de formularios. Reflejan las reglas de validación Pydantic del backend. Incluye `productoSchema.js`, `platoSchema.js`, `authSchema.js`.
 *   **`src/utils/conversiones.js`, `calculos.js`, `exportacion.js`**: Funciones puras para manipulación de datos, cálculos financieros, conversión algorítmica de unidades y generación de archivos Excel (.xlsx), completamente independientes de React.
 *   **`src/context/AuthContext.jsx`**: Provee el estado de autenticación (`user`, `token`, `login`, `logout`) a toda la aplicación. `user.plan` contiene los datos del plan activo del usuario (nombre, id, estado) y se utiliza en Navbar para mostrar el badge de plan y en Dashboard para alertas de suscripción.
-*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`, `rendimientosService`) que encapsulan la lógica de las peticiones HTTP.
+*   **`src/services/api.js`**: Capa de servicios centralizada basada en Axios. Expone objetos especializados (`adminService`, `managerService`, `productosService`, `platosService`, `stockGruposService`, `managerAlertasService`, `adminCajerosService`, `rendimientosService`, `pagosService`, `onboardingService`) que encapsulan la lógica de las peticiones HTTP.
 *   **`Rendimientos.jsx`**: Nueva página principal para la gestión de productos trabajados.
 *   **`Modal.jsx`**: Componente de propósito general para diálogos premium.
 *   **Accesibilidad (A11y)**: Todos los componentes de formulario siguen el estándar W3C, asegurando que los elementos `label` estén vinculados a sus respectivos `input` mediante `htmlFor` e `id`.
@@ -536,7 +560,7 @@ El frontend sigue un modelo estricto de separación de responsabilidades (UI, Ho
 │  (productos, platos, ordenes,                 │
 │   admin_usuarios, admin_cajeros,              │
 │   manager_usuarios, stock_grupos,             │
-│   manager_alertas, payments)                  │ 
+│   manager_alertas, payments, onboarding)      │ 
 │  (Check get_current_user)                     │
 │                       │                       │
 │                       ▼                       │
@@ -1540,6 +1564,49 @@ Se ha implementado una optimización crítica en las consultas del router de ór
   - `OrdenDetalle.plato` -> `Plato.ingredientes` -> `PlatoIngrediente.producto`
   - `PlatoIngrediente.rendimiento` -> `RendimientoAlimento.producto`
 - Esto minimiza el número de queries (previniendo cuellos de botella) y garantiza que los objetos serializados siempre tengan la información jerárquica completa al momento de devolver la respuesta.
+
+---
+
+## Onboarding y Manual de Usuario
+
+El sistema implementa un onboarding **no-invasivo** (no bloquea al usuario) con detección de progreso real y un manual de usuario completo in-app.
+
+### Endpoint de Estado (`GET /onboarding/estado`)
+
+Router `src/routers/onboarding.py`, protegido con `require_rol("manager")` (el onboarding es un flujo del manager):
+
+- Calcula **counts reales** desde la base de datos:
+  - `producto`: `COUNT(Producto)` con `esta_activo == True`
+  - `plato`: `COUNT(Plato)` con `esta_activo == True`
+  - `orden`: `COUNT(Orden)` **sin filtro** (toda orden cuenta, sea pagada o cancelada)
+- Devuelve un dict directo (sin schema Pydantic): `{"completo": bool, "pasos": {"producto": bool, "plato": bool, "orden": bool}}`, donde cada paso es `count > 0`.
+- **Decisión documentada**: los counts son **globales** (no filtrados por manager), suficiente para el checklist de onboarding de esta instancia; si en el futuro se soporta multi-tenant, habrá que filtrar por `manager_id`.
+
+### TutorialContext no-invasivo
+
+`frontend/src/context/TutorialContext.jsx` **no se auto-arranca** (auto-arranque eliminado). Solo expone `startTutorial()` y `restartTutorial()`; la guía interactiva se inicia explícitamente desde la tarjeta de bienvenida del Dashboard.
+
+### Tarjeta de Bienvenida (Dashboard)
+
+`Dashboard.jsx` consulta `onboardingService.estado()` al montar y renderiza la tarjeta solo si `user.rol === 'manager' && onboarding && !onboarding.completo`:
+
+- Checklist de los 3 pasos con indicadores ✅/⬜ (Productos e inventario, Platos y recetas, Órdenes y ventas).
+- Botón **"Iniciar guía"** → `startTutorial()` del TutorialContext.
+- Botón **"Leer manual"** → link a `/manual`.
+
+### Página /manual (Manual de usuario)
+
+- `frontend/src/pages/Manual.jsx`, ruta `/manual` registrada en `App.jsx`, link "Manual" en `Navbar.jsx` (`nav-link-manual`).
+- 9 secciones, espejadas 1:1 en `docs/MANUAL.md`:
+  1. Introducción
+  2. Roles y permisos
+  3. Productos e Inventario
+  4. Rendimientos
+  5. Menú y Platos
+  6. Órdenes y Ventas
+  7. Alertas
+  8. Suscripción y Pagos
+  9. Preguntas frecuentes
 
 ---
 
