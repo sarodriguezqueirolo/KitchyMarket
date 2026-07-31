@@ -23,6 +23,7 @@ import MiPlan from './pages/MiPlan'
 import TransferenciaBancaria from './pages/TransferenciaBancaria'
 import HistorialPagos from './pages/HistorialPagos'
 import AdminSuscripciones from './pages/AdminSuscripciones'
+import OAuthCallback from './pages/OAuthCallback'
 import { TutorialProvider } from './context/TutorialContext'
 import TutorialOverlay from './components/TutorialOverlay'
 import RestartTutorialButton from './components/RestartTutorialButton'
@@ -51,6 +52,7 @@ function App() {
                   <Route path="/suscripcion/cancelar" element={<SuscripcionCancelar />} />
                   <Route path="/verificar-email" element={<VerificarEmail />} />
                   <Route path="/resetear-password" element={<ResetearPassword />} />
+                  <Route path="/auth/callback" element={<OAuthCallback />} />
                   <Route
                     path="/"
                     element={

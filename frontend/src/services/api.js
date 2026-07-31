@@ -31,17 +31,79 @@ api.interceptors.request.use(
 /**
  * INTERCEPTOR DE RESPUESTAS
  * Se ejecuta CUANDO llega la respuesta del servidor.
- * Si el servidor responde 401 (No autorizado), limpiamos la sesión y mandamos al login.
+ * Si el servidor responde 401, intenta refrescar el token automaticamente.
  */
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+    failedQueue.forEach(({ resolve, reject }) => {
+        if (error) {
+            reject(error);
+        } else {
+            resolve(token);
+        }
+    });
+    failedQueue = [];
+};
+
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        // Redirigimos solo si el error es 401 y no estamos ya intentando loguearnos
-        // (Esto evita bucles infinitos en la página de login)
-        if (error.response?.status === 401 && !globalThis.window.location.pathname.includes('/login')) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            globalThis.window.location.href = '/login';
+    async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url?.includes('/auth/refresh')) {
+            if (isRefreshing) {
+                return new Promise((resolve, reject) => {
+                    failedQueue.push({ resolve, reject });
+                }).then((token) => {
+                    originalRequest.headers.Authorization = `Bearer ${token}`;
+                    return api(originalRequest);
+                });
+            }
+
+            originalRequest._retry = true;
+            isRefreshing = true;
+
+            const refreshToken = localStorage.getItem('refreshToken');
+
+            if (refreshToken) {
+                try {
+                    const resp = await api.post('/auth/refresh', { refresh_token: refreshToken });
+                    const newAccessToken = resp.data.access_token;
+                    const newRefreshToken = resp.data.refresh_token;
+
+                    localStorage.setItem('token', newAccessToken);
+                    localStorage.setItem('refreshToken', newRefreshToken);
+
+                    api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+                    originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+                    processQueue(null, newAccessToken);
+                    isRefreshing = false;
+
+                    return api(originalRequest);
+                } catch (refreshError) {
+                    processQueue(refreshError, null);
+                    isRefreshing = false;
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('refreshToken');
+                    localStorage.removeItem('user');
+                    if (!globalThis.window.location.pathname.includes('/login')) {
+                        globalThis.window.location.href = '/login';
+                    }
+                    return Promise.reject(refreshError);
+                }
+            }
+
+            isRefreshing = false;
+            // Redirigimos solo si el error es 401 y no estamos ya intentando loguearnos
+            if (!globalThis.window.location.pathname.includes('/login')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
+                globalThis.window.location.href = '/login';
+            }
         }
         return Promise.reject(error);
     }
@@ -66,6 +128,9 @@ export const authService = {
         formData.append('password', password);
         return api.post('/auth/login', formData);
     },
+    refreshToken: (refreshToken) =>
+        api.post('/auth/refresh', { refresh_token: refreshToken }),
+    getMe: () => api.get('/auth/me'),
     registro: (email, password, passwordConfirm) =>
         api.post('/auth/registro', {
             email,
