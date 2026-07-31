@@ -114,7 +114,7 @@ Disparar un email de recibo (`payment-receipt`) de forma inmediata al persistir 
 | 6 | Registro en vite.config.js | [✓] Completado | `87e45f0` | 🟢 | — |
 | 7 | Botón Reenviar en HistorialPagos + api.js | [✓] Completado | `d886aba` | 🔵 | — |
 | 8 | Test unitario enviar_factura_pago | [✓] Completado | `581a515` | 🔵 | 3 fallos pre-existentes no relacionados (tests obsoletos de _get_email_config/_get_whatsapp_config) |
-| 9 | Docs: ROADMAP + reporte | [✓] Completado | `(siguiente commit)` | 🟢 | — |
+| 9 | Docs: ROADMAP + reporte | [✓] Completado | `4f29771` | 🟢 | ROADMAP actualizado en working tree (archivo en .gitignore, nunca fue commiteado) |
 
 ---
 
@@ -126,6 +126,7 @@ Disparar un email de recibo (`payment-receipt`) de forma inmediata al persistir 
 - `87e45f0` — feat(emails): template PaymentReceiptEmail + registro en vite.config (pasos 5 y 6, agrupados por dependencia según checklist del plan)
 - `d886aba` — feat(ui): botón Reenviar en HistorialPagos + reenviarFactura en api.js (`frontend/src/pages/HistorialPagos.jsx`, `frontend/src/services/api.js`)
 - `581a515` — test(alerts): cubrir enviar_factura_pago (éxito y fallo) (`tests/unit/test_alerts.py`, clase `TestEnviarFacturaPago`)
+- `4f29771` — docs: reporte de sesión (paso 9; `ROADMAP.md` quedó actualizado en working tree porque el archivo está en `.gitignore` y nunca fue trackeado en el repo)
 
 ---
 
@@ -139,3 +140,4 @@ Disparar un email de recibo (`payment-receipt`) de forma inmediata al persistir 
   1-3. `test_alerts.py::TestGetEmailConfig::test_config_usa_variables_entorno` / `test_config_incompleta_sin_host` / `TestGetWhatsappConfig::test_config_usa_variables_entorno` — tests obsoletos que referencian `_get_email_config` / `_get_whatsapp_config`, métodos que ya no existen en `alerts.py` (refactor previo). Verificado: el archivo en HEAD antes de esta iteración ya los contenía.
   4. `test_db_connection.py::test_db_url_formato_correcto` — asume `@db/` en la URL pero el `.env` usa `@db:5432/mydatabase` (con puerto). Mismatch de config/test pre-existente.
 - **Working tree ajeno:** confirmados sin tocar los 6 archivos modificados + 1 sin seguimiento (`frontend/src/hooks/useOrdenesForm.js`, `usePlatoForm.js`, `pages/Ordenes.jsx`, `pages/Platos.jsx`, `schemas/platoSchema.js`, `utils/calculos.js`, `schemas/ordenSchema.js`). Ninguno fue stageado ni commiteado.
+- **Paso 9 — desvío:** `ROADMAP.md` está en `.gitignore` (línea 9) y nunca fue trackeado por git. Las líneas 190-191 y la fecha de "Última actualización" se actualizaron en el working tree según el plan, pero el commit `4f29771` incluye solo el reporte. No se forzó el add para respetar la convención del repo.
