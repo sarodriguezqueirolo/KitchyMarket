@@ -1,5 +1,6 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, String, Float, Integer, DateTime, func, Boolean, UniqueConstraint
+import sqlalchemy as sa
 from datetime import datetime
 from typing import List, Optional
 from src.config import CONFIG
@@ -388,6 +389,8 @@ class Pago(Base):
     hosted_invoice_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     estado: Mapped[str] = mapped_column(String(20), default="completed", nullable=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+    # ponytail: sin índice propio; el único query por esta columna es idempotencia del webhook (bajo volumen)
+    email_factura_enviado: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa.false(), nullable=False)
 
     usuario: Mapped["Usuario"] = relationship(back_populates="pagos")
     suscripcion: Mapped[Optional["Suscripcion"]] = relationship(back_populates="pagos")
