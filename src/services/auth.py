@@ -6,7 +6,8 @@ from src.config import CONFIG
 
 # Configuración básica del algoritmo y tiempo de expiración
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 480  # El token durará 8 horas
+ACCESS_TOKEN_EXPIRE_MINUTES = CONFIG.ACCESS_TOKEN_EXPIRE_MINUTES
+REFRESH_TOKEN_EXPIRE_DAYS = CONFIG.REFRESH_TOKEN_EXPIRE_DAYS
 
 def hash_password(password: str) -> str:
     """
@@ -29,10 +30,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """
-    Genera un token JWT firmado.
-    Incluye los datos del usuario (sub) y una fecha de expiración (exp).
+    Genera un token JWT firmado de tipo access.
+    Incluye los datos del usuario (sub), type='access' y una fecha de expiración (exp).
     """
     to_encode = data.copy()
+    to_encode["type"] = "access"
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
@@ -41,6 +43,35 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, CONFIG.SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
+
+def verify_access_token(token: str) -> Optional[dict]:
+    """Decodifica y verifica que el token sea de type='access'. Retorna None si no es access."""
+    payload = decode_token(token)
+    if not payload:
+        return None
+    if payload.get("type") != "access":
+        return None
+    return payload
+
+def create_refresh_token(data: dict) -> str:
+    """
+    Genera un token JWT de larga duración (refresh).
+    Incluye type='refresh' y exp de REFRESH_TOKEN_EXPIRE_DAYS.
+    """
+    to_encode = data.copy()
+    to_encode["type"] = "refresh"
+    expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+    to_encode["exp"] = expire
+    return jwt.encode(to_encode, CONFIG.SECRET_KEY, algorithm=ALGORITHM)
+
+def verify_refresh_token(token: str) -> Optional[dict]:
+    """Decodifica y verifica que el token sea de type='refresh'. Retorna None si no es refresh."""
+    payload = decode_token(token)
+    if not payload:
+        return None
+    if payload.get("type") != "refresh":
+        return None
+    return payload
 
 def decode_token(token: str) -> Optional[dict]:
     """
