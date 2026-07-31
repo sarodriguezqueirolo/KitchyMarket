@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
+import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import AdminCajeros from './pages/AdminCajeros'
 import AdminUsuarios from './pages/AdminUsuarios'
@@ -46,125 +47,171 @@ function App() {
                 transition={{ duration: 0.3, ease: "easeInOut" }}
               >
                 <Routes location={location}>
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/suscripciones" element={<ProtectedRoute allowedRoles={['manager']}><Suscripciones /></ProtectedRoute>} />
-                  <Route path="/suscripcion/exito" element={<SuscripcionExito />} />
-                  <Route path="/suscripcion/cancelar" element={<SuscripcionCancelar />} />
-                  <Route path="/verificar-email" element={<VerificarEmail />} />
-                  <Route path="/resetear-password" element={<ResetearPassword />} />
-                  <Route path="/auth/callback" element={<OAuthCallback />} />
+                  {/* ── Auth ── */}
+                  <Route path="/login" element={<ErrorBoundary name="Auth"><Login /></ErrorBoundary>} />
+                  <Route path="/suscripcion/exito" element={<ErrorBoundary name="Auth"><SuscripcionExito /></ErrorBoundary>} />
+                  <Route path="/suscripcion/cancelar" element={<ErrorBoundary name="Auth"><SuscripcionCancelar /></ErrorBoundary>} />
+                  <Route path="/verificar-email" element={<ErrorBoundary name="Auth"><VerificarEmail /></ErrorBoundary>} />
+                  <Route path="/resetear-password" element={<ErrorBoundary name="Auth"><ResetearPassword /></ErrorBoundary>} />
+                  <Route path="/auth/callback" element={<ErrorBoundary name="Auth"><OAuthCallback /></ErrorBoundary>} />
+
+                  {/* ── Dashboard ── */}
                   <Route
                     path="/"
                     element={
-                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                        <Productos />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/platos"
-                    element={
-                      <ProtectedRoute>
-                        <Platos />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/rendimientos"
-                    element={
-                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                        <Rendimientos />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/ordenes"
-                    element={
-                      <ProtectedRoute>
-                        <Ordenes />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Dashboard">
+                        <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                          <Productos />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/dashboard"
                     element={
-                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                        <Dashboard />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Dashboard">
+                        <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                          <Dashboard />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
-                    <Route
-                        path="/manual"
-                        element={
-                            <ProtectedRoute>
-                                <Manual />
-                            </ProtectedRoute>
-                        }
-                    />
-                    <Route
-                        path="/admin/usuarios"
+
+                  {/* ── Operaciones ── */}
+                  <Route
+                    path="/platos"
                     element={
-                      <ProtectedRoute allowedRoles={['admin']}>
-                        <AdminUsuarios />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Operaciones">
+                        <ProtectedRoute>
+                          <Platos />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
-                    path="/admin/cajeros"
+                    path="/ordenes"
                     element={
-                      <ProtectedRoute allowedRoles={['admin']}>
-                        <AdminCajeros />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Operaciones">
+                        <ProtectedRoute>
+                          <Ordenes />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
+                    }
+                  />
+
+                  {/* ── Manager ── */}
+                  <Route
+                    path="/suscripciones"
+                    element={
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['manager']}>
+                          <Suscripciones />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="/rendimientos"
+                    element={
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                          <Rendimientos />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="/manual"
+                    element={
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute>
+                          <Manual />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/manager/cajeros"
                     element={
-                      <ProtectedRoute allowedRoles={['manager']}>
-                        <ManagerCajeros />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['manager']}>
+                          <ManagerCajeros />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/manager/alertas"
                     element={
-                      <ProtectedRoute allowedRoles={['manager']}>
-                        <ManagerAlertas />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['manager']}>
+                          <ManagerAlertas />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/suscripcion/mi-plan"
                     element={
-                      <ProtectedRoute allowedRoles={['manager']}>
-                        <MiPlan />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['manager']}>
+                          <MiPlan />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/suscripcion/transferencia"
                     element={
-                      <ProtectedRoute allowedRoles={['manager']}>
-                        <TransferenciaBancaria />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['manager']}>
+                          <TransferenciaBancaria />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
                   <Route
                     path="/pagos/historial"
                     element={
-                      <ProtectedRoute allowedRoles={['admin', 'manager']}>
-                        <HistorialPagos />
-                      </ProtectedRoute>
+                      <ErrorBoundary name="Gestión">
+                        <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                          <HistorialPagos />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
                     }
                   />
-                    <Route
-                      path="/admin/suscripciones"
-                      element={
+
+                  {/* ── Admin ── */}
+                  <Route
+                    path="/admin/usuarios"
+                    element={
+                      <ErrorBoundary name="Admin">
+                        <ProtectedRoute allowedRoles={['admin']}>
+                          <AdminUsuarios />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="/admin/cajeros"
+                    element={
+                      <ErrorBoundary name="Admin">
+                        <ProtectedRoute allowedRoles={['admin']}>
+                          <AdminCajeros />
+                        </ProtectedRoute>
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="/admin/suscripciones"
+                    element={
+                      <ErrorBoundary name="Admin">
                         <ProtectedRoute allowedRoles={['admin']}>
                           <AdminSuscripciones />
                         </ProtectedRoute>
-                      }
-                    />
+                      </ErrorBoundary>
+                    }
+                  />
                 </Routes>
               </motion.div>
             </AnimatePresence>
