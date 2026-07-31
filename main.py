@@ -28,7 +28,8 @@ from src.routers import (
     manager_alertas,
     rendimientos,
     admin_alertas,
-    payments
+    payments,
+    onboarding
 )
 from src.utils.logging import setup_logging
 from src.services.scheduler import start_scheduler, stop_scheduler
@@ -93,6 +94,7 @@ app.include_router(manager_alertas.router)
 app.include_router(rendimientos.router)
 app.include_router(admin_alertas.router)
 app.include_router(payments.router)
+app.include_router(onboarding.router)
 
 @app.get("/")
 def main():
