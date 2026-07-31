@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock, patch
-from src.services.alerts import AlertService
+from src.services.alerts import AlertService, LOGO_URL
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -127,3 +127,40 @@ class TestActivacionCanales:
             AlertService.enviar_alerta_batch_manager(productos, manager)
         mock_email.assert_called_once()
         mock_wa.assert_called_once()
+
+
+# ─── Factura de pago (payment-receipt) ───────────────────────────────────────
+
+class TestEnviarFacturaPago:
+    def test_envia_con_datos_y_template_correctos(self):
+        from datetime import datetime
+        with patch.object(AlertService, "_render_email_template", return_value="<html>") as mock_render, \
+             patch.object(AlertService, "_enviar_email_brevo", return_value=True) as mock_brevo:
+            ok = AlertService.enviar_factura_pago(
+                "cliente@test.com", "Premium", 49.0, "EUR", datetime(2026, 7, 31),
+                factura_url="https://pay.stripe.com/invoice/xyz",
+            )
+        assert ok is True
+        mock_render.assert_called_once_with("payment-receipt", {
+            "planNombre": "Premium",
+            "monto": "49.00",
+            "moneda": "EUR",
+            "fechaPago": "31/07/2026",
+            "facturaUrl": "https://pay.stripe.com/invoice/xyz",
+            "logoUrl": LOGO_URL,
+        })
+        mock_brevo.assert_called_once()
+        asunto = mock_brevo.call_args.args[1]
+        assert asunto == "🧾 Tu recibo de pago — Kitchy"
+
+    def test_sin_email_destino_no_envia(self):
+        with patch.object(AlertService, "_enviar_email_brevo") as mock_brevo:
+            ok = AlertService.enviar_factura_pago("", "Premium", 49.0, "EUR", None)
+        assert ok is False
+        mock_brevo.assert_not_called()
+
+    def test_fallo_de_brevo_retorna_false(self):
+        with patch.object(AlertService, "_render_email_template", return_value="<html>"), \
+             patch.object(AlertService, "_enviar_email_brevo", return_value=False):
+            ok = AlertService.enviar_factura_pago("cliente@test.com", "Premium", 49.0, "EUR", None)
+        assert ok is False
