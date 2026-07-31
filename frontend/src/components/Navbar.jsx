@@ -25,6 +25,7 @@ function Navbar() {
         { id: 'nav-link-suscripcion', path: '/suscripcion/mi-plan', label: 'Mi Plan', roles: ['manager'] },
         { id: 'nav-link-suscripciones', path: '/admin/suscripciones', label: 'Suscripciones', roles: ['admin'] },
         { id: 'nav-link-pagos', path: '/pagos/historial', label: 'Pagos', roles: ['admin', 'manager'] },
+        { id: 'nav-link-manual', path: '/manual', label: 'Manual' },
     ]
 
     const links = allLinks.filter(

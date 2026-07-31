@@ -7,6 +7,7 @@ import AdminCajeros from './pages/AdminCajeros'
 import AdminUsuarios from './pages/AdminUsuarios'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
+import Manual from './pages/Manual'
 import ManagerAlertas from './pages/ManagerAlertas'
 import ManagerCajeros from './pages/ManagerCajeros'
 import Ordenes from './pages/Ordenes'
@@ -90,8 +91,16 @@ function App() {
                       </ProtectedRoute>
                     }
                   />
-                  <Route
-                    path="/admin/usuarios"
+                    <Route
+                        path="/manual"
+                        element={
+                            <ProtectedRoute>
+                                <Manual />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/admin/usuarios"
                     element={
                       <ProtectedRoute allowedRoles={['admin']}>
                         <AdminUsuarios />
