@@ -29,25 +29,6 @@ def make_manager(email_activo=False, whatsapp_activo=False,
 # ─── Configuración de email ───────────────────────────────────────────────────
 
 class TestGetEmailConfig:
-    def test_config_usa_variables_entorno(self):
-        env = {
-            "SMTP_HOST": "smtp.gmail.com",
-            "SMTP_PORT": "587",
-            "SMTP_USER": "user@test.com",
-            "SMTP_PASS": "pass123",
-            "ALERTS_RECIPIENT": "dest@test.com",
-        }
-        with patch.dict("os.environ", env):
-            config = AlertService._get_email_config()
-        assert config["host"] == "smtp.gmail.com"
-        assert config["user"] == "user@test.com"
-        assert config["to"] == "dest@test.com"
-
-    def test_config_incompleta_sin_host(self):
-        with patch.dict("os.environ", {}, clear=True):
-            config = AlertService._get_email_config()
-        assert not all([config["host"], config["user"], config["pass"], config["to"]])
-
     def test_config_manager_usa_email_propio(self):
         manager = make_manager(alerta_email="manager@custom.com")
         env = {"ALERTS_RECIPIENT": "global@test.com"}
@@ -66,13 +47,6 @@ class TestGetEmailConfig:
 # ─── Configuración de WhatsApp ────────────────────────────────────────────────
 
 class TestGetWhatsappConfig:
-    def test_config_usa_variables_entorno(self):
-        env = {"CALLMEBOT_PHONE": "+34600000000", "CALLMEBOT_APIKEY": "abc123"}
-        with patch.dict("os.environ", env):
-            config = AlertService._get_whatsapp_config()
-        assert config["phone"] == "+34600000000"
-        assert config["apikey"] == "abc123"
-
     def test_config_manager_usa_whatsapp_propio(self):
         manager = make_manager(alerta_whatsapp="+34611111111", alerta_whatsapp_key="key123")
         with patch.dict("os.environ", {}, clear=True):

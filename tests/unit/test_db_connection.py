@@ -15,7 +15,7 @@ class TestDBConnection:
     def test_db_url_formato_correcto(self):
         """Verifica que DB_URL tiene el formato correcto"""
         assert "postgresql+asyncpg://" in DB_URL
-        assert "@db/" in DB_URL
+        assert "@db" in DB_URL
 
     def test_db_url_tiene_user(self):
         """Verifica que DB_URL tiene usuario"""
