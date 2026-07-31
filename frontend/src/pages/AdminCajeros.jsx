@@ -98,7 +98,8 @@ export default function AdminCajeros() {
         try {
             const res = await stockGruposService.listar(manager.manager_id);
             setGrupos(res.data);
-        } catch {
+        } catch (err) {
+            console.error('Error al cargar grupos:', err)
             setGrupos([]);
         }
         setShowModal(true);

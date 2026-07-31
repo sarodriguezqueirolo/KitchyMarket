@@ -33,7 +33,8 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
         try {
             const res = await stockGruposService.listar()
             setGrupos(res.data || [])
-        } catch {
+        } catch (err) {
+            console.error('Error al cargar grupos:', err)
             setError('Error al cargar grupos')
         }
     }
@@ -62,7 +63,8 @@ const GruposModal = ({ isOpen, onClose, onGruposChange, planInfo }) => {
             await stockGruposService.eliminar(id)
             await cargarGrupos()
             onGruposChange()
-        } catch {
+        } catch (err) {
+            console.error('Error al eliminar grupo:', err)
             setError('Error al eliminar el grupo')
         }
     }

@@ -20,7 +20,7 @@ function Suscripciones() {
   useEffect(() => {
     pagosService.listarPlanes()
       .then(r => setPlanes(r.data || []))
-      .catch(() => { })
+      .catch(err => { console.error('Error al cargar planes:', err) })
       .finally(() => setLoading(false))
   }, [])
 

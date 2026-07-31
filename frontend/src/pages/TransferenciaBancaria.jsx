@@ -11,7 +11,7 @@ function TransferenciaBancaria() {
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text)
       .then(() => alert('Copiado al portapapeles'))
-      .catch(() => { })
+      .catch(() => { alert('No se pudo copiar automáticamente. Copia el texto manualmente.') })
   }
 
   return (
