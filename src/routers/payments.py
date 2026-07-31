@@ -297,7 +297,9 @@ async def confirmar_transferencia(
         )
 
     suscripcion.estado = "active"
-    suscripcion.proximo_pago = datetime.now(timezone.utc) + timedelta(days=30)
+    suscripcion.proximo_pago = (
+        datetime.now(timezone.utc) + timedelta(days=30)
+    ).replace(tzinfo=None)
     await db.commit()
 
     result = await db.execute(
@@ -472,7 +474,7 @@ async def _handle_invoice_payment_succeeded(event: dict, db) -> None:
     if next_payment:
         suscripcion.proximo_pago = datetime.fromtimestamp(
             next_payment, tz=timezone.utc
-        )
+        ).replace(tzinfo=None)
     await db.commit()
 
     user_result = await db.execute(

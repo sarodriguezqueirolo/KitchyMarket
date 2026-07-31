@@ -126,8 +126,8 @@ def parse_subscription_data(subscription: dict) -> dict:
         "estado": subscription.get("status", "unknown"),
         "proximo_pago": datetime.fromtimestamp(
             subscription.get("current_period_end", 0), tz=timezone.utc
-        ),
+        ).replace(tzinfo=None),
         "fecha_inicio": datetime.fromtimestamp(
             subscription.get("start_date", 0), tz=timezone.utc
-        ),
+        ).replace(tzinfo=None),
     }
