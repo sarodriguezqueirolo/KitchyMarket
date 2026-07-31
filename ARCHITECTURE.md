@@ -553,6 +553,23 @@ Reactivación:
 | Navbar link Suscripciones | — | admin | Enlace en Navbar a la lista de suscripciones |
 | Navbar link Pagos | — | admin/manager | Enlace en Navbar al historial de pagos |
 
+### Panel Admin de Suscripciones
+
+El admin puede gestionar suscripciones desde la vista `AdminSuscripciones.jsx`:
+
+| Endpoint | Método | Auth | Descripción |
+|----------|--------|------|-------------|
+| `/admin/suscripciones/{id}/cancelar` | POST | admin | Cancela cualquier suscripción (Stripe, transferencia o manual). Desactiva al usuario y le quita el plan (`plan_id = NULL`) |
+| `/pagos/historial` | GET | admin | Filtro `?manager_id=` permite al admin ver los pagos de un manager específico desde la vista de administración |
+
+**Frontend:**
+
+`AdminSuscripciones.jsx` incluye por fila:
+- Botón **"Cancelar"**: llama a `POST /admin/suscripciones/{id}/cancelar` y refresca la tabla.
+- Botón **"Ver pagos"**: redirige a `HistorialPagos.jsx` con query param `manager_id`.
+
+`HistorialPagos.jsx` lee `manager_id` de los query params y lo usa para filtrar el historial desde la vista admin.
+
 ### Variables de Entorno
 
 ```env
@@ -1533,6 +1550,82 @@ logger = structlog.get_logger()
 logger.info("server_startup", message="El servidor se está iniciando...")
 logger.error("unhandled_exception", path="/api/test", exception="Error details")
 ```
+
+---
+
+## Observabilidad
+
+El sistema cuenta con una capa de observabilidad para monitoreo, trazabilidad y diagnóstico en producción.
+
+### Logging Middleware por Request
+
+`main.py` incluye un middleware de logging que registra cada request en formato JSON estructurado:
+
+```python
+@app.middleware("http")
+async def logging_middleware(request: Request, call_next):
+    request_id = str(uuid.uuid4())[:8]  # uuid corto
+    client_ip = request.client.host
+
+    # Vincula al contexto de structlog para todos los logs dentro de este request
+    structlog.contextvars.bind_contextvars(request_id=request_id, client_ip=client_ip)
+
+    inicio = time.perf_counter()
+    response = await call_next(request)
+    duracion_ms = round((time.perf_counter() - inicio) * 1000, 2)
+
+    logger.info(
+        "request",
+        method=request.method,
+        path=request.url.path,
+        status=response.status_code,
+        duration_ms=duracion_ms,
+    )
+
+    structlog.contextvars.clear_contextvars()
+    return response
+```
+
+**Campos de cada log request:** `method`, `path`, `status`, `duration_ms`, `request_id`, `client_ip`.
+
+**Contexto automático:** `request_id` (uuid de 8 caracteres) y `client_ip` se vinculan vía `structlog.contextvars.bind_contextvars()`, por lo que cualquier log emitido durante el procesamiento del request hereda automáticamente estos campos sin pasarlos explícitamente.
+
+### Health Checks
+
+| Endpoint | Tipo | Checks |
+|----------|------|--------|
+| `GET /health` | Liveness | Responde `{"status": "ok"}` — indica que el proceso está vivo |
+| `GET /health/ready` | Readiness | Verifica: conexión a PostgreSQL (`SELECT 1`), Brevo API configurada (`BREVO_API_KEY`), Stripe configurado (`STRIPE_SECRET_KEY`). Devuelve checks individuales con `ok`/`error` y status global `healthy`/`unhealthy` |
+
+Ejemplo de respuesta `/health/ready`:
+```json
+{
+  "status": "healthy",
+  "checks": {
+    "database": {"status": "ok"},
+    "brevo": {"status": "ok"},
+    "stripe": {"status": "ok"}
+  }
+}
+```
+
+### Log Level Configurable
+
+La verbosidad del logging se controla vía variable de entorno `LOG_LEVEL` (default: `INFO`). Valores aceptados: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`.
+
+```python
+# En src/utils/logging.py
+log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+logging.basicConfig(level=getattr(logging, log_level))
+```
+
+En producción se recomienda `INFO`; para debugging se puede subir a `DEBUG`.
+
+### Cobertura de Tests
+
+- **82% de cobertura** (`pytest-cov` instalado como dependencia de desarrollo)
+- **233 tests passed**, 4 failed (pre-existentes: 3 `test_alerts.py` + 1 `test_db_connection.py`)
+- Comando: `docker compose exec app uv run python -m pytest tests/ --cov=src --cov-report=term`
 
 ---
 
