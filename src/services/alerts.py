@@ -378,3 +378,43 @@ class AlertService:
             logger.info("recordatorio_pago_enviado", email=email, dias_restantes=dias_restantes)
         else:
             logger.error("recordatorio_pago_fallo_envio", email=email)
+
+    @classmethod
+    def enviar_factura_pago(
+        cls,
+        email_destino: str,
+        plan_nombre: str,
+        monto: float,
+        moneda: str,
+        fecha_pago,
+        factura_url: str | None = None,
+    ) -> bool:
+        """Envía el recibo de pago (payment-receipt) al cliente."""
+        if not email_destino:
+            logger.warning("factura_pago_sin_email", plan_nombre=plan_nombre)
+            return False
+
+        fecha_str = fecha_pago.strftime("%d/%m/%Y") if fecha_pago else "—"
+        asunto = "🧾 Tu recibo de pago — Kitchy"
+        cuerpo = (
+            f"Hola,\n\n"
+            f"Te enviamos el recibo de tu pago del plan {plan_nombre}.\n\n"
+            f"Importe: {monto:.2f} {moneda}\n"
+            f"Fecha de pago: {fecha_str}\n\n"
+            f"{'Podés ver el detalle de la factura desde el enlace incluido en este correo.' if factura_url else 'Recibo emitido para transferencia bancaria. Si tenés dudas contactanos.'}\n\n"
+            f"Gracias,\n"
+            f"Equipo Kitchy"
+        )
+        html = cls._render_email_template("payment-receipt", {
+            "planNombre": plan_nombre,
+            "monto": f"{monto:.2f}",
+            "moneda": moneda,
+            "fechaPago": fecha_str,
+            "facturaUrl": factura_url,
+            "logoUrl": LOGO_URL,
+        })
+        if cls._enviar_email_brevo(email_destino, asunto, cuerpo, html):
+            logger.info("factura_pago_enviada", email=email_destino, plan_nombre=plan_nombre)
+            return True
+        logger.error("factura_pago_fallo_envio", email=email_destino)
+        return False
