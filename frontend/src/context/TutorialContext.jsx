@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
 
 const TutorialContext = createContext();
@@ -322,15 +322,7 @@ export const TutorialProvider = ({ children }) => {
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
     // Cargar estado de tutorial según el rol del usuario
-    useEffect(() => {
-        if (user?.rol) {
-            const key = `tutorial_completed_${user.rol}`;
-            const completed = localStorage.getItem(key) === 'true';
-            if (!completed) {
-                setIsActive(true);
-            }
-        }
-    }, [user?.rol]);
+    // (auto-arranque eliminado: el tutorial solo se inicia desde la tarjeta de onboarding)
     
     // Memoizar los pasos filtrados y personalizados por rol
     const filteredSteps = React.useMemo(() => {
