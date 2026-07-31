@@ -43,6 +43,8 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
 - **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
 - **Membresías y Pagos (Stripe + Transferencia)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual con expiración a 30 días y recordatorio por email. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), historial de pagos (`/pagos/historial`), panel admin de suscripciones (`/admin/suscripciones`), y páginas de retorno Stripe (éxito/cancelación).
+- **Email de recibo automático al cobrar** — Cada pago (Stripe por tarjeta o transferencia confirmada) genera un email de recibo automático con el template React Email `PaymentReceiptEmail` (link a la factura Stripe o recibo manual). Reenvío manual desde el historial de pagos vía `POST /pagos/{id}/reenviar-factura`.
+- **Onboarding no-invasivo** — Tarjeta de bienvenida en el Dashboard con checklist de progreso real (productos, platos, órdenes), guía interactiva a demanda y manual de usuario completo en-app en `/manual` (9 secciones, espejado en `docs/MANUAL.md`).
 - **Inicialización Automática** — Script `migrations/seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
@@ -117,7 +119,7 @@ docker compose up --build
 inventario-restaurante/
 ├── frontend/          # React + Vite
 │   └── src/
-│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas, Login, ResetearPassword
+│       ├── pages/     # Productos, Platos, Ordenes, Dashboard, AdminUsuarios, AdminCajeros, ManagerCajeros, ManagerAlertas, Login, ResetearPassword, Manual, HistorialPagos
 │       ├── components/# DateRangeFilter, NumpadModal, ThemeToggle, AnimatedWrapper, GruposModal, PremiumSelect, AlertModal, TutorialOverlay, FieldError
 │       ├── hooks/     # Hooks personalizados (usePlatos, useProductoForm, useOrdenesForm, etc.)
 │       ├── utils/     # conversiones, cálculos, exportación xlsx
@@ -125,7 +127,7 @@ inventario-restaurante/
 │       ├── context/   # AuthContext, TutorialContext (gestión de estado del onboarding)
 │       └── services/  # Capa de servicios API centralizada (Axios + interceptores + métodos por dominio)
 ├── src/               # FastAPI backend
-│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas, payments
+│   ├── routers/       # productos, platos, ordenes, auth, admin_usuarios, admin_cajeros, manager_usuarios, stock_grupos, manager_alertas, payments, onboarding
 │   ├── services/    # stock, alerts, auth, usuarios, payments/stripe_service
 │   ├── db/        # Modelos SQLAlchemy (Producto, Plato, Orden, Usuario, Plan, Suscripcion, StockGrupo) y conexión (con rollback en errores)
 │   ├── schemas/    # Validaciones Pydantic (incluye PlanOut, SuscripcionOut, StockGrupo, AlertaConfig)
@@ -149,9 +151,11 @@ inventario-restaurante/
 | `PremiumSelect.jsx` | Select estilizado para planes y grupos con validación visual |
 | `AlertModal.jsx` | Modal de alertas reutilizable (éxito/error) |
 | `TutorialOverlay.jsx` | Capa visual del tutorial con resaltado SVG `even-odd` y popovers móviles |
-| `TutorialContext.jsx` | Motor de estados del tutorial y lógica de navegación guiada |
+| `TutorialContext.jsx` | Motor de estados del tutorial y lógica de navegación guiada (sin auto-arranque; solo `startTutorial`/`restartTutorial`) |
+| `Manual.jsx` | Página `/manual` con el manual de usuario completo (9 secciones, espejado en `docs/MANUAL.md`) |
+| `Dashboard.jsx` (tarjeta onboarding) | Tarjeta de bienvenida con checklist de progreso real para manager + botones "Iniciar guía" y "Leer manual" |
 | `usePlatos.js` | Hook con actualizaciones locales para evitar refetch |
-| `api.js` | Servicios centralizados (`authService`, `adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`, `rendimientosService`) |
+| `api.js` | Servicios centralizados (`authService`, `adminService`, `managerService`, `adminCajerosService`, `stockGruposService`, `managerAlertasService`, `rendimientosService`, `pagosService`, `onboardingService`) |
 | `Rendimientos.jsx` | Gestión de merma, definición de rendimientos y procesamiento de stock bruto a trabajado |
 | `ResetearPassword.jsx` | Página de recuperación de contraseña con validación de token y éxito animado |
 | `Modal.jsx` | Componente de diálogo premium reutilizable para formularios y acciones de procesamiento |
@@ -254,6 +258,15 @@ inventario-restaurante/
 | POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia (nueva o reactivación). Setea `proximo_pago = hoy + 30d` |
 | GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos |
 | GET | `/admin/suscripciones` | admin | Lista todas las suscripciones con usuario, plan, estado, método, fechas |
+| POST | `/pagos/{id}/reenviar-factura` | admin/manager | Reenvía el email de recibo de un pago. Admin: cualquiera; manager: solo los suyos (403 si ajeno) |
+
+### Onboarding
+
+| Método | Endpoint | Auth | Descripción |
+|--------|---------|------|-------------|
+| GET | `/onboarding/estado` | manager | Estado del onboarding con counts reales (productos activos, platos activos, órdenes). Devuelve `{"completo": bool, "pasos": {producto, plato, orden}}` |
+
+**Frontend:** tarjeta de bienvenida con checklist en el Dashboard (solo manager con onboarding incompleto), botones "Iniciar guía" (TutorialContext) y "Leer manual" (ruta `/manual` con 9 secciones, espejada en `docs/MANUAL.md`).
 
 ---
 
