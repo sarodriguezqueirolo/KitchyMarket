@@ -1,14 +1,17 @@
 import {
     AlertTriangle,
     ArrowUpRight,
+    BookOpen,
     ChevronRight,
     DollarSign,
     Package,
+    Sparkles,
     TrendingUp,
     Users
 } from 'lucide-react';
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Area,
     Bar,
@@ -24,7 +27,8 @@ import {
 import { AnimatedCard, AnimatedList, AnimatedTableBody, AnimatedTableRow } from '../components/AnimatedWrapper';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { useAuth } from '../context/AuthContext';
-import { adminService, ordenesService } from '../services/api';
+import { useTutorial } from '../context/TutorialContext';
+import { adminService, onboardingService, ordenesService } from '../services/api';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtitle }) => (
     <AnimatedCard className="p-8 flex items-center gap-6 relative overflow-hidden group">
@@ -69,8 +73,18 @@ const Dashboard = () => {
     });
 
     const { user } = useAuth();
+    const { startTutorial } = useTutorial();
     const [managers, setManagers] = useState([]);
     const [selectedManager, setSelectedManager] = useState('');
+    const [onboarding, setOnboarding] = useState(null);
+
+    useEffect(() => {
+        if (user?.rol === 'manager') {
+            onboardingService.estado()
+                .then(res => setOnboarding(res.data))
+                .catch(() => {});
+        }
+    }, [user?.rol]);
 
     useEffect(() => {
         if (user?.rol === 'admin') {
@@ -177,6 +191,56 @@ const Dashboard = () => {
                         {!user.plan ? 'Ver planes' : 'Ir a mi plan'}
                     </a>
                 </div>
+            )}
+
+            {user?.rol === 'manager' && onboarding && !onboarding.completo && (
+                <AnimatedCard className="p-8 bg-gradient-to-br from-indigo-600 via-blue-600 to-blue-500 rounded-[3rem] shadow-xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+                        <Sparkles size={140} />
+                    </div>
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-white/15 rounded-2xl">
+                                    <Sparkles size={26} className="text-white" />
+                                </div>
+                                <h2 className="text-2xl font-black text-white tracking-tight">¡Bienvenido a Kitchy!</h2>
+                            </div>
+                            <p className="text-blue-50 font-medium max-w-xl">
+                                Completa los pasos iniciales para empezar a gestionar tu negocio. Te llevará unos minutos.
+                            </p>
+                            <ul className="space-y-2 text-blue-50 font-bold text-sm">
+                                <li>
+                                    {onboarding.pasos.producto ? '✅' : '⬜'} Productos e inventario{' '}
+                                    <span className="opacity-60">(crea tu primer producto)</span>
+                                </li>
+                                <li>
+                                    {onboarding.pasos.plato ? '✅' : '⬜'} Platos y recetas{' '}
+                                    <span className="opacity-60">(arma tu primer plato con ingredientes)</span>
+                                </li>
+                                <li>
+                                    {onboarding.pasos.orden ? '✅' : '⬜'} Órdenes y ventas{' '}
+                                    <span className="opacity-60">(registra tu primera venta)</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div className="flex flex-col gap-3 shrink-0">
+                            <button
+                                onClick={startTutorial}
+                                className="px-6 py-3 bg-white text-indigo-700 font-black rounded-2xl text-sm transition-all hover:bg-indigo-50 shadow-lg"
+                            >
+                                Iniciar guía
+                            </button>
+                            <Link
+                                to="/manual"
+                                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-black rounded-2xl text-sm transition-all flex items-center justify-center gap-2"
+                            >
+                                <BookOpen size={16} />
+                                Leer manual
+                            </Link>
+                        </div>
+                    </div>
+                </AnimatedCard>
             )}
 
             {/* Stats Grid */}
