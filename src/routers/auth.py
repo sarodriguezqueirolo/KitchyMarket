@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-from src.db.connection import SessionDep
+from src.db.connection import SessionDep, get_current_user
 from src.db.models import Usuario
 from src.schemas.schemas import (
     ManagerRegisterRequest,
@@ -383,3 +383,14 @@ async def google_callback(code: str, db: SessionDep):
     redirect_url = f"{FRONTEND_URL}/auth/callback?{params}"
     return RedirectResponse(url=redirect_url, status_code=302)
 
+
+
+@router.get("/me")
+async def get_me(user: Usuario = Depends(get_current_user)):
+    return {
+        "email": user.email,
+        "rol": user.rol,
+        "nombre": user.nombre,
+        "avatar_url": user.avatar_url,
+        "oauth_provider": user.oauth_provider,
+    }
