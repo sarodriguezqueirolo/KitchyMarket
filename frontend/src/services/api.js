@@ -196,6 +196,7 @@ export const pagosService = {
     cancelar: () => api.post('/suscripcion/cancelar'),
     cambiarPlan: (planId) => api.post(`/suscripcion/cambiar-plan?plan_id=${planId}`),
     historial: () => api.get('/pagos/historial'),
+    reenviarFactura: (id) => api.post(`/pagos/${id}/reenviar-factura`),
     listarSuscripciones: () => api.get('/admin/suscripciones'),
 }
 

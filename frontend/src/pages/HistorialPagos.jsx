@@ -9,6 +9,17 @@ function HistorialPagos() {
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [error, setError] = useState(null)
+    const [reenviandoId, setReenviandoId] = useState(null)
+    const [feedback, setFeedback] = useState({ id: null, ok: false, msg: '' })
+
+    const reenviarFactura = (pagoId) => {
+        setReenviandoId(pagoId)
+        setFeedback({ id: null, ok: false, msg: '' })
+        pagosService.reenviarFactura(pagoId)
+            .then(() => setFeedback({ id: pagoId, ok: true, msg: 'Factura reenviada' }))
+            .catch(e => setFeedback({ id: pagoId, ok: false, msg: e.response?.data?.detail || 'Error al reenviar' }))
+            .finally(() => setReenviandoId(null))
+    }
 
     const cargarPagos = () => {
         setRefreshing(true)
@@ -138,19 +149,36 @@ function HistorialPagos() {
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-sm">
-                                                {pago.metodo === 'stripe' && pago.hosted_invoice_url ? (
-                                                    <a
-                                                        href={pago.hosted_invoice_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                <div className="flex items-center gap-3">
+                                                    {pago.metodo === 'stripe' && pago.hosted_invoice_url ? (
+                                                        <a
+                                                            href={pago.hosted_invoice_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                        >
+                                                            Ver factura
+                                                        </a>
+                                                    ) : (
+                                                        <span className="text-gray-400 dark:text-gray-500 text-xs font-medium">
+                                                            Recibo manual
+                                                        </span>
+                                                    )}
+                                                    <button
+                                                        onClick={() => reenviarFactura(pago.id)}
+                                                        disabled={reenviandoId === pago.id}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
-                                                        Ver factura
-                                                    </a>
-                                                ) : (
-                                                    <span className="text-gray-400 dark:text-gray-500 text-xs font-medium">
-                                                        Recibo manual
-                                                    </span>
+                                                        {reenviandoId === pago.id && (
+                                                            <span className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                                        )}
+                                                        {reenviandoId === pago.id ? 'Enviando...' : 'Reenviar'}
+                                                    </button>
+                                                </div>
+                                                {feedback.id === pago.id && (
+                                                    <p className={`mt-1 text-xs font-medium ${feedback.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                                        {feedback.msg}
+                                                    </p>
                                                 )}
                                             </td>
                                         </tr>
