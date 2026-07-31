@@ -84,7 +84,7 @@ const Dashboard = () => {
         if (user?.rol === 'manager') {
             onboardingService.estado()
                 .then(res => setOnboarding(res.data))
-                .catch(() => {});
+                .catch(err => { console.error('Error al cargar onboarding:', err) });
         }
     }, [user?.rol]);
 
