@@ -8,11 +8,44 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Database
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Auth
       SECRET_KEY: ${SECRET_KEY}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      # Google OAuth2
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-https://${DOMAIN}/api/auth/google/callback}
+      # Stripe
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      # Brevo (email transaccional)
+      BREVO_API_KEY: ${BREVO_API_KEY}
+      SMTP_USER: ${SMTP_USER}
+      # Email SMTP (fallback / legacy)
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_PASS: ${SMTP_PASS}
+      ALERTS_RECIPIENT: ${ALERTS_RECIPIENT}
+      # CallMeBot (WhatsApp)
+      CALLMEBOT_PHONE: ${CALLMEBOT_PHONE}
+      CALLMEBOT_APIKEY: ${CALLMEBOT_APIKEY}
+      # CORS & URLs
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://${DOMAIN}}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${DOMAIN}}
+      RENDER_EMAIL_URL: http://emails:3001
+      # General
+      DEBUG: ${DEBUG:-false}
     expose:
       - "8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   frontend:
     build:
@@ -21,8 +54,22 @@ services:
     restart: unless-stopped
     depends_on:
       - app
+      - emails
     expose:
       - "80"
+
+  emails:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.emails
+    restart: unless-stopped
+    expose:
+      - "3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   nginx:
     image: nginx:alpine
@@ -36,6 +83,7 @@ services:
     depends_on:
       - app
       - frontend
+      - emails
 
   db:
     image: postgres:16
@@ -47,7 +95,7 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5

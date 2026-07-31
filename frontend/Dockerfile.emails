@@ -1,0 +1,17 @@
+# ── Microservicio de renderizado de emails ───────────────────────────────
+# Expone POST /:template → devuelve HTML renderizado con @react-email/render
+# Usado por el backend para obtener el HTML de cada email antes de enviarlo por Brevo.
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Solo instalamos las dependencias necesarias para React Email
+RUN npm init -y && npm install express @react-email/render @react-email/components react react-dom
+
+# Copiamos los templates y el servidor
+COPY frontend/src/emails/ ./templates/
+COPY frontend/email-server.mjs ./
+
+EXPOSE 3001
+
+CMD ["node", "email-server.mjs"]
