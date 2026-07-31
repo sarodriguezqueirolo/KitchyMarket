@@ -45,6 +45,9 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Membresías y Pagos (Stripe + Transferencia)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual con expiración a 30 días y recordatorio por email. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), historial de pagos (`/pagos/historial`), panel admin de suscripciones (`/admin/suscripciones`), y páginas de retorno Stripe (éxito/cancelación).
 - **Email de recibo automático al cobrar** — Cada pago (Stripe por tarjeta o transferencia confirmada) genera un email de recibo automático con el template React Email `PaymentReceiptEmail` (link a la factura Stripe o recibo manual). Reenvío manual desde el historial de pagos vía `POST /pagos/{id}/reenviar-factura`.
 - **Onboarding no-invasivo** — Tarjeta de bienvenida en el Dashboard con checklist de progreso real (productos, platos, órdenes), guía interactiva a demanda y manual de usuario completo en-app en `/manual` (9 secciones, espejado en `docs/MANUAL.md`).
+- **Autenticación con Google (OAuth2)** — Login y registro con cuenta de Google, auto-link por email existente. Usuarios OAuth sin contraseña. Protección anti-CSRF con estado JWT + cookie httponly.
+- **Rate limiting y bloqueo de login** — Protección contra fuerza bruta: 10 req/min en endpoints de auth, bloqueo de 15 min tras 5 intentos fallidos por email.
+- **Refresh tokens JWT (renovación automática)** — Access token 15 min + refresh token 7 días con rotación en cada uso. Interceptor axios con auto-refresh transparente.
 - **Inicialización Automática** — Script `migrations/seeds.py` integrado en el entrypoint para auto-poblar el sistema con Planes y el usuario admin principal al desplegar.
 
 ---
@@ -204,6 +207,9 @@ inventario-restaurante/
 | GET | `/auth/verificar-email` | Valida token de registro y activa cuenta |
 | POST | `/auth/recuperar-password` | Inicia flujo de recuperación (envía email) |
 | POST | `/auth/reset-password` | Valida token de recuperación y cambia contraseña |
+| POST | `/auth/refresh` | Renovar access token usando refresh token (rotación) |
+| GET | `/auth/google/login` | Iniciar sesión con Google (redirige a OAuth consent) |
+| GET | `/auth/google/callback` | Callback de Google OAuth (canjea code por tokens) |
 
 ### Platos
 | Método | Endpoint | Descripción |
