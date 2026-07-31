@@ -200,4 +200,8 @@ export const pagosService = {
     listarSuscripciones: () => api.get('/admin/suscripciones'),
 }
 
+export const onboardingService = {
+    estado: () => api.get('/onboarding/estado'),
+}
+
 export default api
