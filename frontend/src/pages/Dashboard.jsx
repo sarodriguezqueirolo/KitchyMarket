@@ -186,12 +186,12 @@ const Dashboard = () => {
                                 : 'Tu pago está pendiente. Regulariza tu situación para evitar la suspensión del servicio.'}
                         </p>
                     </div>
-                    <a
-                        href="/suscripciones"
+                    <Link
+                        to="/suscripciones"
                         className="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-black rounded-2xl text-sm transition-all shrink-0"
                     >
                         {!user.plan ? 'Ver planes' : 'Ir a mi plan'}
-                    </a>
+                    </Link>
                 </div>
             )}
 
