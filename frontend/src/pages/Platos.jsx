@@ -523,8 +523,8 @@ function Platos() {
                                                     <Info size={12} /> Ingredientes
                                                 </h4>
                                                 <div className="space-y-2">
-                                                    {(plato.ingredientes || []).map((i, idx) => (
-                                                        <div key={i.id || idx} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                    {(plato.ingredientes || []).map((i) => (
+                                                        <div key={i.id} className="flex justify-between items-center text-sm p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                                                             <span className={`font-medium ${i.producto?.esta_activo ? 'text-gray-600 dark:text-gray-400' : 'text-red-500'}`}>
                                                                 {i.producto ? i.producto.nombre : 'Material eliminado'}
                                                                 {i.rendimiento && (
