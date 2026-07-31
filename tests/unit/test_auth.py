@@ -124,7 +124,7 @@ class TestRefreshTokens:
 
     def test_verify_refresh_token_rechaza_access(self, mock_config):
         from src.services.auth import create_access_token, verify_refresh_token
-        token = create_access_token({"sub": "test@test.com"})
+        token = create_access_token({"sub": "test@test.com", "type": "access"})
         payload = verify_refresh_token(token)
         assert payload is None
 
@@ -136,7 +136,7 @@ class TestRefreshTokens:
 
     def test_verify_access_token_valido(self, mock_config):
         from src.services.auth import create_access_token, verify_access_token
-        token = create_access_token({"sub": "test@test.com"})
+        token = create_access_token({"sub": "test@test.com", "type": "access"})
         payload = verify_access_token(token)
         assert payload is not None
         assert payload["type"] == "access"

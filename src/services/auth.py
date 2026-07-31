@@ -34,7 +34,6 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     Incluye los datos del usuario (sub), type='access' y una fecha de expiración (exp).
     """
     to_encode = data.copy()
-    to_encode["type"] = "access"
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:

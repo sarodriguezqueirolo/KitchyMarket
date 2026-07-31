@@ -85,7 +85,7 @@ async def login(
 
     _login_blocker.reset(email)
 
-    access_token = create_access_token(data={"sub": user.email})
+    access_token = create_access_token(data={"sub": user.email, "type": "access"})
     refresh_token = create_refresh_token(data={"sub": user.email})
 
     logger.info("login_successful", email=user.email, rol=user.rol)
@@ -133,7 +133,7 @@ async def refresh_token(
             detail="Usuario no encontrado o inactivo",
         )
 
-    new_access = create_access_token(data={"sub": user.email})
+    new_access = create_access_token(data={"sub": user.email, "type": "access"})
     new_refresh = create_refresh_token(data={"sub": user.email})
 
     logger.info("token_refreshed", email=user.email)
@@ -323,7 +323,13 @@ async def google_login():
 
 
 @router.get("/google/callback")
-async def google_callback(code: str, db: SessionDep):
+async def google_callback(code: str, state: str, request: Request, db: SessionDep):
+    if not verify_oauth_state(state):
+        raise HTTPException(status_code=400, detail="State invalido o expirado")
+    cookie_state = request.cookies.get("oauth_state")
+    if not cookie_state or cookie_state != state:
+        raise HTTPException(status_code=400, detail="State no coincide")
+
     try:
         user_info = await verify_google_token(code)
     except Exception:
@@ -374,7 +380,7 @@ async def google_callback(code: str, db: SessionDep):
     await db.commit()
     await db.refresh(user)
 
-    access_token = create_access_token(data={"sub": user.email})
+    access_token = create_access_token(data={"sub": user.email, "type": "access"})
     refresh_token = create_refresh_token(data={"sub": user.email})
 
     logger.info("oauth_login_successful", email=user.email, provider=oauth_provider)
