@@ -42,7 +42,9 @@ Sistema de gestión de inventario especializado para restaurantes, bares y dark 
 - **Logging Estructurado** — Registro de excepciones no controladas con structlog y middleware de logging en FastAPI.
 - **Preparado para Producción (Deploy)** — Contenedores optimizados (`Dockerfile.prod` usando `debian-slim` y `nginx:alpine`), inyección de configuración mediante `DATABASE_URL` y `VITE_API_URL` en build-time, y `entrypoint.sh` automatizado.
 - **Consultas Optimizadas** — Uso exhaustivo de `selectinload` en las consultas SQLAlchemy (incluyendo relaciones profundas como `grupo`, `ingredientes` y `rendimiento`) para evitar problemas de lazy-loading y maximizar la concurrencia.
-- **Membresías y Pagos (Stripe + Transferencia)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual con expiración a 30 días y recordatorio por email. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), historial de pagos (`/pagos/historial`), panel admin de suscripciones (`/admin/suscripciones`), y páginas de retorno Stripe (éxito/cancelación).
+- **Membresías y Pagos (Stripe + Transferencia)** — Sistema completo de suscripciones SaaS con planes (Básico 9.99€, Profesional 19.99€, Enterprise 49.99€/mes). Integración con Stripe Checkout para pagos con tarjeta, webhooks para ciclo de vida de suscripciones (activas, morosas, canceladas), y soporte para transferencia bancaria manual con expiración a 30 días y recordatorio por email. Los planes se sincronizan automáticamente como Productos/Prices en Stripe. Frontend completo: pricing page con detección de plan actual (`/suscripciones`), badge de plan activo en Navbar, alerta de suscripción en Dashboard, página de transferencia bancaria (`/suscripcion/transferencia`), detalle de suscripción con upgrade/downgrade y cancelación (`/suscripcion/mi-plan`), historial de pagos (`/pagos/historial`), panel admin de suscripciones (`/admin/suscripciones`), y páginas de retorno Stripe (éxito/cancelación). **Panel admin de suscripciones:** cancelar suscripciones desde el panel de admin y ver pagos filtrados por manager.
+- **Panel admin de suscripciones** — Botones "Cancelar" y "Ver pagos" por manager desde `AdminSuscripciones.jsx`. Historial de pagos filtrable por `manager_id` desde la vista admin.
+- **Observabilidad** — Logging middleware (request_id, duración, JSON estructurado), health checks (liveness `/health` + readiness `/health/ready` con DB, Brevo, Stripe), log level configurable vía `LOG_LEVEL`, cobertura de tests 82%.
 - **Email de recibo automático al cobrar** — Cada pago (Stripe por tarjeta o transferencia confirmada) genera un email de recibo automático con el template React Email `PaymentReceiptEmail` (link a la factura Stripe o recibo manual). Reenvío manual desde el historial de pagos vía `POST /pagos/{id}/reenviar-factura`.
 - **Onboarding no-invasivo** — Tarjeta de bienvenida en el Dashboard con checklist de progreso real (productos, platos, órdenes), guía interactiva a demanda y manual de usuario completo en-app en `/manual` (9 secciones, espejado en `docs/MANUAL.md`).
 - **Autenticación con Google (OAuth2)** — Login y registro con cuenta de Google, auto-link por email existente. Usuarios OAuth sin contraseña. Protección anti-CSRF con estado JWT + cookie httponly.
@@ -262,7 +264,8 @@ inventario-restaurante/
 | POST | `/checkout/session` | manager+ | Crea sesión de Stripe Checkout para suscripción |
 | POST | `/webhooks/stripe` | (firma) | Webhooks de Stripe (checkout.completed, subscription.updated/deleted, invoice.*) |
 | POST | `/admin/suscripciones/{id}/confirmar-transferencia` | admin | Confirma pago por transferencia (nueva o reactivación). Setea `proximo_pago = hoy + 30d` |
-| GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos |
+| POST | `/admin/suscripciones/{id}/cancelar` | admin | Cancela cualquier suscripción (Stripe, transferencia o manual). Desactiva usuario y quita plan |
+| GET | `/pagos/historial` | admin/manager | Historial de pagos. Admin ve todos, manager ve los suyos. Soporta `?manager_id=` para filtrar |
 | GET | `/admin/suscripciones` | admin | Lista todas las suscripciones con usuario, plan, estado, método, fechas |
 | POST | `/pagos/{id}/reenviar-factura` | admin/manager | Reenvía el email de recibo de un pago. Admin: cualquiera; manager: solo los suyos (403 si ajeno) |
 
@@ -273,6 +276,13 @@ inventario-restaurante/
 | GET | `/onboarding/estado` | manager | Estado del onboarding con counts reales (productos activos, platos activos, órdenes). Devuelve `{"completo": bool, "pasos": {producto, plato, orden}}` |
 
 **Frontend:** tarjeta de bienvenida con checklist en el Dashboard (solo manager con onboarding incompleto), botones "Iniciar guía" (TutorialContext) y "Leer manual" (ruta `/manual` con 9 secciones, espejada en `docs/MANUAL.md`).
+
+### Health
+
+| Método | Endpoint | Descripción |
+|--------|---------|-------------|
+| GET | `/health` | Liveness check — responde `{"status": "ok"}` si el proceso está vivo |
+| GET | `/health/ready` | Readiness check — verifica conexión a PostgreSQL, Brevo API y Stripe config. Devuelve checks individuales |
 
 ---
 
