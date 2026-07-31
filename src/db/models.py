@@ -272,9 +272,14 @@ class Usuario(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
-    hashed_pwd: Mapped[str] = mapped_column(String(255), nullable=False)
+    hashed_pwd: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     rol: Mapped[str] = mapped_column(String(20), default="cajero", nullable=False)
     esta_activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    oauth_provider: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    oauth_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    nombre: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    avatar_url: Mapped[Optional[str]] = mapped_column(sa.Text(), nullable=True)
 
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
     manager_id: Mapped[Optional[int]] = mapped_column(ForeignKey(USUARIOS_ID_FK, ondelete=ONDELETE_SET_NULL), nullable=True)
@@ -305,6 +310,14 @@ class Usuario(Base):
     grupo: Mapped[Optional["StockGrupo"]] = relationship(
         "StockGrupo", foreign_keys="[Usuario.grupo_id]"
     )
+
+    __table_args__ = (
+        UniqueConstraint("oauth_provider", "oauth_id", name="uq_usuarios_oauth"),
+    )
+
+    @property
+    def es_oauth(self) -> bool:
+        return self.oauth_provider is not None
 
     def __repr__(self):
         return f"<Usuario(id={self.id}, email={self.email}, rol={self.rol})>"
