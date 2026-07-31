@@ -3,6 +3,8 @@ import {
     ArrowUpRight,
     BookOpen,
     ChevronRight,
+    Circle,
+    CircleCheck,
     DollarSign,
     Package,
     Sparkles,
@@ -210,16 +212,25 @@ const Dashboard = () => {
                                 Completa los pasos iniciales para empezar a gestionar tu negocio. Te llevará unos minutos.
                             </p>
                             <ul className="space-y-2 text-blue-50 font-bold text-sm">
-                                <li>
-                                    {onboarding.pasos.producto ? '✅' : '⬜'} Productos e inventario{' '}
+                                <li className="flex items-center gap-2">
+                                    {onboarding.pasos.producto
+                                        ? <CircleCheck size={18} strokeWidth={2.5} className="text-white shrink-0" />
+                                        : <Circle size={18} strokeWidth={2.5} className="text-white/40 shrink-0" />}
+                                    Productos e inventario{' '}
                                     <span className="opacity-60">(crea tu primer producto)</span>
                                 </li>
-                                <li>
-                                    {onboarding.pasos.plato ? '✅' : '⬜'} Platos y recetas{' '}
+                                <li className="flex items-center gap-2">
+                                    {onboarding.pasos.plato
+                                        ? <CircleCheck size={18} strokeWidth={2.5} className="text-white shrink-0" />
+                                        : <Circle size={18} strokeWidth={2.5} className="text-white/40 shrink-0" />}
+                                    Platos y recetas{' '}
                                     <span className="opacity-60">(arma tu primer plato con ingredientes)</span>
                                 </li>
-                                <li>
-                                    {onboarding.pasos.orden ? '✅' : '⬜'} Órdenes y ventas{' '}
+                                <li className="flex items-center gap-2">
+                                    {onboarding.pasos.orden
+                                        ? <CircleCheck size={18} strokeWidth={2.5} className="text-white shrink-0" />
+                                        : <Circle size={18} strokeWidth={2.5} className="text-white/40 shrink-0" />}
+                                    Órdenes y ventas{' '}
                                     <span className="opacity-60">(registra tu primera venta)</span>
                                 </li>
                             </ul>

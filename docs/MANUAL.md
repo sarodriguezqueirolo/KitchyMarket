@@ -70,12 +70,12 @@ Kitchy funciona por suscripción mensual con tres planes en euros: básico 9,99 
 - **Checkout Stripe** — paga con tarjeta y la suscripción se renueva automáticamente cada mes.
 - **Transferencia** — usa tu email como referencia del pago para que el equipo lo identifique. El admin confirma la transferencia y se activa por 30 días.
 - **Historial y facturas** — consulta tus pagos y reenvía la factura de cualquiera de ellos desde el historial.
-- **Vencimientos** — si el pago falla la suscripción pasa a *past_due* con 12 horas de gracia; si no se regulariza, el acceso se suspende. En transferencia vencida también se suspende hasta confirmar el pago.
+- **Vencimientos** — si el pago falla la suscripción queda en *estado pendiente* con 12 horas de gracia; si no se regulariza, el acceso se suspende. En transferencia vencida también se suspende hasta confirmar el pago.
 - **Cambiar plan y cancelar** — desde Mi Plan puedes subir o bajar de plan (se sincroniza con Stripe) o cancelar la suscripción.
 
 ## 9. Preguntas frecuentes
 
 - **¿Anular una venta devuelve el stock?** Sí. Al cancelar una orden, todos los ingredientes (brutos y trabajados) vuelven automáticamente al inventario.
-- **¿Qué pasa si no pago?** La suscripción pasa a *past_due*: tienes 12 horas de gracia para regularizar antes de perder el acceso. Con transferencia, el pago se confirma manualmente.
+- **¿Qué pasa si no pago?** La suscripción queda en *estado pendiente*: tienes 12 horas de gracia para regularizar antes de perder el acceso. Con transferencia, el pago se confirma manualmente.
 - **¿Cómo activo las alertas de WhatsApp?** En *Alertas*, activa el canal WhatsApp e introduce tu número en formato +34... y la API key de CallMeBot.
 - **¿No recibo alertas de stock?** Revisa que el canal esté activo, que el producto tenga un nivel de reposición definido, y que el filtro por grupo no lo esté excluyendo. La verificación corre cada 24 h.

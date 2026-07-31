@@ -247,8 +247,8 @@ const SECCIONES = [
                         factura de cualquiera de ellos desde el historial.
                     </li>
                     <li>
-                        <strong>Vencimientos</strong> — si el pago falla la suscripción pasa a{' '}
-                        <em>past_due</em> con 12 horas de gracia; si no se regulariza, el acceso
+                        <strong>Vencimientos</strong> — si el pago falla la suscripción queda en{' '}
+                        <em>estado pendiente</em> con 12 horas de gracia; si no se regulariza, el acceso
                         se suspende. En transferencia vencida también se suspende hasta
                         confirmar el pago.
                     </li>
@@ -273,8 +273,8 @@ const SECCIONES = [
                         automáticamente al inventario.
                     </li>
                     <li>
-                        <strong>¿Qué pasa si no pago?</strong> La suscripción pasa a{' '}
-                        <em>past_due</em>: tienes 12 horas de gracia para regularizar antes de
+                        <strong>¿Qué pasa si no pago?</strong> La suscripción queda en{' '}
+                        <em>estado pendiente</em>: tienes 12 horas de gracia para regularizar antes de
                         perder el acceso. Con transferencia, el pago se confirma manualmente.
                     </li>
                     <li>
