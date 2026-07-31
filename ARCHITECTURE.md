@@ -42,6 +42,116 @@ Se ha implementado un sistema de seguridad basado en tokens para proteger la int
 7.  **Inyección de Dependencias Moderna**:
     - El backend utiliza el patrón `Annotated` de Python/FastAPI para inyectar dependencias y tipos de forma segura y legible, facilitando el análisis estático y evitando advertencias del IDE.
 
+### Seguridad en Autenticación
+
+Se han implementado varias capas de seguridad alrededor del flujo de autenticación para proteger contra ataques de fuerza bruta y mejorar la experiencia de sesión del usuario:
+
+**Rate Limiting (Middleware en memoria):**
+
+El sistema aplica rate limiting tipo sliding window a los endpoints sensibles de autenticación:
+- Endpoints protegidos: `/auth/login`, `/auth/registro`, `/auth/recuperar-password`
+- Límite: 10 peticiones por ventana de 60 segundos por IP
+- Implementación: `RateLimiter` en `src/services/security.py`, dict en memoria con timestamps por IP
+- Middleware en `main.py` que rechaza con `429 Too Many Requests` y header `Retry-After`
+
+**Bloqueo de Login (`LoginBlocker`):**
+
+Protección contra ataques de fuerza bruta por email:
+- 5 intentos fallidos consecutivos → bloqueo de 15 minutos para ese email
+- Implementación: `LoginBlocker` en `src/services/security.py`, dict en memoria con contador + timestamp de bloqueo
+- El endpoint `POST /auth/login` verifica bloqueo antes de procesar credenciales (retorna `429`)
+- `record_failure()` incrementa el contador en fallo; `reset()` lo limpia en éxito
+
+**Refresh Tokens JWT:**
+
+Sistema de doble token para sesiones prolongadas con seguridad:
+- **Access token**: `type: "access"`, expira a los 15 minutos. Se usa para todas las peticiones a la API.
+- **Refresh token**: `type: "refresh"`, expira a los 7 días. Solo se usa en `POST /auth/refresh`.
+- Rotación en cada uso: cada refresh genera un nuevo par (access + refresh), invalidando el anterior
+- `verify_access_token` rechaza tokens que no tengan `type: "access"` (previene uso indebido de tokens de verificación/reset)
+
+**Interceptor Axios con Auto-Refresh (Frontend):**
+
+El frontend implementa renovación transparente de tokens:
+- El interceptor de Axios en `api.js` detecta respuestas `401 Unauthorized`
+- Antes de redirigir al login, intenta `POST /auth/refresh` con el refresh token almacenado
+- Si el refresh es exitoso, actualiza tokens en `AuthContext` y reintenta la petición original
+- Cola de promesas anti-concurrencia: si múltiples peticiones fallan simultáneamente, solo se ejecuta un refresh
+- Si el refresh falla (token expirado/inválido), se limpia la sesión y redirige al login
+
+### Google OAuth2
+
+El sistema soporta autenticación federada con Google OAuth2, permitiendo a los usuarios iniciar sesión o registrarse usando su cuenta de Google.
+
+**Flujo OAuth2:**
+
+```
+[Usuario] ──Clic "Iniciar sesión con Google"──> GET /auth/google/login
+                                                       │
+                                         generate_oauth_state() → JWT + cookie httponly
+                                         redirect → Google OAuth consent screen
+                                                       │
+                                         (Usuario autoriza en Google)
+                                                       │
+                                         Google redirect → GET /auth/google/callback?code=...&state=...
+                                                       │
+                                         verify_oauth_state(state) — anti-CSRF
+                                         verify_google_token(code) → httpx POST token endpoint + userinfo
+                                                       │
+                                         ┌─────────────┴─────────────┐
+                                         ▼                           ▼
+                                  ¿Email existe en BD?         ¿Email nuevo?
+                                         │                           │
+                                    Auto-link:                 Crear Usuario:
+                                    asocia oauth_provider      nombre, email, avatar_url
+                                    + oauth_id al usuario      oauth_provider, oauth_id
+                                    existente                  hashed_pwd = None
+                                         │                     esta_activo = True
+                                         └───────────┬───────────┘
+                                                     ▼
+                                         Genera access_token + refresh_token
+                                         Redirect a /auth/callback?token=...
+```
+
+**Endpoints:**
+
+| Método | Endpoint | Descripción |
+|--------|---------|-------------|
+| GET | `/auth/google/login` | Genera state anti-CSRF, setea cookie, redirige a Google OAuth |
+| GET | `/auth/google/callback` | Recibe code + state de Google, verifica CSRF, canjea code por tokens, crea/víncula usuario |
+
+**Modelo de Usuario extendido:**
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `oauth_provider` | `str(20)`, nullable | Proveedor OAuth (ej. `"google"`) |
+| `oauth_id` | `str(255)`, nullable | ID del usuario en el proveedor (Google `sub`) |
+| `nombre` | `str(255)`, nullable | Nombre completo obtenido de Google |
+| `avatar_url` | `str(500)`, nullable | URL de la foto de perfil de Google |
+| `hashed_pwd` | `str`, **nullable** | Ahora nullable — usuarios OAuth no tienen contraseña |
+
+**Índice parcial único:** `WHERE oauth_provider IS NOT NULL AND oauth_id IS NOT NULL` para garantizar unicidad sin bloquear múltiples NULLs (compatible con SQLite y PostgreSQL).
+
+**Usuarios OAuth vs. usuarios con contraseña:**
+- Usuarios OAuth puros (`hashed_pwd = NULL`): solo pueden iniciar sesión con Google. `POST /auth/login` los rechaza con mensaje claro.
+- Usuarios con contraseña + OAuth vinculado (auto-link): pueden usar ambos métodos.
+- `POST /auth/recuperar-password` no envía email si el usuario es OAuth puro (respuesta 200 genérica para no revelar existencia).
+
+**State Anti-CSRF:**
+
+Para prevenir ataques CSRF en el flujo OAuth:
+- `GET /auth/google/login` genera un JWT con `type: "oauth_state"` (expira 5 min)
+- Se envía como parámetro `state` en la URL de Google y como cookie `httponly` (`oauth_state`)
+- `GET /auth/google/callback` verifica que el `state` del query param sea un JWT válido y coincida con la cookie
+- Si la verificación falla, retorna `400 Bad Request`
+
+**Frontend:**
+
+| Componente | Ruta | Descripción |
+|------------|------|-------------|
+| `Login.jsx` | `/login` | Botón "Iniciar sesión con Google" con icono SVG oficial de Google |
+| `OAuthCallback.jsx` | `/auth/callback` | Lee tokens del query param, llama a `AuthContext.login()`, redirige al dashboard |
+
 ---
 
 ## Control de Acceso Basado en Roles (RBAC)
