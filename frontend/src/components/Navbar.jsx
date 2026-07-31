@@ -60,12 +60,12 @@ function Navbar() {
                         <div className="relative h-10 w-14 flex items-center justify-center overflow-hidden">
                             <img
                                 src={logoLight}
-                                alt="Logo"
+                                alt="Kitchy — Gestión de Restaurante"
                                 className="h-full w-full object-contain block dark:hidden transition-transform hover:scale-110"
                             />
                             <img
                                 src={logoDark}
-                                alt="Logo"
+                                alt="Kitchy — Gestión de Restaurante"
                                 className="h-full w-full object-contain hidden dark:block transition-transform hover:scale-110"
                             />
                         </div>

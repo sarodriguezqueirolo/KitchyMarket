@@ -38,7 +38,7 @@ const AlertModal = ({ isOpen, onClose, title, message, onConfirm, confirmText = 
                                         ease: "easeInOut"
                                     }}
                                     src={logoMolesto}
-                                    alt="Alert Logo"
+                                    alt="Kitchy"
                                     className="w-40 h-40 object-contain"
                                 />
                             </div>

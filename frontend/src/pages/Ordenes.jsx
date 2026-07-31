@@ -384,7 +384,7 @@ function Ordenes() {
                                     </td>
                                     <td className="px-8 py-6">
                                         <div className="flex flex-wrap gap-2">
-                                            {orden.items?.map((item, i) => (
+                                            {orden.items?.map((item) => (
                                                 <span key={item.id} className="inline-flex items-center px-3 py-1 rounded-xl text-[11px] font-black bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/30">
                                                     {item.cantidad}x {item.plato?.nombre}
                                                 </span>
