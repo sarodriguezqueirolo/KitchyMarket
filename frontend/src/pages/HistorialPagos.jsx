@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { pagosService } from '../services/api'
 
 function HistorialPagos() {
     const { user } = useAuth()
+    const [searchParams] = useSearchParams()
+    const managerId = searchParams.get('manager_id')
     const [pagos, setPagos] = useState([])
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
@@ -23,7 +26,7 @@ function HistorialPagos() {
 
     const cargarPagos = () => {
         setRefreshing(true)
-        pagosService.historial()
+        pagosService.historial(managerId ? Number(managerId) : undefined)
             .then(r => setPagos(r.data || []))
             .catch(e => setError(e.response?.data?.detail || 'Error al cargar el historial'))
             .finally(() => {

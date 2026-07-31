@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { pagosService } from '../services/api'
 
 function estadoBadge(estado) {
@@ -29,6 +30,8 @@ function AdminSuscripciones() {
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [error, setError] = useState(null)
+    const [cancelling, setCancelling] = useState(null)
+    const navigate = useNavigate()
 
     const cargar = () => {
         setRefreshing(true)
@@ -42,6 +45,19 @@ function AdminSuscripciones() {
     }
 
     useEffect(() => { cargar() }, [])
+
+    const handleCancelar = async (s) => {
+        if (!confirm(`¿Cancelar la suscripción de ${s.usuario_email}? El usuario perderá el acceso.`)) return
+        setCancelling(s.id)
+        try {
+            await pagosService.cancelarSuscripcionAdmin(s.id)
+            cargar()
+        } catch (e) {
+            alert(e.response?.data?.detail || 'Error al cancelar')
+        } finally {
+            setCancelling(null)
+        }
+    }
 
     if (loading) return (
         <div className="flex items-center justify-center min-h-[60vh]">
@@ -94,6 +110,7 @@ function AdminSuscripciones() {
                                         <th className="text-left px-6 py-4 text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Método</th>
                                         <th className="text-left px-6 py-4 text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Inicio</th>
                                         <th className="text-left px-6 py-4 text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Próximo pago</th>
+                                        <th className="text-right px-6 py-4 text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -124,6 +141,25 @@ function AdminSuscripciones() {
                                                 {s.proximo_pago
                                                     ? new Date(s.proximo_pago).toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' })
                                                     : '—'}
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <button
+                                                        onClick={() => navigate(`/pagos/historial?manager_id=${s.usuario_id}`)}
+                                                        className="text-xs font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline"
+                                                    >
+                                                        Ver pagos
+                                                    </button>
+                                                    {s.estado !== 'cancelled' && (
+                                                        <button
+                                                            onClick={() => handleCancelar(s)}
+                                                            disabled={cancelling === s.id}
+                                                            className="text-xs font-bold text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
+                                                        >
+                                                            {cancelling === s.id ? 'Cancelando...' : 'Cancelar'}
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

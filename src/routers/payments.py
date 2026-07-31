@@ -131,6 +131,52 @@ async def cancelar_mi_suscripcion(
     return {"detail": "Suscripción cancelada correctamente"}
 
 
+@router.post("/admin/suscripciones/{suscripcion_id}/cancelar")
+async def cancelar_suscripcion_admin(
+    suscripcion_id: int,
+    db: SessionDep,
+    current_user: AdminDep,
+) -> dict:
+    """Admin cancela cualquier suscripción (Stripe, transferencia o manual)."""
+    result = await db.execute(
+        select(Suscripcion)
+        .options(selectinload(Suscripcion.usuario))
+        .where(Suscripcion.id == suscripcion_id)
+    )
+    suscripcion = result.scalar_one_or_none()
+    if not suscripcion:
+        raise HTTPException(status_code=404, detail="Suscripción no encontrada")
+
+    if suscripcion.estado == "cancelled":
+        raise HTTPException(status_code=400, detail="La suscripción ya está cancelada")
+
+    # Cancelar en Stripe si aplica
+    if suscripcion.metodo == "stripe" and suscripcion.gateway_suscripcion_id:
+        ok = await cancel_subscription(suscripcion.gateway_suscripcion_id)
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Error al cancelar la suscripción en Stripe",
+            )
+
+    suscripcion.estado = "cancelled"
+    suscripcion.fecha_fin = datetime.now(timezone.utc).replace(tzinfo=None)
+    await db.commit()
+
+    # Desactivar usuario y quitar plan
+    if suscripcion.usuario:
+        suscripcion.usuario.esta_activo = False
+        suscripcion.usuario.plan_id = None
+        await db.commit()
+
+    logger.info(
+        "suscripcion_cancelada_por_admin",
+        suscripcion_id=suscripcion_id,
+        admin_id=current_user.id,
+    )
+    return {"detail": "Suscripción cancelada correctamente"}
+
+
 @router.post("/suscripcion/cambiar-plan")
 async def cambiar_plan(
     plan_id: int,
@@ -539,10 +585,13 @@ async def _handle_invoice_payment_failed(event: dict, db) -> None:
 async def historial_pagos(
     db: SessionDep,
     current_user: Annotated[Usuario, Depends(require_rol("admin", "manager"))],
+    manager_id: int | None = None,
 ):
     query = select(Pago).options(selectinload(Pago.usuario)).order_by(Pago.creado_en.desc())
     if current_user.rol == "manager":
         query = query.where(Pago.usuario_id == current_user.id)
+    elif current_user.rol == "admin" and manager_id is not None:
+        query = query.where(Pago.usuario_id == manager_id)
     result = await db.execute(query)
     return result.scalars().all()
 

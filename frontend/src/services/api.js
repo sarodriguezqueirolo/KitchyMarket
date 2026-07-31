@@ -260,9 +260,10 @@ export const pagosService = {
     miSuscripcion: () => api.get('/suscripcion/mi-suscripcion'),
     cancelar: () => api.post('/suscripcion/cancelar'),
     cambiarPlan: (planId) => api.post(`/suscripcion/cambiar-plan?plan_id=${planId}`),
-    historial: () => api.get('/pagos/historial'),
+    historial: (managerId) => api.get('/pagos/historial', { params: managerId ? { manager_id: managerId } : {} }),
     reenviarFactura: (id) => api.post(`/pagos/${id}/reenviar-factura`),
     listarSuscripciones: () => api.get('/admin/suscripciones'),
+    cancelarSuscripcionAdmin: (id) => api.post(`/admin/suscripciones/${id}/cancelar`),
 }
 
 export const onboardingService = {
