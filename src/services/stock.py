@@ -3,7 +3,7 @@ Servicio centralizado para gestionar movimientos de inventario.
 Maneja actualizaciones de stock y verificación de alertas.
 """
 from datetime import datetime, timedelta
-from sqlalchemy import update, func
+from sqlalchemy import update, func, cast, Numeric
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.models import Producto, RendimientoAlimento
 from src.utils.conversiones import normalizar_cantidad, precision_unidad
@@ -151,45 +151,55 @@ class StockService:
         db: AsyncSession, producto: Producto, cantidad: Decimal
     ) -> bool:
         """Descuenta stock atómicamente: UPDATE ... SET cantidad = cantidad - :d
-        WHERE id = :id AND cantidad >= :d. Retorna True si descontó, False si insuficiente."""
+        WHERE id = :id AND cantidad >= :d. Retorna True si descontó, False si insuficiente.
+
+        El cast a NUMERIC es obligatorio: PostgreSQL solo define round(numeric, integer),
+        y la columna es Float (double precision). SQLite lo tolera por tipado dinámico."""
         precision = precision_unidad(producto.unidad)
         res = await db.execute(
             update(Producto)
             .where(Producto.id == producto.id, Producto.cantidad >= float(cantidad))
-            .values(cantidad=func.round(Producto.cantidad - float(cantidad), precision))
+            .values(cantidad=func.round(cast(Producto.cantidad - float(cantidad), Numeric), precision))
         )
-        if res.rowcount == 0:
-            return False
-        await db.refresh(producto)          # el identity map quedó stale tras el UPDATE Core
-        await StockService.verificar_alerta_stock(db, producto)  # preserva efecto secundario
-        return True
+        if res.rowcount == 1:
+            await db.refresh(producto)          # el identity map quedó stale tras el UPDATE Core
+            await StockService.verificar_alerta_stock(db, producto)  # preserva efecto secundario
+        return res.rowcount == 1
 
     @staticmethod
     async def descontar_stock_trabajado_atomico(
         db: AsyncSession, rendimiento: RendimientoAlimento, cantidad: Decimal
     ) -> bool:
         """Ídem para stock_trabajado. Sin verificación de alerta: verificar_alerta_stock_trabajado
-        solo loguea (sin efectos de escritura)."""
+        solo loguea (sin efectos de escritura). Retorna True si descontó, False si insuficiente.
+
+        El cast a NUMERIC es obligatorio: PostgreSQL solo define round(numeric, integer),
+        y la columna es Float (double precision). SQLite lo tolera por tipado dinámico."""
         unidad = rendimiento.producto.unidad if rendimiento.producto else ""
         precision = precision_unidad(unidad)
         res = await db.execute(
             update(RendimientoAlimento)
             .where(RendimientoAlimento.id == rendimiento.id,
                    RendimientoAlimento.stock_trabajado >= float(cantidad))
-            .values(stock_trabajado=func.round(RendimientoAlimento.stock_trabajado - float(cantidad), precision))
+            .values(stock_trabajado=func.round(cast(RendimientoAlimento.stock_trabajado - float(cantidad), Numeric), precision))
         )
+        if res.rowcount == 1:
+            await db.refresh(rendimiento)   # el identity map quedó stale tras el UPDATE Core
         return res.rowcount == 1
 
     @staticmethod
     async def incrementar_stock_atomico(
         db: AsyncSession, producto: Producto, cantidad: Decimal
     ) -> None:
-        """Suma stock atómicamente (devolución por cancelación)."""
+        """Suma stock atómicamente (devolución por cancelación).
+
+        El cast a NUMERIC es obligatorio: PostgreSQL solo define round(numeric, integer),
+        y la columna es Float (double precision). SQLite lo tolera por tipado dinámico."""
         precision = precision_unidad(producto.unidad)
         await db.execute(
             update(Producto)
             .where(Producto.id == producto.id)
-            .values(cantidad=func.round(Producto.cantidad + float(cantidad), precision))
+            .values(cantidad=func.round(cast(Producto.cantidad + float(cantidad), Numeric), precision))
         )
         await db.refresh(producto)
         await StockService.verificar_alerta_stock(db, producto)
@@ -198,13 +208,18 @@ class StockService:
     async def incrementar_stock_trabajado_atomico(
         db: AsyncSession, rendimiento: RendimientoAlimento, cantidad: Decimal
     ) -> None:
+        """Suma stock_trabajado atómicamente (devolución por cancelación).
+
+        El cast a NUMERIC es obligatorio: PostgreSQL solo define round(numeric, integer),
+        y la columna es Float (double precision). SQLite lo tolera por tipado dinámico."""
         unidad = rendimiento.producto.unidad if rendimiento.producto else ""
         precision = precision_unidad(unidad)
         await db.execute(
             update(RendimientoAlimento)
             .where(RendimientoAlimento.id == rendimiento.id)
-            .values(stock_trabajado=func.round(RendimientoAlimento.stock_trabajado + float(cantidad), precision))
+            .values(stock_trabajado=func.round(cast(RendimientoAlimento.stock_trabajado + float(cantidad), Numeric), precision))
         )
+        await db.refresh(rendimiento)   # el identity map quedó stale tras el UPDATE Core
 
     @staticmethod
     async def verificar_alerta_stock_trabajado(

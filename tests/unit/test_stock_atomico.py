@@ -1,6 +1,8 @@
 import pytest
 from decimal import Decimal
+from types import SimpleNamespace
 from sqlalchemy import select
+from sqlalchemy.dialects import postgresql
 
 from src.db.models import Producto, RendimientoAlimento
 from src.services.stock import StockService
@@ -44,6 +46,61 @@ async def _releer_stock_trabajado(db, rendimiento_id):
         select(RendimientoAlimento.stock_trabajado).where(RendimientoAlimento.id == rendimiento_id)
     )
     return res.scalar_one()
+
+
+class TestCompilacionPostgreSQL:
+    """Regresión: el SQL atómico debe castear a NUMERIC antes de round().
+
+    PostgreSQL solo define round(numeric, integer); las columnas son Float
+    (double precision). SQLite lo tolera por tipado dinámico, así que este
+    defecto solo se detecta compilando con el dialecto PG."""
+
+    class _FakeResult:
+        rowcount = 1
+
+    class _FakeSession:
+        def __init__(self):
+            self.sql = []
+
+        async def execute(self, stmt):
+            self.sql.append(str(stmt.compile(dialect=postgresql.dialect())))
+            return TestCompilacionPostgreSQL._FakeResult()
+
+        async def refresh(self, obj):
+            pass
+
+    @staticmethod
+    def _fake_producto(**kwargs):
+        base = dict(
+            id=1, nombre="Tomate", cantidad=10.0, unidad="kg",
+            reposicion=1.0, esta_activo=False, ultima_alerta=None,
+        )
+        base.update(kwargs)
+        return SimpleNamespace(**base)
+
+    @staticmethod
+    def _fake_rendimiento(**kwargs):
+        base = dict(
+            id=1,
+            producto=SimpleNamespace(unidad="kg"),
+            stock_trabajado=10.0,
+        )
+        base.update(kwargs)
+        return SimpleNamespace(**base)
+
+    async def test_los_4_metodos_castean_a_numeric_en_pg(self):
+        session = self._FakeSession()
+
+        await StockService.descontar_stock_atomico(session, self._fake_producto(), Decimal("3"))
+        await StockService.descontar_stock_trabajado_atomico(session, self._fake_rendimiento(), Decimal("3"))
+        await StockService.incrementar_stock_atomico(session, self._fake_producto(), Decimal("3"))
+        await StockService.incrementar_stock_trabajado_atomico(session, self._fake_rendimiento(), Decimal("3"))
+
+        assert len(session.sql) == 4
+        for sql in session.sql:
+            assert "round(" in sql
+            assert "CAST(" in sql
+            assert "AS NUMERIC" in sql
 
 
 class TestDescontarStockAtomico:
