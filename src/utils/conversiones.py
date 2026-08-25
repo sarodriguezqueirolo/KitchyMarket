@@ -29,6 +29,12 @@ _PRECISION_UNITARIA = {
 }
 
 
+def precision_unidad(unidad: str) -> int:
+    """Devuelve la precisión decimal de una unidad (para ROUND() en SQL atómico)."""
+    u = unidad.strip().lower()
+    return _PRECISION_UNITARIA.get(u, 2)
+
+
 def normalizar_cantidad(cantidad: Union[float, Decimal, str], unidad: str) -> Decimal:
     """
     Redondea una cantidad según las reglas de negocio de su unidad.
