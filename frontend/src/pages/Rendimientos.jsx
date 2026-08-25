@@ -493,7 +493,7 @@ const Rendimientos = () => {
                                 <div className="bg-orange-50 dark:bg-orange-900/20 p-6 rounded-3xl border border-orange-200 dark:border-orange-800/30 mb-6">
                                     <div className="flex items-center gap-2 text-orange-800 dark:text-orange-300 mb-4">
                                         <AlertTriangle size={20} className="text-orange-600 dark:text-orange-400" />
-                                        <h4 className="font-black">Debes actualizar estas recetas primero</h4>
+                                        <h4 className="font-black">No se puede eliminar este rendimiento sin antes eliminar el ingrediente de la receta</h4>
                                     </div>
                                     <ul className="space-y-2 mb-4">
                                         {impactoEliminacion.platos_afectados.map(plato => (
@@ -508,7 +508,7 @@ const Rendimientos = () => {
                                         ))}
                                     </ul>
                                     <p className="text-xs font-bold text-orange-700 dark:text-orange-400 uppercase tracking-tighter">
-                                        Edita cada receta y elimina o reemplaza el ingrediente que usa este rendimiento. Luego vuelve aquí para eliminarlo.
+                                        El rendimiento debe salir de la receta para poder eliminarlo. Edita cada receta y elimina o reemplaza el ingrediente que usa este rendimiento. Luego vuelve aquí para eliminarlo.
                                     </p>
                                 </div>
 
