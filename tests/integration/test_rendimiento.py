@@ -1,6 +1,6 @@
 import pytest
 from sqlalchemy import select
-from src.db.models import Usuario, RendimientoAlimento, Producto
+from src.db.models import Usuario, RendimientoAlimento, Producto, Plato, PlatoIngrediente
 from src.services.auth import hash_password
 
 
@@ -474,3 +474,99 @@ async def test_procesar_doble_no_negativo(client, db_session):
 
     await db_session.refresh(producto)
     assert producto.cantidad == pytest.approx(2.0)
+
+
+async def _crear_manager_y_rendimiento(client, db_session, email: str, producto_nombre: str):
+    """Helper: crea un manager, un producto y un rendimiento; devuelve (token, rendimiento_id)."""
+    manager = Usuario(
+        email=email,
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager)
+    await db_session.commit()
+    await db_session.refresh(manager)
+
+    producto = Producto(
+        nombre=producto_nombre,
+        cantidad=100.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, email, "1234")
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_test",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    return token, res.json()["id"], manager.id, producto.id
+
+
+async def _crear_plato_con_rendimiento(db_session, manager_id, producto_id, rendimiento_id, nombre: str, activo: bool):
+    """Helper: crea un plato (activo o inactivo) cuyo ingrediente usa el rendimiento."""
+    plato = Plato(
+        nombre=nombre,
+        precio_venta=10.0,
+        esta_activo=activo,
+        created_by_id=manager_id
+    )
+    db_session.add(plato)
+    await db_session.commit()
+    await db_session.refresh(plato)
+
+    db_session.add(PlatoIngrediente(
+        plato_id=plato.id,
+        producto_id=producto_id,
+        rendimiento_id=rendimiento_id,
+        cantidad=1.0
+    ))
+    await db_session.commit()
+    return plato
+
+
+async def test_impacto_detecta_platos_activos(client, db_session):
+    """El endpoint de impacto detecta un plato activo que usa el rendimiento."""
+    token, rendimiento_id, manager_id, producto_id = await _crear_manager_y_rendimiento(
+        client, db_session, "impacto_activo@test.com", "producto_impacto_activo"
+    )
+    await _crear_plato_con_rendimiento(
+        db_session, manager_id, producto_id, rendimiento_id, "Plato activo", activo=True
+    )
+
+    response = await client.get(
+        f"/rendimientos/{rendimiento_id}/impacto",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["tiene_impacto"] is True
+    nombres = [p["nombre"] for p in data["platos_afectados"]]
+    assert "Plato activo" in nombres
+
+
+async def test_impacto_detecta_platos_inactivos(client, db_session):
+    """Un rendimiento usado por un plato INACTIVO no se puede eliminar: el impacto debe detectarlo."""
+    token, rendimiento_id, manager_id, producto_id = await _crear_manager_y_rendimiento(
+        client, db_session, "impacto_inactivo@test.com", "producto_impacto_inactivo"
+    )
+    await _crear_plato_con_rendimiento(
+        db_session, manager_id, producto_id, rendimiento_id, "Plato inactivo", activo=False
+    )
+
+    response = await client.get(
+        f"/rendimientos/{rendimiento_id}/impacto",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["tiene_impacto"] is True
+    nombres = [p["nombre"] for p in data["platos_afectados"]]
+    assert "Plato inactivo" in nombres
