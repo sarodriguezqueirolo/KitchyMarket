@@ -36,6 +36,7 @@ from src.routers import (
 )
 from src.utils.logging import setup_logging
 from src.services.scheduler import start_scheduler, stop_scheduler
+from src.services.security import _rate_limiter, get_client_ip
 
 setup_logging()
 logger = structlog.get_logger()
@@ -69,7 +70,7 @@ app = FastAPI(
 @app.middleware("http")
 async def observability_middleware(request: Request, call_next):
     request_id = str(uuid.uuid4())[:8]
-    client_ip = request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     structlog.contextvars.bind_contextvars(request_id=request_id, client_ip=client_ip)
 
     start_time = time.monotonic()
@@ -103,7 +104,6 @@ async def observability_middleware(request: Request, call_next):
 
 
 # ─── Rate Limiting Middleware ────────────────────────────────────────────────
-from src.services.security import _rate_limiter, get_client_ip
 
 _rate_limited_paths = {"/auth/login", "/auth/registro", "/auth/recuperar-password"}
 

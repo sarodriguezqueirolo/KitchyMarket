@@ -48,7 +48,7 @@ async def listar_platos(
     if grupo_id is not None:
         query = query.where(Plato.grupo_id == grupo_id)
     elif user.rol == "admin" and manager_id is not None:
-        query = query.where(Plato.created_by_id == manager_id)
+        query = query.where(or_(Plato.created_by_id == manager_id, Plato.created_by_id == None))
 
     resultado = await db.execute(query)
     return resultado.scalars().all()

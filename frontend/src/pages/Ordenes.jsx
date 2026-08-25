@@ -85,6 +85,7 @@ function Ordenes() {
         setShowForm,
         error,
         setError,
+        errors,
         agregarFila,
         eliminarFila,
         actualizarItem,
@@ -135,7 +136,7 @@ function Ordenes() {
                     <p className="text-gray-500 dark:text-gray-400 mt-1 font-medium">Registra y monitorea el historial de órdenes</p>
                 </div>
 
-                <button
+                <button type="button"
                     id="btn-nueva-orden"
                     onClick={() => {
                         if (showForm) resetForm()
@@ -172,44 +173,44 @@ function Ordenes() {
                             {fields.map((field, index) => {
                                 const item = watchedItems?.[index] || field;
                                 return (
-                                <div key={field.id} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
-                                    <div className="flex-1 w-full space-y-2">
-                                        <label htmlFor={`plato-${index}`} className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
-                                        <PremiumSelect
-                                            id={`plato-${index}`}
-                                            value={item.plato_id}
-                                            onChange={(val) => actualizarItem(index, 'plato_id', val)}
-                                            options={platos.filter(p => p.esta_activo).map(p => ({ value: p.id, label: p.nombre }))}
-                                            placeholder="Seleccionar plato..."
-                                        />
-                                        <FieldError message={errors.items?.[index]?.plato_id?.message} />
-                                    </div>
-                                    <div className="w-full md:w-32 space-y-2">
-                                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 text-center block">Cantidad</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const p = platos.find(x => x.id === Number.parseInt(item.plato_id))
-                                                abrirNumpad(index, p ? p.nombre : 'Plato', item.cantidad)
-                                            }}
-                                            className="w-full px-4 py-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 font-black text-gray-700 dark:text-gray-300 hover:border-indigo-500 transition-all"
-                                        >
-                                            {item.cantidad}
-                                        </button>
-                                        <FieldError message={errors.items?.[index]?.cantidad?.message} />
-                                    </div>
-                                    {fields.length > 1 && (
-                                        <div className="pt-6">
+                                    <div key={field.id} className="flex flex-col md:flex-row gap-6 items-center bg-gray-50 dark:bg-gray-700/30 p-6 rounded-2xl border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800 transition-all group">
+                                        <div className="flex-1 w-full space-y-2">
+                                            <label htmlFor={`plato-${index}`} className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Plato / Producto</label>
+                                            <PremiumSelect
+                                                id={`plato-${index}`}
+                                                value={item.plato_id}
+                                                onChange={(val) => actualizarItem(index, 'plato_id', val)}
+                                                options={platos.filter(p => p.esta_activo).map(p => ({ value: p.id, label: p.nombre }))}
+                                                placeholder="Seleccionar plato..."
+                                            />
+                                            <FieldError message={errors.items?.[index]?.plato_id?.message} />
+                                        </div>
+                                        <div className="w-full md:w-32 space-y-2">
+                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 text-center block">Cantidad</span>
                                             <button
                                                 type="button"
-                                                onClick={() => eliminarFila(index)}
-                                                className="p-3 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-xl transition-all"
+                                                onClick={() => {
+                                                    const p = platos.find(x => x.id === Number.parseInt(item.plato_id))
+                                                    abrirNumpad(index, p ? p.nombre : 'Plato', item.cantidad)
+                                                }}
+                                                className="w-full px-4 py-3 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 font-black text-gray-700 dark:text-gray-300 hover:border-indigo-500 transition-all"
                                             >
-                                                <Trash2 size={20} />
+                                                {item.cantidad}
                                             </button>
+                                            <FieldError message={errors.items?.[index]?.cantidad?.message} />
                                         </div>
-                                    )}
-                                </div>
+                                        {fields.length > 1 && (
+                                            <div className="pt-6">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => eliminarFila(index)}
+                                                    className="p-3 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-xl transition-all"
+                                                >
+                                                    <Trash2 size={20} />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 );
                             })}
                         </div>
@@ -324,7 +325,7 @@ function Ordenes() {
                 </div>
 
                 <div className="flex items-center gap-3 md:ml-auto pr-2">
-                    <button
+                    <button type="button"
                         onClick={handleExportarExcel}
                         disabled={ordenes.length === 0}
                         className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-30 shadow-sm"
@@ -333,7 +334,7 @@ function Ordenes() {
                         Excel
                     </button>
 
-                    <button
+                    <button type="button"
                         onClick={cargarDatos}
                         className="p-2.5 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl hover:bg-indigo-600 hover:text-white transition-all"
                         title="Refrescar datos"
@@ -404,7 +405,7 @@ function Ordenes() {
                                     <td className="px-8 py-6 text-right">
                                         <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                             {orden.status === 'pending' && (
-                                                <button
+                                                <button type="button"
                                                     onClick={() => setOrdenAPagar(orden)}
                                                     className="flex items-center gap-1.5 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-black hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
                                                 >
@@ -413,7 +414,7 @@ function Ordenes() {
                                                 </button>
                                             )}
                                             {orden.status !== 'cancelled' && (
-                                                <button
+                                                <button type="button"
                                                     onClick={() => setOrdenAAnular(orden)}
                                                     className="flex items-center gap-1.5 px-4 py-2 bg-red-50 text-red-600 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-all shadow-sm"
                                                 >

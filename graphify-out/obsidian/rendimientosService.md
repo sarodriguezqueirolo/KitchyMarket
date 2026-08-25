@@ -1,0 +1,19 @@
+---
+source_file: "frontend/src/services/api.js"
+type: "code"
+community: "Auth Context & Routing"
+location: "L252"
+tags:
+  - graphify/code
+  - graphify/EXTRACTED
+  - community/Auth_Context__Routing
+---
+
+# rendimientosService
+
+## Connections
+- [[Rendimientos.jsx]] - `imports` [EXTRACTED]
+- [[api.js]] - `contains` [EXTRACTED]
+- [[usePlatos.js]] - `imports` [EXTRACTED]
+
+#graphify/code #graphify/EXTRACTED #community/Auth_Context__Routing

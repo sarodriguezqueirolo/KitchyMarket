@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import PropTypes from 'prop-types';
 
 const containerVariants = {
@@ -22,26 +22,22 @@ const itemVariants = {
 
 export const AnimatedList = ({ children, className = "", keyProp, ...props }) => {
     return (
-        <AnimatePresence mode="popLayout">
-            <motion.div
-                layout
-                key={keyProp}
-                variants={containerVariants}
-                initial="hidden"
-                animate="show"
-                className={className}
-                {...props}
-            >
-                {children}
-            </motion.div>
-        </AnimatePresence>
+        <motion.div
+            key={keyProp}
+            variants={containerVariants}
+            initial="hidden"
+            animate="show"
+            className={className}
+            {...props}
+        >
+            {children}
+        </motion.div>
     );
 };
 
 export const AnimatedCard = ({ children, className = "", ...props }) => {
     return (
         <motion.div
-            layout
             variants={itemVariants}
             className={className}
             {...props}
@@ -80,27 +76,9 @@ export const AnimatedTableRow = ({ children, className = "", ...props }) => {
     );
 };
 
-const hoverGrowVariants = {
-    idle: { scale: 1 },
-    hover: { scale: 1.2, transition: { duration: 0.25, delay: 0.25, ease: "easeInOut" } }
-};
-
 const hoverRowVariants = {
     idle: { scale: 1 },
     hover: { scale: 1 }
-};
-
-export const AnimatedHoverWrapper = ({ children, className = "" }) => {
-    return (
-        <motion.div
-            variants={hoverGrowVariants}
-            initial="idle"
-            whileHover="hover"
-            className={className}
-        >
-            {children}
-        </motion.div>
-    );
 };
 
 export const AnimatedHoverRow = ({ children, className = "", ...props }) => {
@@ -134,11 +112,6 @@ AnimatedTableBody.propTypes = {
 };
 
 AnimatedTableRow.propTypes = {
-    children: PropTypes.node,
-    className: PropTypes.string
-};
-
-AnimatedHoverWrapper.propTypes = {
     children: PropTypes.node,
     className: PropTypes.string
 };

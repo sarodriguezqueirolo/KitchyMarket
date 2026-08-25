@@ -80,32 +80,6 @@ async def get_current_user(
         
     return user
 
-class RoleChecker:
-    """
-    Dependencia para verificar si el usuario actual tiene uno de los roles permitidos.
-    
-    Uso: 
-        @router.get("/admin-only")
-        async def endpoint(user: Usuario = Depends(RoleChecker(["admin"]))):
-            ...
-    """
-    def __init__(self, allowed_roles: list[str]):
-        # Almacena la lista de roles que tienen permiso para acceder
-        self.allowed_roles = allowed_roles
-
-    def __call__(self, user: Usuario = Depends(get_current_user)):
-        """
-        Método que FastAPI ejecuta al usar la clase como dependencia.
-        Verifica si el rol del usuario inyectado está en la lista de permitidos.
-        """
-        if user.rol not in self.allowed_roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene permisos suficientes para realizar esta acción"
-            )
-        return user
-
-
 def require_rol(*roles: str):
     """
     Dependency para verificar que el usuario tenga uno de los roles especificados.

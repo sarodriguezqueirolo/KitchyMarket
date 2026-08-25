@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { adminService, platosService, productosService, rendimientosService, stockGruposService } from '../services/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { platosService, productosService, rendimientosService, stockGruposService } from '../services/api';
+import useManagers from './useManagers';
 
 const usePlatos = () => {
-    const { user } = useAuth();
     const [platos, setPlatos] = useState([]);
     const [productos, setProductos] = useState([]);
     const [rendimientos, setRendimientos] = useState([]);
@@ -11,34 +10,21 @@ const usePlatos = () => {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
-    const [managers, setManagers] = useState([]);
-    const [selectedManager, setSelectedManager] = useState('');
+    const { managers, selectedManager, setSelectedManager, loadingManagers } = useManagers();
     const [selectedGrupo, setSelectedGrupo] = useState('');
-    const [loadingManagers, setLoadingManagers] = useState(false);
     const [error, setError] = useState(null);
 
-    const cargarManagers = useCallback(async () => {
-        if (user?.rol === 'admin') {
-            setLoadingManagers(true);
-            try {
-                const res = await adminService.listarArbol();
-                const managersList = res.data.filter(m => m.id !== null);
-                setManagers(managersList);
-            } catch (error) {
-                console.error("Error fetching managers:", error);
-            } finally {
-                setLoadingManagers(false);
-            }
-        }
-    }, [user]);
+    const requestIdRef = useRef(0);
 
     const cargarDatos = useCallback(async (forceRefresh = false) => {
+        const requestId = ++requestIdRef.current;
         if (forceRefresh) {
             setRefreshing(true);
         } else {
             setLoading(true);
         }
         try {
+            console.log('📡 cargarDatos ejecutándose | loading actual:', loading, '| selectedManager:', selectedManager, '| selectedGrupo:', selectedGrupo);
             const params = {
                 manager_id: selectedManager === '' ? null : selectedManager,
                 grupo_id: selectedGrupo === '' ? null : selectedGrupo
@@ -51,6 +37,8 @@ const usePlatos = () => {
                 stockGruposService.listar(params.manager_id)
             ]);
 
+            if (requestId !== requestIdRef.current) return; // respuesta obsoleta, ignorar
+
             const removidos = JSON.parse(localStorage.getItem('platos_removidos') || '[]');
             const platosFiltrados = platosRes.data.filter(p => !removidos.includes(p.id));
 
@@ -59,20 +47,19 @@ const usePlatos = () => {
             setRendimientos(rendimientosRes.data);
             setStockGrupos(gruposRes.data);
         } catch (error) {
+            if (requestId !== requestIdRef.current) return;
             console.error('Error cargando datos:', error);
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (requestId === requestIdRef.current) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
     }, [selectedManager, selectedGrupo]);
 
     useEffect(() => {
         cargarDatos();
     }, [cargarDatos]);
-
-    useEffect(() => {
-        cargarManagers();
-    }, [cargarManagers]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este plato?')) return;

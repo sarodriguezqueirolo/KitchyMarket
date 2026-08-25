@@ -67,3 +67,75 @@ No se tocó `src/db/models.py`, ni el working tree previo sin commitear (fronten
 ## Desviaciones del plan
 
 Ninguna. El plan se ejecutó completo.
+
+---
+
+# Auditoría (2026-08-25)
+
+**Rol:** Agente Auditor
+
+## Veredicto
+
+**APROBADO**
+
+## Criterios evaluados
+
+### 1. Veracidad del reporte — CUMPLE
+
+- El hallazgo de iter 1 (FK nullable, anulación de `rendimiento_id` a NULL por la vía ORM, 409 inalcanzable) coincide con `src/db/models.py:133` y el comportamiento documentado. El reporte es fiel al estado real del código.
+- Tiempos y resultados de tests coinciden con lo verificado en esta auditoría (261 passed, 2 del test filtrado "bloqueado").
+
+### 2. Correctitud del código — CUMPLE
+
+`src/routers/rendimientos.py` (`eliminar_rendimiento`, líneas 243-257):
+- El check explícito (`select(PlatoIngrediente.id).where(...).limit(1)`) está ANTES del bloque reconvertir/reponer (línea 259) → no se repone stock de un rendimiento que no se eliminará. **OK**
+- El check está ANTES de `db.delete(rend)` (línea 270). **OK**
+- El mensaje del 409 es idéntico al del catch de `IntegrityError` → consistente. **OK**
+- El `try/except IntegrityError` → 409 se mantiene como red de seguridad (líneas 269-277). **OK**
+- Imports necesarios ya estaban presentes (`select`, `PlatoIngrediente`, `HTTPException`, `status`). No se modificó nada más del archivo. **OK**
+
+`tests/integration/test_rendimiento.py` (líneas 575-622):
+- `test_eliminar_rendimiento_usado_en_receta_bloqueado`: verifica 409, persistencia del rendimiento en DB y que el `PlatoIngrediente` conserva su `rendimiento_id` (no anulado). **OK**
+- `test_eliminar_rendimiento_usado_en_receta_inactiva_bloqueado`: verifica 409 con plato inactivo y persistencia del rendimiento. **OK**
+- Ambos reutilizan los helpers `_crear_manager_y_rendimiento` y `_crear_plato_con_rendimiento`, siguiendo el estilo del archivo (mismo patrón de assertions y convenciones). **OK**
+
+### 3. Ejecución de tests — CUMPLE
+
+```
+# Tests nuevos (filtro "bloqueado")
+/tmp/opencode/kitchy-venv/bin/python -m pytest tests/integration/test_rendimiento.py -q -k "bloqueado" -v
+2 passed in 1.17s
+
+# Suite completa
+/tmp/opencode/kitchy-venv/bin/python -m pytest tests/ -q
+261 passed in 24.32s
+```
+
+### 4. Commits — CUMPLE
+
+| Hash | Contenido del commit | Archivos |
+|------|----------------------|----------|
+| `f97fb76` | fix(rendimientos): bloqueo explícito | `src/routers/rendimientos.py` (16+ líneas) — SOLO este archivo |
+| `18c284a` | test(rendimientos): eliminación bloqueada | `tests/integration/test_rendimiento.py` (50+ líneas) — SOLO este archivo |
+| `99da237` | docs(report): reporte iter2 | `reports/2026-08-25_bloqueo-eliminacion-rendimientos_iter2.md` (69+ líneas) — SOLO este archivo |
+
+Ninguno incluye archivos del working tree previo (frontend/*, main.py, src/db/connection.py, src/routers/platos.py, src/services/*, etc.). Los cambios sin commitear del working tree quedan intactos y ajenos a esta iteración.
+
+### 5. Alcance — CUMPLE
+
+No se modificó `src/db/models.py` ni ningún archivo fuera del alcance en los 3 commits (verificado con `git show --stat`). Solo se tocaron `src/routers/rendimientos.py`, `tests/integration/test_rendimiento.py` y el reporte.
+
+## Fallas
+
+**Ninguna.**
+
+## Evidencia
+
+- `git log --oneline -10` → `f97fb76` (fix), `18c284a` (test), `99da237` (docs) presentes y atómicos.
+- `git show --stat <hash>` → cada commit contiene solo su archivo correspondiente.
+- `git show f97fb76` → el diff inserta el check en la posición correcta (tras 404/permiso, antes de reconvertir/reponer y de `db.delete`), manteniendo el catch de IntegrityError.
+- Ejecución de la suite completa y del filtro "bloqueado" → 261 passed / 2 passed, respectivamente.
+
+---
+**VEREDICTO: APROBADO**
+**Fallas: ninguna**

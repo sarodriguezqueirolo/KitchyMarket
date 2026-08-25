@@ -33,5 +33,3 @@ export const platoSchema = z.object({
     .array(ingredienteSchema)
     .min(1, 'Agregá al menos un ingrediente'),
 })
-
-export const platoUpdateSchema = platoSchema.partial()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { adminService, productosService, stockGruposService } from '../services/api';
+import { productosService, stockGruposService } from '../services/api';
+import useManagers from './useManagers';
 
 const useProductos = () => {
     const { user } = useAuth();
@@ -10,29 +11,8 @@ const useProductos = () => {
     const [stockGroups, setStockGroups] = useState([]);
     const [selectedStockGroup, setSelectedStockGroup] = useState('');
 
-    const [managers, setManagers] = useState([]);
-    const [selectedManager, setSelectedManager] = useState('');
-    const [loadingManagers, setLoadingManagers] = useState(false);
+    const { managers, selectedManager, setSelectedManager, loadingManagers } = useManagers();
     const [error, setError] = useState(null);
-
-    const cargarManagers = useCallback(async () => {
-        if (user?.rol === 'admin') {
-            setLoadingManagers(true);
-            try {
-                // adminService.listarArbol() returns a list of managers
-                const res = await adminService.listarArbol();
-                // Filter out the orphan item if it exists (it doesn't have an ID)
-                const managersList = res.data.filter(m => m.id !== null);
-                setManagers(managersList);
-            } catch (error) {
-                console.error("Error fetching managers:", error);
-            } finally {
-                setLoadingManagers(false);
-            }
-        } else {
-            setLoadingManagers(false);
-        }
-    }, [user]);
 
     const cargarStockGroups = useCallback(async (managerId = null) => {
         try {
@@ -70,10 +50,6 @@ const useProductos = () => {
             cargarStockGroups(selectedManager === '' ? null : selectedManager);
         }
     }, [selectedManager, user?.rol, cargarStockGroups]);
-
-    useEffect(() => {
-        cargarManagers();
-    }, [cargarManagers]);
 
     const handleEliminar = async (id) => {
         if (!confirm('¿Estás seguro de desactivar este producto?')) return;

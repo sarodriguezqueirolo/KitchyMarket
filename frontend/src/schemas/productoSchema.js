@@ -1,12 +1,12 @@
 import { z } from 'zod'
+import { UNIDADES } from '../utils/conversiones'
 
 /**
  * Schemas Zod para Productos.
  * Refleja las validaciones de Pydantic en src/schemas/schemas.py
  */
 
-// Unidades permitidas (coincide con backend)
-export const UNIDADES = ['kg', 'g', 'l', 'ml', 'oz', 'und'] // prettier-ignore
+export { UNIDADES }
 
 export const productoSchema = z.object({
   nombre: z
@@ -27,5 +27,3 @@ export const productoSchema = z.object({
     .positive('El costo debe ser mayor a 0'),
   grupo_id: z.coerce.number().int().nullable().optional(),
 })
-
-export const productoUpdateSchema = productoSchema.partial()

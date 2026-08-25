@@ -6,8 +6,8 @@ from src.db.connection import SessionDep
 from src.db.models import Usuario
 from src.schemas.schemas import CajeroCreate, CajeroOut, CajeroUpdate
 from src.db.connection import require_rol
-from src.services.auth import hash_password
-from src.services.usuarios import puede_crear_cajero, get_cajero_resumen
+from src.services.usuarios import puede_crear_cajero, get_cajero_resumen, create_cajero, update_cajero, delete_cajero
+
 
 
 CAJERO_NO_ENCONTRADO_DETAIL = "Cajero no encontrado"
@@ -113,29 +113,7 @@ async def crear_cajero_admin(
 
     await puede_crear_cajero(manager, db)
 
-    result = await db.execute(select(Usuario).where(Usuario.email == data.email))
-    if result.scalar_one_or_none():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El email ya está registrado"
-        )
-
-    cajero = Usuario(
-        email=data.email,
-        hashed_pwd=hash_password(data.password),
-        rol="cajero",
-        manager_id=data.manager_id,
-        grupo_id=data.grupo_id
-    )
-    db.add(cajero)
-    await db.commit()
-
-    res = await db.execute(
-        select(Usuario)
-        .options(selectinload(Usuario.grupo))
-        .where(Usuario.id == cajero.id)
-    )
-    return res.scalar_one()
+    return await create_cajero(db, data.email, data.password, data.manager_id, data.grupo_id)
 
 
 @router.patch("/managers/{manager_id}/cajeros/{cajero_id}",
@@ -149,43 +127,13 @@ async def editar_cajero_admin(
     current_user: AdminDep
 ):
     """Edita un cajero de un manager específico."""
-    result = await db.execute(
-        select(Usuario)
-        .where(Usuario.id == cajero_id)
-        .where(Usuario.manager_id == manager_id)
-        .where(Usuario.rol == "cajero")
-        .options(selectinload(Usuario.grupo))
+    return await update_cajero(
+        db, cajero_id, manager_id,
+        email=data.email,
+        password=data.password,
+        grupo_id=data.grupo_id,
+        esta_activo=data.esta_activo,
     )
-    cajero = result.scalar_one_or_none()
-    if not cajero:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=CAJERO_NO_ENCONTRADO_DETAIL)
-
-    if data.email is not None:
-        # Verificar que el email no esté en uso por otro usuario
-        res = await db.execute(
-            select(Usuario).where(Usuario.email == data.email).where(Usuario.id != cajero_id)
-        )
-        if res.scalar_one_or_none():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El email ya está registrado")
-        cajero.email = data.email
-
-    if data.password is not None:
-        cajero.hashed_pwd = hash_password(data.password)
-
-    if data.grupo_id is not None:
-        cajero.grupo_id = data.grupo_id
-    elif data.grupo_id == 0:
-        # Permitir quitar grupo enviando 0
-        cajero.grupo_id = None
-
-    if data.esta_activo is not None:
-        cajero.esta_activo = data.esta_activo
-
-    await db.commit()
-    res = await db.execute(
-        select(Usuario).options(selectinload(Usuario.grupo)).where(Usuario.id == cajero_id)
-    )
-    return res.scalar_one()
 
 
 @router.delete("/managers/{manager_id}/cajeros/{cajero_id}",
@@ -198,18 +146,7 @@ async def eliminar_cajero_admin(
     current_user: AdminDep
 ):
     """Elimina físicamente un cajero. Sus órdenes históricas se conservan."""
-    result = await db.execute(
-        select(Usuario)
-        .where(Usuario.id == cajero_id)
-        .where(Usuario.manager_id == manager_id)
-        .where(Usuario.rol == "cajero")
-    )
-    cajero = result.scalar_one_or_none()
-    if not cajero:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail= CAJERO_NO_ENCONTRADO_DETAIL)
-
-    await db.delete(cajero)
-    await db.commit()
+    await delete_cajero(db, cajero_id, manager_id)
 
 
 @router.delete("/cajeros/{cajero_id}",

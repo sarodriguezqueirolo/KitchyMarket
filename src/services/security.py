@@ -6,8 +6,7 @@ import httpx
 from jose import jwt
 
 from src.config import CONFIG
-
-ALGORITHM = "HS256"
+from src.services.auth import ALGORITHM
 
 
 class RateLimiter:
