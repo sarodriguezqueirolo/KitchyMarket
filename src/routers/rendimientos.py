@@ -144,9 +144,28 @@ async def procesar_alimento(
     rend = await _get_rendimiento_o_404(rendimiento_id, db)
     _check_permiso(rend, user)
 
-    # Cargar producto bruto con lock para evitar race conditions
-    res = await db.execute(select(Producto).where(Producto.id == rend.producto_id))
+    # Lock real: SELECT ... FOR UPDATE sobre el producto bruto.
+    # populate_existing=True es OBLIGATORIO: rend.producto ya está en el identity map
+    # (selectinload en _get_rendimiento_o_404) y sin esto SQLAlchemy devolvería la
+    # instancia con valores stale en lugar de los valores frescos bajo lock.
+    res = await db.execute(
+        select(Producto)
+        .where(Producto.id == rend.producto_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     producto = res.scalar_one()
+
+    # Hardening: lock del rendimiento para cerrar el lost-update cruzado con
+    # crear_orden/cancelar (que descuentan/suman stock_trabajado atómicamente).
+    # Orden de lock: producto → rendimiento (consistente con crear_orden/cancelar).
+    res_rend = await db.execute(
+        select(RendimientoAlimento)
+        .where(RendimientoAlimento.id == rendimiento_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    rend = res_rend.scalar_one()
 
     if producto.cantidad < data.cantidad_bruta:
         raise HTTPException(
