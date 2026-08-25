@@ -240,6 +240,22 @@ async def eliminar_rendimiento(
     rend = await _get_rendimiento_o_404(rendimiento_id, db)
     _check_permiso(rend, user)
 
+    # Bloqueo explícito: si CUALQUIER receta (plato activo o inactivo) usa este
+    # rendimiento, no se puede eliminar. La FK RESTRICT no alcanza por la vía ORM
+    # (SQLAlchemy anula rendimiento_id a NULL antes del DELETE), así que este check
+    # es la garantía a nivel aplicación. El catch de IntegrityError queda como red
+    # de seguridad para deletes directos por SQL en PostgreSQL.
+    res = await db.execute(
+        select(PlatoIngrediente.id)
+        .where(PlatoIngrediente.rendimiento_id == rendimiento_id)
+        .limit(1)
+    )
+    if res.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar este rendimiento porque está siendo usado en una o más recetas. Edita las recetas afectadas primero."
+        )
+
     if rend.stock_trabajado > 0 and modo != 'descartar':
         res = await db.execute(select(Producto).where(Producto.id == rend.producto_id))
         producto = res.scalar_one_or_none()
