@@ -198,13 +198,14 @@ async def consultar_impacto_eliminacion(
     rend = await _get_rendimiento_o_404(rendimiento_id, db)
     _check_permiso(rend, user)
 
-    # Buscar platos que usan este rendimiento en sus ingredientes
+    # Buscar platos que usan este rendimiento en sus ingredientes.
+    # Se incluyen platos inactivos a propósito: la FK plato_ingredientes.rendimiento_id
+    # (ondelete="RESTRICT") bloquea la eliminación sin importar el estado del plato.
     res = await db.execute(
         select(Plato)
         .join(PlatoIngrediente, PlatoIngrediente.plato_id == Plato.id)
         .options(selectinload(Plato.grupo))
         .where(PlatoIngrediente.rendimiento_id == rendimiento_id)
-        .where(Plato.esta_activo == True)
         .distinct()
     )
     platos = res.scalars().all()
