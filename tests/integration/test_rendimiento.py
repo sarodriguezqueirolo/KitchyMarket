@@ -377,3 +377,100 @@ async def test_eliminar_rendimiento_modo_reponer(client, db_session):
     # producto.cantidad debería ser 90 + 5 = 95
     await db_session.refresh(producto)
     assert producto.cantidad == pytest.approx(95.0)
+
+
+async def test_procesar_stock_exacto(client, db_session):
+    """Procesar exactamente el stock disponible deja el bruto en 0."""
+    manager_l = Usuario(
+        email="manager_l@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_l)
+    await db_session.commit()
+    await db_session.refresh(manager_l)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=5.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_l.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, "manager_l@test.com", "1234")
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_exacto",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    response = await client.post(
+        f"/rendimientos/{rendimiento_id}/procesar",
+        json={"cantidad_bruta": 5.0},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["stock_trabajado"] == pytest.approx(2.5)  # 5 * 0.5
+
+    await db_session.refresh(producto)
+    assert producto.cantidad == pytest.approx(0.0)
+
+
+async def test_procesar_doble_no_negativo(client, db_session):
+    """Dos procesados consecutivos no pueden dejar el stock bruto en negativo."""
+    manager_m = Usuario(
+        email="manager_m@test.com",
+        hashed_pwd=hash_password("1234"),
+        rol="manager"
+    )
+    db_session.add(manager_m)
+    await db_session.commit()
+    await db_session.refresh(manager_m)
+
+    producto = Producto(
+        nombre="producto_test",
+        cantidad=5.0,
+        unidad="kg",
+        costo_unitario=1.0,
+        reposicion=0.0,
+        created_by_id=manager_m.id
+    )
+    db_session.add(producto)
+    await db_session.commit()
+    await db_session.refresh(producto)
+
+    token = await get_token(client, "manager_m@test.com", "1234")
+    res = await client.post("/rendimientos/", json={
+        "producto_id": producto.id,
+        "nombre_trabajado": "trabajado_doble",
+        "porcentaje_rendimiento": 0.5,
+        "reposicion_trabajado": 5.0
+    }, headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 201
+    rendimiento_id = res.json()["id"]
+
+    primero = await client.post(
+        f"/rendimientos/{rendimiento_id}/procesar",
+        json={"cantidad_bruta": 3.0},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert primero.status_code == 200
+
+    segundo = await client.post(
+        f"/rendimientos/{rendimiento_id}/procesar",
+        json={"cantidad_bruta": 3.0},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert segundo.status_code == 400
+
+    await db_session.refresh(producto)
+    assert producto.cantidad == pytest.approx(2.0)
