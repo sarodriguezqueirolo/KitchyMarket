@@ -1,9 +1,9 @@
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status as http_status
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.orm import selectinload
 
-from src.db.connection import SessionDep, get_current_user, RoleChecker
+from src.db.connection import SessionDep, get_current_user
 from src.db.models import Orden, Plato, PlatoIngrediente, Producto, OrdenDetalle, Usuario, RendimientoAlimento  # ← añadido
 from src.schemas.schemas import OrdenCreate, OrdenOut, OrdenUpdate, ReportesOut
 from src.utils.conversiones import convertir_a_base
@@ -20,6 +20,23 @@ router = APIRouter(
 )
 
 # ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+async def _apply_owner_filter(query, user: Usuario, manager_id: int | None, db):
+    """Filtra órdenes según el rol del usuario autenticado."""
+    if user.rol == "manager":
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
+        return query.where(Orden.created_by_id.in_(ids_permitidos))
+    elif user.rol == "cajero":
+        return query.where(Orden.created_by_id == user.id)
+    elif user.rol == "admin" and manager_id is not None:
+        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
+        cajeros_res = await db.execute(cajeros_sub)
+        ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
+        return query.where(Orden.created_by_id.in_(ids_permitidos))
+    return query
+
 
 async def _cargar_orden_completa(orden_id: int, db: SessionDep) -> Orden:
     res = await db.execute(
@@ -124,34 +141,26 @@ def _crear_detalle(item, plato):
     )
 
 
-def _validar_stock(acumulador_bruto, acumulador_trabajado):
-    """Valida stock bruto Y trabajado antes de tocar nada."""
-    for _, (producto, cantidad) in acumulador_bruto.items():
-        if Decimal(str(producto.cantidad)) < cantidad:
+async def _aplicar_stock_atomico(db, acumulador_bruto, acumulador_trabajado):
+    """Descuenta stock bruto y trabajado de forma atómica (UPDATE condicional).
+    El WHERE del UPDATE es la validación: si no hay stock, rowcount == 0 → 400.
+    Orden determinista (IDs ordenados) para evitar deadlocks entre transacciones."""
+    for producto_id in sorted(acumulador_bruto.keys()):
+        producto, cantidad = acumulador_bruto[producto_id]
+        ok = await StockService.descontar_stock_atomico(db, producto, cantidad)
+        if not ok:
             raise HTTPException(
                 status_code=http_status.HTTP_400_BAD_REQUEST,
-                detail=f"Stock insuficiente de '{producto.nombre}'."
+                detail=f"Stock insuficiente de '{producto.nombre}'.",
             )
-
-    for _, (rendimiento, cantidad) in acumulador_trabajado.items():
-        if Decimal(str(rendimiento.stock_trabajado)) < cantidad:
+    for rendimiento_id in sorted(acumulador_trabajado.keys()):
+        rendimiento, cantidad = acumulador_trabajado[rendimiento_id]
+        ok = await StockService.descontar_stock_trabajado_atomico(db, rendimiento, cantidad)
+        if not ok:
             raise HTTPException(
                 status_code=http_status.HTTP_400_BAD_REQUEST,
-                detail=f"Stock trabajado insuficiente de '{rendimiento.nombre_trabajado}'."
+                detail=f"Stock trabajado insuficiente de '{rendimiento.nombre_trabajado}'.",
             )
-
-
-async def _aplicar_stock(db, acumulador_bruto, acumulador_trabajado):
-    """Descuenta stock bruto Y trabajado."""
-    for _, (producto, cantidad) in acumulador_bruto.items():
-        await StockService.actualizar_stock(
-            db, producto, -cantidad, razon="Reserva Orden New"
-        )
-
-    for _, (rendimiento, cantidad) in acumulador_trabajado.items():
-        await StockService.descontar_stock_trabajado(
-            db, rendimiento, -cantidad, razon="Reserva Orden New"
-        )
 
 
 def _aplicar_filtros_orden(query, status=None, fecha_inicio=None, fecha_fin=None):
@@ -179,18 +188,7 @@ async def listar_ordenes(
     query = select(Orden).options(selectinload(Orden.items).selectinload(OrdenDetalle.plato).selectinload(Plato.grupo))
     query = _aplicar_filtros_orden(query, status, fecha_inicio, fecha_fin)
 
-    if user.rol == "manager":
-        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
-        cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
-        query = query.where(Orden.created_by_id.in_(ids_permitidos))
-    elif user.rol == "cajero":
-        query = query.where(Orden.created_by_id == user.id)
-    elif user.rol == "admin" and manager_id is not None:
-        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
-        cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
-        query = query.where(Orden.created_by_id.in_(ids_permitidos))
+    query = await _apply_owner_filter(query, user, manager_id, db)
 
     # Filtro por grupo (unimos con el usuario creador)
     if grupo_id is not None:
@@ -230,8 +228,7 @@ async def crear_orden(
         _procesar_ingredientes(plato, item, acumulador_bruto, acumulador_trabajado)
         detalles.append(_crear_detalle(item, plato))
 
-    _validar_stock(acumulador_bruto, acumulador_trabajado)
-    await _aplicar_stock(db, acumulador_bruto, acumulador_trabajado)
+    await _aplicar_stock_atomico(db, acumulador_bruto, acumulador_trabajado)
 
     total = sum(d.cantidad * d.precio_unitario for d in detalles)
 
@@ -273,18 +270,7 @@ async def obtener_reportes(
         .where(func.date(Orden.creado_en) <= hasta)
     )
 
-    if user.rol == "manager":
-        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == user.id)
-        cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [user.id] + list(cajeros_res.scalars().all())
-        base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
-    elif user.rol == "cajero":
-        base_query = base_query.where(Orden.created_by_id == user.id)
-    elif user.rol == "admin" and manager_id is not None:
-        cajeros_sub = select(Usuario.id).where(Usuario.manager_id == manager_id)
-        cajeros_res = await db.execute(cajeros_sub)
-        ids_permitidos = [manager_id] + list(cajeros_res.scalars().all())
-        base_query = base_query.where(Orden.created_by_id.in_(ids_permitidos))
+    base_query = await _apply_owner_filter(base_query, user, manager_id, db)
 
     resultado = await db.execute(
         base_query
@@ -342,16 +328,24 @@ async def pagar_orden(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
-    orden = await _cargar_orden_completa(orden_id, db)
-    if orden.status != "pending":
+    res = await db.execute(
+        update(Orden)
+        .where(Orden.id == orden_id, Orden.status == "pending")
+        .values(status="paid")
+    )
+    if res.rowcount == 0:
+        # Distinguir 404 de 400: re-leer solo el status (lectura fresca, no stale)
+        status_res = await db.execute(select(Orden.status).where(Orden.id == orden_id))
+        status_actual = status_res.scalar_one_or_none()
+        if status_actual is None:
+            raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Orden no encontrada")
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST,
-            detail=f"No se puede pagar una orden en estado {orden.status}"
+            detail=f"No se puede pagar una orden en estado {status_actual}",
         )
-    orden.status = "paid"
     await db.commit()
-    logger.info("order_paid", order_id=orden.id, user=user.email)
-    return await _cargar_orden_completa(orden.id, db)
+    logger.info("order_paid", order_id=orden_id, user=user.email)
+    return await _cargar_orden_completa(orden_id, db)
 
 
 @router.patch("/{orden_id}/cancelar", response_model=OrdenOut)
@@ -360,47 +354,54 @@ async def cancelar_orden(
     db: SessionDep,
     user: Annotated[Usuario, Depends(get_current_user)]
 ):
-    orden = await _cargar_orden_completa(orden_id, db)
-    if orden.status == "cancelled":
+    orden = await _cargar_orden_completa(orden_id, db)   # 404 + items
+
+    # 1) Transición atómica: gate de la cancelación. Solo el ganador devuelve stock.
+    res = await db.execute(
+        update(Orden)
+        .where(Orden.id == orden_id, Orden.status != "cancelled")
+        .values(status="cancelled")
+    )
+    if res.rowcount == 0:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST,
-            detail="La orden ya está cancelada"
+            detail="La orden ya está cancelada",
         )
 
+    # 2) Acumular devoluciones (solo lecturas) — agrupa por producto/rendimiento
+    devolver_bruto: Dict[int, list] = {}        # producto_id -> [Producto, Decimal]
+    devolver_trabajado: Dict[int, list] = {}    # rendimiento_id -> [RendimientoAlimento, Decimal]
     for item in orden.items:
         plato = await _obtener_plato(db, item.plato_id)
         for receta in plato.ingredientes:
-
-            # ← CAMBIO: unidad_base correcta según tipo de ingrediente
             unidad_base = (
                 receta.rendimiento.producto.unidad
                 if receta.rendimiento_id and receta.rendimiento
                 else receta.producto.unidad
             )
-
             cantidad_base = convertir_a_base(
                 cantidad=receta.cantidad,
                 unidad_origen=receta.unidad_receta,
-                unidad_base=unidad_base  # ← antes era siempre receta.producto.unidad
+                unidad_base=unidad_base,
             )
             total_devolver = cantidad_base * Decimal(str(item.cantidad))
-
             if receta.rendimiento_id and receta.rendimiento:
-                await StockService.descontar_stock_trabajado(
-                    db,
-                    receta.rendimiento,
-                    +total_devolver,
-                    razon=f"Cancelación Orden {orden.id}"
-                )
+                if receta.rendimiento.id not in devolver_trabajado:
+                    devolver_trabajado[receta.rendimiento.id] = [receta.rendimiento, Decimal("0")]
+                devolver_trabajado[receta.rendimiento.id][1] += total_devolver
             else:
-                await StockService.actualizar_stock(
-                    db,
-                    receta.producto,
-                    +total_devolver,
-                    razon=f"Cancelación Orden {orden.id}"
-                )
+                if receta.producto.id not in devolver_bruto:
+                    devolver_bruto[receta.producto.id] = [receta.producto, Decimal("0")]
+                devolver_bruto[receta.producto.id][1] += total_devolver
 
-    orden.status = "cancelled"
+    # 3) Aplicar devoluciones en orden determinista (productos → rendimientos, IDs ordenados)
+    for producto_id in sorted(devolver_bruto.keys()):
+        producto, cantidad = devolver_bruto[producto_id]
+        await StockService.incrementar_stock_atomico(db, producto, cantidad)
+    for rendimiento_id in sorted(devolver_trabajado.keys()):
+        rendimiento, cantidad = devolver_trabajado[rendimiento_id]
+        await StockService.incrementar_stock_trabajado_atomico(db, rendimiento, cantidad)
+
     await db.commit()
     logger.info("order_cancelled", order_id=orden.id, user=user.email)
     return await _cargar_orden_completa(orden.id, db)
