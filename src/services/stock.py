@@ -3,9 +3,10 @@ Servicio centralizado para gestionar movimientos de inventario.
 Maneja actualizaciones de stock y verificación de alertas.
 """
 from datetime import datetime, timedelta
+from sqlalchemy import update, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.models import Producto, RendimientoAlimento
-from src.utils.conversiones import normalizar_cantidad
+from src.utils.conversiones import normalizar_cantidad, precision_unidad
 from decimal import Decimal
 import structlog
 
@@ -144,6 +145,66 @@ class StockService:
 
         await StockService.verificar_alerta_stock_trabajado(db, rendimiento)
         return rendimiento
+
+    @staticmethod
+    async def descontar_stock_atomico(
+        db: AsyncSession, producto: Producto, cantidad: Decimal
+    ) -> bool:
+        """Descuenta stock atómicamente: UPDATE ... SET cantidad = cantidad - :d
+        WHERE id = :id AND cantidad >= :d. Retorna True si descontó, False si insuficiente."""
+        precision = precision_unidad(producto.unidad)
+        res = await db.execute(
+            update(Producto)
+            .where(Producto.id == producto.id, Producto.cantidad >= float(cantidad))
+            .values(cantidad=func.round(Producto.cantidad - float(cantidad), precision))
+        )
+        if res.rowcount == 0:
+            return False
+        await db.refresh(producto)          # el identity map quedó stale tras el UPDATE Core
+        await StockService.verificar_alerta_stock(db, producto)  # preserva efecto secundario
+        return True
+
+    @staticmethod
+    async def descontar_stock_trabajado_atomico(
+        db: AsyncSession, rendimiento: RendimientoAlimento, cantidad: Decimal
+    ) -> bool:
+        """Ídem para stock_trabajado. Sin verificación de alerta: verificar_alerta_stock_trabajado
+        solo loguea (sin efectos de escritura)."""
+        unidad = rendimiento.producto.unidad if rendimiento.producto else ""
+        precision = precision_unidad(unidad)
+        res = await db.execute(
+            update(RendimientoAlimento)
+            .where(RendimientoAlimento.id == rendimiento.id,
+                   RendimientoAlimento.stock_trabajado >= float(cantidad))
+            .values(stock_trabajado=func.round(RendimientoAlimento.stock_trabajado - float(cantidad), precision))
+        )
+        return res.rowcount == 1
+
+    @staticmethod
+    async def incrementar_stock_atomico(
+        db: AsyncSession, producto: Producto, cantidad: Decimal
+    ) -> None:
+        """Suma stock atómicamente (devolución por cancelación)."""
+        precision = precision_unidad(producto.unidad)
+        await db.execute(
+            update(Producto)
+            .where(Producto.id == producto.id)
+            .values(cantidad=func.round(Producto.cantidad + float(cantidad), precision))
+        )
+        await db.refresh(producto)
+        await StockService.verificar_alerta_stock(db, producto)
+
+    @staticmethod
+    async def incrementar_stock_trabajado_atomico(
+        db: AsyncSession, rendimiento: RendimientoAlimento, cantidad: Decimal
+    ) -> None:
+        unidad = rendimiento.producto.unidad if rendimiento.producto else ""
+        precision = precision_unidad(unidad)
+        await db.execute(
+            update(RendimientoAlimento)
+            .where(RendimientoAlimento.id == rendimiento.id)
+            .values(stock_trabajado=func.round(RendimientoAlimento.stock_trabajado + float(cantidad), precision))
+        )
 
     @staticmethod
     async def verificar_alerta_stock_trabajado(
