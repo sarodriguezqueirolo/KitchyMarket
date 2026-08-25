@@ -38,6 +38,10 @@ class StockGrupo(Base):
 class Producto(Base):
     __tablename__ = "productos"
 
+    __table_args__ = (
+        sa.CheckConstraint("cantidad >= 0", name="ck_productos_cantidad_no_negativa"),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     nombre: Mapped[str] = None
 
@@ -335,6 +339,10 @@ class RendimientoAlimento(Base):
       Procesar 4 kg brutos → descuenta 4 kg de Producto, acumula 3 kg en stock_trabajado
     """
     __tablename__ = "rendimientos_alimento"
+
+    __table_args__ = (
+        sa.CheckConstraint("stock_trabajado >= 0", name="ck_rendimientos_stock_trabajado_no_negativa"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
