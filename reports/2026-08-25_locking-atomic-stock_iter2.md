@@ -73,9 +73,7 @@ Se añadió `TestCompilacionPostgreSQL` en `tests/unit/test_stock_atomico.py`:
 
 | Hash | Mensaje |
 |---|---|
-| `PENDIENTE` | fix(stock): cast a NUMERIC en round() de métodos atómicos + refresh en _trabajado |
-
-(Actualizar tras el commit.)
+| `a76d656` | fix(stock): cast a NUMERIC en round() de métodos atómicos + refresh en _trabajado |
 
 ## Notas y trazabilidad
 
