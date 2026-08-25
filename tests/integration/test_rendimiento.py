@@ -570,3 +570,53 @@ async def test_impacto_detecta_platos_inactivos(client, db_session):
     assert data["tiene_impacto"] is True
     nombres = [p["nombre"] for p in data["platos_afectados"]]
     assert "Plato inactivo" in nombres
+
+
+async def test_eliminar_rendimiento_usado_en_receta_bloqueado(client, db_session):
+    """No se puede eliminar un rendimiento usado por un plato ACTIVO (check explícito → 409)."""
+    token, rendimiento_id, manager_id, producto_id = await _crear_manager_y_rendimiento(
+        client, db_session, "bloqueado_activo@test.com", "producto_bloqueado_activo"
+    )
+    await _crear_plato_con_rendimiento(
+        db_session, manager_id, producto_id, rendimiento_id, "Plato que bloquea", activo=True
+    )
+
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=descartar",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_delete.status_code == 409
+
+    # El rendimiento sigue existiendo en DB
+    result = await db_session.execute(
+        select(RendimientoAlimento).where(RendimientoAlimento.id == rendimiento_id)
+    )
+    assert result.scalar_one_or_none() is not None
+
+    # El PlatoIngrediente conserva su rendimiento_id (no fue anulado a NULL)
+    pi_result = await db_session.execute(
+        select(PlatoIngrediente).where(PlatoIngrediente.rendimiento_id == rendimiento_id)
+    )
+    assert pi_result.scalar_one_or_none() is not None
+
+
+async def test_eliminar_rendimiento_usado_en_receta_inactiva_bloqueado(client, db_session):
+    """No se puede eliminar un rendimiento usado por un plato INACTIVO (check explícito → 409)."""
+    token, rendimiento_id, manager_id, producto_id = await _crear_manager_y_rendimiento(
+        client, db_session, "bloqueado_inactivo@test.com", "producto_bloqueado_inactivo"
+    )
+    await _crear_plato_con_rendimiento(
+        db_session, manager_id, producto_id, rendimiento_id, "Plato inactivo que bloquea", activo=False
+    )
+
+    res_delete = await client.delete(
+        f"/rendimientos/{rendimiento_id}?modo=descartar",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_delete.status_code == 409
+
+    # El rendimiento sigue existiendo en DB
+    result = await db_session.execute(
+        select(RendimientoAlimento).where(RendimientoAlimento.id == rendimiento_id)
+    )
+    assert result.scalar_one_or_none() is not None
