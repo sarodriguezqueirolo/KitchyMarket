@@ -7,6 +7,9 @@ services:
       - db
     volumes:
       - .:/app
+      # Volumen anónimo: conserva el .venv construido en la imagen y evita que
+      # el bind mount .:/app lo oculte (uv lo recrearía en el host como root).
+      - /app/.venv
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
