@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -68,7 +67,6 @@ function Productos() {
   const [showGruposModal, setShowGruposModal] = useState(false)
 
   const {
-    form,
     register,
     handleSubmit,
     setValue,
@@ -186,32 +184,24 @@ function Productos() {
             </div>
           )}
 
-          <AnimatePresence>
-            {((user?.rol === 'admin' && selectedManager) ||
-              user?.rol === 'manager') && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20, scale: 0.95 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -20, scale: 0.95 }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                  className="flex-1 min-w-50"
-                >
-                  <PremiumSelect
-                    value={selectedStockGroup}
-                    onChange={setSelectedStockGroup}
-                    options={[
-                      { value: '', label: 'Todos los grupos' },
-                      ...stockGroups.map((g) => ({
-                        value: g.id,
-                        label: g.nombre,
-                      })),
-                    ]}
-                    icon={ArrowUpDown}
-                    placeholder="Grupo de Stock"
-                  />
-                </motion.div>
-              )}
-          </AnimatePresence>
+          {((user?.rol === 'admin' && selectedManager) ||
+            user?.rol === 'manager') && (
+              <div className="flex-1 min-w-50">
+                <PremiumSelect
+                  value={selectedStockGroup}
+                  onChange={setSelectedStockGroup}
+                  options={[
+                    { value: '', label: 'Todos los grupos' },
+                    ...stockGroups.map((g) => ({
+                      value: g.id,
+                      label: g.nombre,
+                    })),
+                  ]}
+                  icon={ArrowUpDown}
+                  placeholder="Grupo de Stock"
+                />
+              </div>
+            )}
         </div>
         {(user?.rol === 'manager' || user?.rol === 'admin') && (
           <button
